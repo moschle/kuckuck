@@ -42,6 +42,14 @@ final class Agenda {
         Kal(long id, String name, String konto, String typ) { this.id = id; this.name = name; this.konto = konto; this.typ = typ; }
     }
 
+    /**
+     * Gibt es auf diesem Telefon ueberhaupt einen Kalenderspeicher? Die Punkt-Firmware hat keinen; dann fragt
+     * die App gar nicht erst nach dem Kalender-Zugriff (die Erlaubnis selbst kennt Android trotzdem).
+     */
+    static boolean vorhanden(Context c) {
+        return c.getPackageManager().resolveContentProvider(CalendarContract.AUTHORITY, 0) != null;
+    }
+
     static boolean darfLesen(Context c) {
         return c.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED;
     }

@@ -75,8 +75,13 @@ public class MainActivity extends Activity {
         // Kalenderspeicher (Termine lesen/schreiben, falls vorhanden) und /sdcard/MP02/heute.txt („Guten Morgen“ im
         // Wecker); ohne die jeweilige Erlaubnis faellt nur das Betreffende weg
         List<String> fehlt = new ArrayList<>();
-        for (String r : new String[]{android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR,
-                android.Manifest.permission.WRITE_EXTERNAL_STORAGE})
+        List<String> wunsch = new ArrayList<>();
+        if (Agenda.vorhanden(this)) { // ohne Kalenderspeicher (Punkt-Firmware) nicht danach fragen
+            wunsch.add(android.Manifest.permission.READ_CALENDAR);
+            wunsch.add(android.Manifest.permission.WRITE_CALENDAR);
+        }
+        wunsch.add(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
+        for (String r : wunsch)
             if (checkSelfPermission(r) != android.content.pm.PackageManager.PERMISSION_GRANTED) fehlt.add(r);
         if (!fehlt.isEmpty()) requestPermissions(fehlt.toArray(new String[0]), 1);
         show(Sync.bereit(this) ? 0 : 2);
