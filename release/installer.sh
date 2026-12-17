@@ -59,12 +59,18 @@ schritt "2/8  $(tx "Telefon verbinden" "Connect the phone")"
 if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
   Am MP02:  Einstellungen › Info › 7× „Build-Nummer“ → Entwickleroptionen an
             Einstellungen › System › Entwickleroptionen › „USB-Debugging“ an
+            Einstellungen › System › Entwickleroptionen › „OEM-Entsperrung“ an
+  Beide Schalter werden gebraucht. Ohne „OEM-Entsperrung“ laeuft alles bis Schritt 5
+  und bleibt dann stehen: das Telefon laesst sich dann nicht entsperren.
   Kabel direkt an den Rechner. Auf dem Telefon „Zulassen“ bestaetigen.
   Mac: Fragt er, ob das Zubehoer verbunden werden darf → „Erlauben“.
 TXT
 else cat <<'TXT'
   On the MP02:  Settings › About › tap “Build number” 7× → developer options on
                 Settings › System › Developer options › “USB debugging” on
+                Settings › System › Developer options › “OEM unlocking” on
+  Both switches are needed. Without “OEM unlocking” everything runs to step 5
+  and then stops: the phone cannot be unlocked after that.
   Cable straight into the computer. Confirm “Allow” on the phone.
   Mac: if it asks whether the accessory may connect → “Allow”.
 TXT
@@ -83,6 +89,29 @@ else
   [ "$PAUSE" = 120 ] && PAUSE=3              # die langen Pausen schonen nur den alten MP02-Akku
 fi
 adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' </dev/null
+
+# Beide Schalter bestaetigen, bevor es weitergeht. Wer nur USB-Debugging anmacht, merkt das Fehlen der
+# OEM-Entsperrung sonst erst in Schritt 5 – nach vielen Minuten, und dann ist nichts zu machen.
+gp() { adb shell getprop "$1" </dev/null 2>/dev/null | tr -d '\r'; }
+schalter_pruefen() {
+  tx "  ok: USB-Debugging an (das Telefon antwortet)" "  ok: USB debugging on (the phone answers)"
+  ist_mp02 || return 0
+  [ "$(gp ro.boot.flash.locked)" = 0 ] && {        # schon entsperrt: der Schalter spielt keine Rolle mehr
+    tx "  ok: Bootloader ist schon entsperrt" "  ok: bootloader is already unlocked"; return 0; }
+  [ "$(gp ro.oem_unlock_supported)" = true ] || {  # Geraet kennt den Schalter nicht (z. B. MP02 NG)
+    tx "  Hinweis: Dieses Geraet bietet keine OEM-Entsperrung." "  Note: this device offers no OEM unlocking."; return 0; }
+  while [ "$(gp sys.oem_unlock_allowed)" != 1 ]; do
+    echo
+    tx "  Es fehlt der zweite Schalter: „OEM-Entsperrung“." "  The second switch is missing: “OEM unlocking”."
+    tx "    Einstellungen › System › Entwickleroptionen › „OEM-Entsperrung“ an" \
+       "    Settings › System › Developer options › “OEM unlocking” on"
+    tx "  Ohne ihn laeuft alles bis Schritt 5 und bleibt dann stehen." \
+       "  Without it everything runs to step 5 and then stops."
+    weiter   # Enter = noch einmal nachsehen
+  done
+  tx "  ok: OEM-Entsperrung an" "  ok: OEM unlocking on"
+}
+schalter_pruefen
 
 schritt "3/8  $(tx "Akku" "Battery")"
 lvl=$(adb shell dumpsys battery </dev/null | awk '/level/{print $2; exit}' | tr -d '\r')
