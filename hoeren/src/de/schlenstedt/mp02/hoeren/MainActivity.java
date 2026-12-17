@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -29,13 +30,14 @@ import java.util.concurrent.Executors;
 /**
  * Hoeren: Hoerbuecher und Podcasts. Listen wie im Punkt-Menue.
  * Listen: hoch/runter, Punkt oeffnen, Zurueck. Podcasts: * neu laden, # Folge laden.
- * Player: Punkt/5 Start-Pause, 4/6 30 s zurueck/vor, 1/3 Kapitel, 7/9 Tempo, 8 Schlaftimer.
+ * Player: Punkt/5 Start-Pause, 4/6 30 s zurueck/vor, 1/3 Kapitel, 7/9 Tempo, 8 Schlaftimer, hoch/runter Lautstaerke.
  * Von aussen: Extra „schlaf“ (Minuten) = zuletzt Gehoertes weiterspielen mit Schlaf-Timer (Schlafenszeit im Wecker).
  */
 public class MainActivity extends Activity {
     static final int HOME = 0, BOOKS = 1, FEEDS = 2, EPS = 3, PLAYER = 4, RADIO = 5, MUSIK = 6;
 
     float k;
+    AudioManager am; // volume in the player via up/down
     int screen = HOME;
     final int[] sel = new int[7];
     // Bibliothek einmal im Hintergrund lesen und behalten; neu nur, wenn sich die Ordner oder feeds.json geaendert haben
@@ -73,6 +75,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Punkt.fenster(this);
         k = Punkt.scale(this);
+        am = (AudioManager) getSystemService(AUDIO_SERVICE);
         pos = getSharedPreferences("pos", MODE_PRIVATE);
         liste = new Punkt.Liste(this);
         player = new Player(this);
@@ -286,6 +289,8 @@ public class MainActivity extends Activity {
         if (screen == PLAYER) {
             if (s == null) { go(HOME); return true; }
             switch (c) {
+                case KeyEvent.KEYCODE_DPAD_UP: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI); return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_5: s.toggle(); break;
                 case KeyEvent.KEYCODE_4: s.seek(-30000); break;
                 case KeyEvent.KEYCODE_6: s.seek(30000); break;
