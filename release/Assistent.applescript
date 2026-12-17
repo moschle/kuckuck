@@ -68,8 +68,9 @@ on einrichtung()
 
 	-- 2 Telefon
 	schritt(1, my tx("Schritt 2 von 8: Telefon verbinden", "Step 2 of 8: Connect the phone"))
-	weiterDialog(my tx("Schritt 2 von 8: Telefon verbinden", "Step 2 of 8: Connect the phone") & linefeed & linefeed & my tx("Am MP02:", "On the MP02:") & linefeed & my tx("1. Einstellungen › Info: 7-mal auf „Build-Nummer“ drücken. Damit erscheinen die Entwickleroptionen.", "1. Settings › About: press “Build number” 7 times. This reveals the developer options.") & linefeed & my tx("2. Einstellungen › System › Entwickleroptionen: „USB-Debugging“ einschalten.", "2. Settings › System › Developer options: turn on “USB debugging”.") & linefeed & linefeed & my tx("Dann das Kabel direkt in den Mac stecken (kein Verteiler).", "Then plug the cable straight into the Mac (no hub).") & linefeed & linefeed & my tx("Auf dem Telefon erscheint eine Frage: „Zulassen“ bestätigen.", "A question appears on the phone: confirm “Allow”.") & linefeed & my tx("Fragt der Mac, ob das Zubehör verbunden werden darf: „Erlauben“ wählen.", "If the Mac asks whether the accessory may connect: choose “Allow”."))
+	weiterDialog(my tx("Schritt 2 von 8: Telefon verbinden", "Step 2 of 8: Connect the phone") & linefeed & linefeed & my tx("Am MP02:", "On the MP02:") & linefeed & my tx("1. Einstellungen › Info: 7-mal auf „Build-Nummer“ drücken. Damit erscheinen die Entwickleroptionen.", "1. Settings › About: press “Build number” 7 times. This reveals the developer options.") & linefeed & my tx("2. Einstellungen › System › Entwickleroptionen: „USB-Debugging“ einschalten.", "2. Settings › System › Developer options: turn on “USB debugging”.") & linefeed & my tx("3. Einstellungen › System › Entwickleroptionen: „OEM-Entsperrung“ einschalten.", "3. Settings › System › Developer options: turn on “OEM unlocking”.") & linefeed & linefeed & my tx("Beide Schalter werden gebraucht. Ohne „OEM-Entsperrung“ läuft alles bis Schritt 5 und bleibt dann stehen.", "Both switches are needed. Without “OEM unlocking” everything runs to step 5 and then stops.") & linefeed & linefeed & my tx("Dann das Kabel direkt in den Mac stecken (kein Verteiler).", "Then plug the cable straight into the Mac (no hub).") & linefeed & linefeed & my tx("Auf dem Telefon erscheint eine Frage: „Zulassen“ bestätigen.", "A question appears on the phone: confirm “Allow”.") & linefeed & my tx("Fragt der Mac, ob das Zubehör verbunden werden darf: „Erlauben“ wählen.", "If the Mac asks whether the accessory may connect: choose “Allow”."))
 	telefonAbwarten()
+	schalterPruefen()
 
 	-- 3 Akku
 	schritt(2, my tx("Schritt 3 von 8: Akku prüfen", "Step 3 of 8: Checking the battery"))
@@ -564,6 +565,18 @@ on erstesVorhandene(kandidaten)
 end erstesVorhandene
 
 -- ───────── Telefon ─────────
+
+-- Beide Schalter bestaetigen, solange der Bootloader gesperrt ist. Fehlt die OEM-Entsperrung, laeuft
+-- sonst alles bis Schritt 5 und bleibt dort stehen - zu spaet, um es dann noch nachzuholen.
+on schalterPruefen()
+	if shq("ta shell getprop ro.boot.flash.locked | tr -d '\\r'") is "0" then return
+	if shq("ta shell getprop ro.oem_unlock_supported | tr -d '\\r'") is not "true" then return
+	repeat until shq("ta shell getprop sys.oem_unlock_allowed | tr -d '\\r'") is "1"
+		activate
+		set antwort to button returned of (display dialog my tx("Es fehlt der zweite Schalter: „OEM-Entsperrung“.", "The second switch is missing: “OEM unlocking”.") & linefeed & linefeed & my tx("Am Telefon: Einstellungen › System › Entwickleroptionen › „OEM-Entsperrung“ einschalten.", "On the phone: Settings › System › Developer options › turn on “OEM unlocking”.") & linefeed & linefeed & my tx("Ohne ihn läuft alles bis Schritt 5 und bleibt dann stehen: Das Telefon lässt sich dann nicht entsperren.", "Without it everything runs to step 5 and then stops: the phone cannot be unlocked after that.") buttons {my tx("Abbrechen", "Cancel"), my tx("Erneut prüfen", "Check again")} default button 2 cancel button 1 with title appTitel with icon caution)
+		if antwort is my tx("Abbrechen", "Cancel") then error number -128
+	end repeat
+end schalterPruefen
 
 on telefonAbwarten()
 	repeat
