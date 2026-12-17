@@ -134,7 +134,10 @@ public class PlayerService extends Service {
         if (track != null && track.key.equals(t.key)) { if (!playing()) play(); return; }
         save();
         track = t;
-        String[] p = (Lib.live(t) ? "0:0" : pos.getString(t.key, "0:0")).split(":");
+        // Music albums (key "m:") always start fresh from track 1 - resuming mid-track is unexpected for music.
+        // Audiobooks ("b:"), podcasts and radio ("r:") keep their saved position.
+        boolean fresh = Lib.live(t) || t.key.startsWith("m:");
+        String[] p = (fresh ? "0:0" : pos.getString(t.key, "0:0")).split(":");
         int i = 0; long ms = 0;
         try { i = Integer.parseInt(p[0]); ms = Long.parseLong(p[1]); } catch (Exception ignored) { }
         if (i < 0 || i >= t.uris.length) { i = 0; ms = 0; }
