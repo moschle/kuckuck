@@ -40,19 +40,59 @@ oem_pruefen_android() {
   esac
 }
 
-# Im Bootloader warten (hoechstens 60 s)
+# Im Bootloader warten (hoechstens 60 s), danach dem USB einen Moment geben:
+# direkt nach dem Auftauchen kann das erste Kommando noch ins Leere laufen.
 fastboot_warten() {
-  local i; for i in $(seq 1 60); do [ -n "$(fastboot devices 2>/dev/null)" ] && return 0; sleep 1; done
+  local i; for i in $(seq 1 60); do [ -n "$(fastboot devices 2>/dev/null)" ] && { sleep 2; return 0; }; sleep 1; done
   stopp "$(tx "Bootloader nicht erreicht. Telefon startet normal weiter, nichts aufgespielt." "Bootloader not reached. The phone keeps starting normally, nothing was flashed.")"
+}
+
+# Fragt den Bootloader, ob entsperrt werden darf, und setzt ENTSPERR_STATUS auf genau eines:
+#   ja            get_unlock_ability: 1
+#   nein          get_unlock_ability: 0 – ausdrueckliches Nein, Wiederholen bringt nichts
+#   unbekannt     der Bootloader kennt die Frage nicht (aeltere LK-Fassungen)
+#   keine_antwort gar keine Antwort (USB), erst nach mehreren Versuchen
+# ENTSPERR_ROH haelt die Rohausgabe – sie wird gezeigt, statt sie wegzuwerfen.
+# Nicht als $(entsperr_status) aufrufen: in der Subshell gingen beide Werte verloren.
+ENTSPERR_STATUS=keine_antwort; ENTSPERR_ROH=""
+entsperr_status() {
+  local i
+  ENTSPERR_STATUS=keine_antwort; ENTSPERR_ROH=""
+  for i in 1 2 3 4 5; do
+    ENTSPERR_ROH=$(fastboot flashing get_unlock_ability 2>&1)
+    case $ENTSPERR_ROH in
+      *"get_unlock_ability: 1"*) ENTSPERR_STATUS=ja; return 0 ;;
+      *"get_unlock_ability: 0"*) ENTSPERR_STATUS=nein; return 0 ;;
+      *"unknown command"*|*"Command not supported"*|*"unsupported"*|*"not supported"*) ENTSPERR_STATUS=unbekannt; return 0 ;;
+    esac
+    sleep 2
+  done
+  return 0
+}
+
+# Was der Bootloader wirklich sagt – bei jedem Abbruch, damit ein Fehler berichtet werden kann.
+fastboot_diagnose() {
+  tx "  Was der Bootloader sagt (bitte mitschicken, wenn du das meldest):" \
+     "  What the bootloader says (please include this if you report it):"
+  printf '%s\n' "${ENTSPERR_ROH:-}" | sed 's/^/    /'
+  fastboot getvar unlocked 2>&1 | sed 's/^/    /'
+  fastboot oem device-info 2>&1 | sed 's/^/    /'
 }
 
 # Im Bootloader: Flashen erlaubt? Dann lk2nd starten und pruefen, dass es wirklich laeuft. Sonst zurueck ins Android.
 bootloader_vorbereiten() {
-  fastboot flashing get_unlock_ability 2>&1 | grep -q "get_unlock_ability: 1" || {
-    fastboot reboot >/dev/null 2>&1
-    stopp "$(tx "Der Bootloader erlaubt kein Flashen („OEM-Entsperrung“ aus?). Telefon startet neu, nichts aufgespielt." \
-                "The bootloader does not allow flashing (“OEM unlocking” off?). Restarting, nothing was flashed.")"
-  }
+  # Ein entsperrter Bootloader flasht – unabhaengig von der OEM-Entsperrung. Das ist hier die richtige Frage:
+  # „fastboot flashing unlock“ setzt das Telefon zurueck, und danach steht die OEM-Entsperrung wieder auf aus.
+  if ! fastboot getvar unlocked 2>&1 | grep -q "unlocked: yes"; then
+    entsperr_status
+    case "$ENTSPERR_STATUS" in
+      ja) : ;;   # noch gesperrt, aber entsperrbar – entsperren.sh macht das vor dem Flashen
+      *) fastboot_diagnose
+         fastboot reboot >/dev/null 2>&1
+         stopp "$(tx "Der Bootloader ist gesperrt und erlaubt kein Flashen. Telefon startet neu, nichts aufgespielt." \
+                     "The bootloader is locked and does not allow flashing. Restarting, nothing was flashed.")" ;;
+    esac
+  fi
   [ "$(_sha lk2nd.img | cut -d' ' -f1)" = 2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7 ] || {
     fastboot reboot >/dev/null 2>&1; stopp "$(tx "lk2nd.img ist nicht die gepruefte Fassung. Nichts aufgespielt." "lk2nd.img is not the checked version. Nothing was flashed.")"; }
   fastboot boot lk2nd.img >/dev/null 2>&1

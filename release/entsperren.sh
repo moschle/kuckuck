@@ -78,12 +78,29 @@ else
   read -r -p "  $(tx "Zum Bestaetigen ENTSPERREN tippen:" "Type UNLOCK to confirm:") " x
   case "$x" in ENTSPERREN|UNLOCK) ;; *) tx "  Abgebrochen, nichts veraendert." "  Cancelled, nothing changed."; exit 0 ;; esac
   adb reboot bootloader </dev/null; fastboot_warten
-  fastboot flashing get_unlock_ability 2>&1 | grep -q "get_unlock_ability: 1" || {
-    fastboot reboot >/dev/null 2>&1; stopp "$(tx "Bootloader erlaubt das Entsperren nicht. Nichts veraendert." "The bootloader does not allow unlocking. Nothing changed.")"; }
+  entsperr_status
+  case "$ENTSPERR_STATUS" in
+    ja) : ;;
+    nein) fastboot_diagnose
+          fastboot reboot >/dev/null 2>&1
+          stopp "$(tx "Bootloader erlaubt das Entsperren nicht („OEM-Entsperrung“ aus?). Nichts veraendert." \
+                      "The bootloader does not allow unlocking (“OEM unlocking” off?). Nothing changed.")" ;;
+    *) # Keine klare Antwort. Frueher brach hier alles ab – auch auf Telefonen, die sich entsperren lassen.
+       # Darum: zeigen, was wirklich kam, und fragen.
+       fastboot_diagnose
+       tx "  Der Bootloader beantwortet die Frage nicht eindeutig. Das heisst nicht, dass er gesperrt bleibt:" \
+          "  The bootloader does not answer that question clearly. That does not mean it refuses to unlock:"
+       tx "  aeltere Fassungen kennen die Frage einfach nicht. „fastboot flashing unlock“ kann trotzdem gehen." \
+          "  older versions simply do not know the question. “fastboot flashing unlock” may still work."
+       frage "$(tx "Trotzdem entsperren versuchen? (loescht alle Daten)" "Try unlocking anyway? (erases all data)")" || {
+         fastboot reboot >/dev/null 2>&1; tx "  Abgebrochen, nichts veraendert." "  Cancelled, nothing changed."; exit 0; } ;;
+  esac
   fastboot flashing unlock 2>&1 | tail -1
   tx "  Das Telefon loescht sich und startet neu (einige Minuten)." "  The phone erases itself and restarts (a few minutes)."
-  tx "  Danach am Telefon: Ersteinrichtung durchgehen, 7× auf „Build-Nummer“, USB-Debugging an, Rechner immer erlauben." \
-     "  Then on the phone: go through setup, tap “Build number” 7×, turn on USB debugging, always allow this computer."
+  tx "  Danach am Telefon: Ersteinrichtung durchgehen, 7× auf „Build-Nummer“, USB-Debugging an, Rechner immer erlauben" \
+     "  Then on the phone: go through setup, tap “Build number” 7×, turn on USB debugging, always allow this computer"
+  tx "  und „OEM-Entsperrung“ wieder einschalten – das Zuruecksetzen hat sie ausgeschaltet." \
+     "  and turn “OEM unlocking” back on – the factory reset switched it off."
   adb wait-for-device </dev/null
   adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' </dev/null
   [ "$(g ro.boot.flash.locked)" = 0 ] || stopp "$(tx "Bootloader nach dem Entsperren noch gesperrt." "Bootloader still locked after unlocking.")"
