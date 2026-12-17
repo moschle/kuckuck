@@ -12,6 +12,18 @@ schritt() { echo; echo "${G}● $1${A}"; }
 frage() { read -r -p "  $1 $(tx "[j/n]" "[y/n]") " x; case "$x" in j|J|y|Y) return 0 ;; *) return 1 ;; esac; }
 weiter() { read -r -p "${D}  $(tx "Enter = weiter" "Enter = continue") ${A}" _; }
 stopp() { echo "  ✕ $1"; exit 1; }
+# Wartet $1 Sekunden und zeigt die Restzeit. Eine stumme Pause sieht sonst aus wie ein Haenger –
+# und wer den Assistenten dann abbricht, steht schlechter da als wer wartet.
+warten() {   # $1 = Sekunden, $2 = Text davor
+  local rest=$1
+  while [ "$rest" -gt 0 ]; do
+    if [ -t 1 ]; then printf "\r${D}  %s %s${A}\033[K" "$2" "$(tx "noch ${rest} s" "${rest} s left")"
+    elif [ $((rest % 30)) = 0 ]; then printf '  %s %s\n' "$2" "$(tx "noch ${rest} s" "${rest} s left")"; fi
+    sleep 1; rest=$((rest - 1))
+  done
+  [ -t 1 ] && printf "\r\033[K"
+  return 0
+}
 PAUSE=${PAUSE:-120}
 
 clear
@@ -126,7 +138,12 @@ fi
 
 schritt "5/8  $(tx "Apps aufspielen (je ${PAUSE} s Pause)" "Installing apps (${PAUSE} s pause each)")"
 up() { adb shell cat /proc/uptime 2>/dev/null </dev/null | cut -d. -f1; }
-while ist_mp02 && [ "$(up)" -lt 300 ] 2>/dev/null; do tx "  Telefon kommt nach dem Start zur Ruhe …" "  Phone is settling down after starting …"; sleep 30; done
+# Das Telefon soll nach dem Start 5 Minuten gelaufen sein. Mit Restzeit, damit das Warten nicht wie ein Haenger aussieht.
+u=$(up)
+while ist_mp02 && [ "${u:-300}" -lt 300 ] 2>/dev/null; do
+  warten "$((300 - u))" "$(tx "Telefon kommt nach dem Start zur Ruhe," "Phone is settling down after starting,")"
+  u=$(up)
+done
 # Reihenfolge: AnkiDroid (Voraussetzung fuer Anki), dann die Apps wie in apps.txt; was im Paket fehlt, wird uebersprungen
 dateien=""
 if [ "$STUFE" = 1 ]; then
@@ -166,7 +183,7 @@ for f in $dateien; do
   n=$(basename "$f" .apk); vor=$(up)
   printf "  %-12s " "$n"; aus=$(adb install -r "$f" 2>&1 </dev/null); echo "$aus" | tail -1
   case "$aus" in *INSTALL_FAILED_NOT_SUPPORT*) stopp "$(tx "Installationssperre aktiv. Anleitung: $ENTSPERREN_URL" "Install gate active. Guide: $ENTSPERREN_URL")" ;; esac
-  sleep "$PAUSE"
+  warten "$PAUSE" "$(tx "Pause, damit der alte Akku mitkommt," "Pause, to go easy on the old battery,")"
   nach=$(up); { [ -z "$nach" ] || [ "$nach" -lt "$vor" ]; } && stopp "$(tx "Telefon ist neu gestartet. 5 Minuten warten und den Assistenten erneut starten." "The phone restarted. Wait 5 minutes and start the assistant again.")"
 done
 
