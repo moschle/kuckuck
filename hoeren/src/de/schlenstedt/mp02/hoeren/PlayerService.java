@@ -39,6 +39,7 @@ public class PlayerService extends Service {
     static final int[] SLEEP = {0, 15, 30, 45, 60};
 
     private MediaPlayer mp;
+    private MediaPlayer blocker; // silent, always-on offload track: keeps the single offload output occupied (see blockerStart)
     private boolean prepared, wantPlay, focus;
     Lib.Track track;
     int idx;
@@ -104,7 +105,29 @@ public class PlayerService extends Service {
         });
         wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL, "hoeren");
         wifi.setReferenceCounted(false);
+        blockerStart();
         h.postDelayed(tick, 10000);
+    }
+
+    /**
+     * This hardware has exactly one compress-offload output, and an offload output reopened on a track
+     * change stays silent (resume after pause is fine, because there the output only goes to standby and
+     * is not closed). A silent, permanently playing offload track keeps that one output occupied, so the
+     * actual playback takes the deep-buffer/PCM route, whose output survives the track change.
+     * Cost: local playback no longer runs power-efficiently via offload (the CPU stays awake while playing).
+     */
+    private void blockerStart() {
+        try {
+            blocker = new MediaPlayer();
+            blocker.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            android.content.res.AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.silence);
+            blocker.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            afd.close();
+            blocker.setLooping(true);
+            blocker.setVolume(0f, 0f);
+            blocker.setOnPreparedListener(m -> { try { m.start(); } catch (Exception ignored) { } });
+            blocker.prepareAsync();
+        } catch (Exception ignored) { }
     }
 
     private boolean resumeOnGain;
@@ -124,6 +147,7 @@ public class PlayerService extends Service {
         if (noisyRegistered) unregisterReceiver(noisy);
         noisyRegistered = false;
         stopForeground(true); // Anzeige "pausiert" waere ohne Dienst nur noch ein Rest
+        if (blocker != null) { try { blocker.release(); } catch (Exception ignored) { } blocker = null; }
         S = null;
         super.onDestroy();
     }
@@ -153,7 +177,9 @@ public class PlayerService extends Service {
         error = "";
         mp = new MediaPlayer();
         boolean stream = track.uris[i].startsWith("http");
-        if (stream) mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK); // nur beim Streamen
+        // Local playback runs via PCM (the offload output is held by blockerStart()), so the CPU must stay
+        // awake for local files too, not only while streaming.
+        mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         final long seekTo = startMs;
         mp.setOnPreparedListener(m -> {
