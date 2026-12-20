@@ -32,7 +32,7 @@ public class Schlafenszeit extends BroadcastReceiver {
             if (!s.getBoolean("aktiv", false)) return;
             if (s.getBoolean("ruhe", false) && Ruhe.on(c)) Ruhe.aus(c);
             if (s.getBoolean("dimmen", false)) {
-                Hell.setze(c, s.getInt("hell", 3));
+                Hell.setze(c, s.getInt("hell", 8));
                 Warm.setze(c, s.getBoolean("warm", false));
                 Warm.auto(c); // eigene Wahl „Warmes Licht“ gilt wieder
                 Hell.auto(c);

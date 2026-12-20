@@ -16,19 +16,12 @@
         <item>immer</item>
         <item>abends und nachts</item>
     </string-array>
-    <string-array name="warm_staerken">
-        <item>leicht</item>
-        <item>mittel</item>
-        <item>stark</item>
-    </string-array>
     <string-array name="farbe_namen">
         <item>Punkt-Grün</item>
         <item>Schwarz</item>
         <item>Hell, umgekehrt</item>
     </string-array>
     <string name="brightness">Helligkeit</string>
-    <string name="brightness_of_5">%1$d von 5</string>
-    <string name="brightness_of_5_night">%1$d von 5 · nachts dunkler</string>
     <string name="colors">Farben</string>
     <string name="warm_light">Warmes Licht</string>
     <string name="screen_off_after">Bildschirm aus nach</string>
@@ -42,12 +35,7 @@
     <string name="time_oclock">%1$s Uhr</string>
     <string name="calls">Anrufe</string>
     <string name="calls_sub">Annehmen, Ohr, Ruhemodus</string>
-    <string name="more">Weitere</string>
-    <string name="more_sub">Wecken, Laden, Töne, SMS sichern</string>
-    <string name="shortcuts">Tastenkürzel</string>
-    <string name="shortcuts_sub">Anleitung für alle Apps</string>
     <string name="key_help">Tastenhilfe</string>
-    <string name="key_help_on">an · Tastenhinweise unten in allen Apps</string>
     <string name="ring_in_quiet_mode">Im Ruhemodus klingeln</string>
     <string name="only_favorites_repeaters">nur Favoriten und Wiederholer</string>
     <string name="all_calls_sms">alle Anrufe und SMS</string>
@@ -72,8 +60,6 @@
     <string name="lock_sounds">Sperrtöne</string>
     <string name="backup_sms">SMS sichern</string>
     <string name="backup_sms_sub">als Tabelle in Download · für andere Apps lesbar</string>
-    <string name="hint_dot_opens">Punkt öffnet</string>
-    <string name="hint_answer_long">Annehmen-Taste lang = laut annehmen</string>
     <string name="no_brightness_permission">Darf Helligkeit nicht ändern</string>
     <string name="no_permission">Keine Berechtigung</string>
     <string name="saving">Sichere …</string>
@@ -437,7 +423,6 @@
     <string name="alarms">Wecker</string>
     <string name="og_network">Konnektivität</string>
     <string name="og_datetime">Datum und Zeit</string>
-    <string name="og_preferences">Präferenzen</string>
     <string name="og_apps">Anwendungen</string>
     <string name="og_voicemail">Voicemail</string>
     <string name="og_security">Sicherheit</string>
@@ -447,7 +432,7 @@
     <string name="og_more">Weitere von Punkt</string>
     <string name="signal_color">Signalfarbe</string>
     <string-array name="akzent_namen">
-        <item>keine</item>
+        <item>Weiß</item>
         <item>Bernstein</item>
         <item>Grün</item>
         <item>Blau</item>
@@ -462,4 +447,15 @@
     <string name="idle_signal">Hinweise</string>
     <string name="idle_signal_circle">Zahl im Kreis</string>
     <string name="idle_signal_dot">Signalpunkt</string>
+    <string name="brightness_of_10">%1$d von 10</string>
+    <string name="brightness_of_10_night">%1$d von 10 · nachts dunkler</string>
+    <string name="backup_sms_question">SMS in Download sichern?</string>
+    <string name="no">Nein</string>
+    <string name="yes">Ja, sichern</string>
+    <string name="language_input">Sprache und Eingabe</string>
+    <string name="all_apps">Alle Apps (Android)</string>
+    <string name="day_night">Tag und Nacht</string>
+    <string-array name="day_night_modes"><item>nach der Sonne</item><item>feste Zeiten</item></string-array>
+    <string name="bright_from">Hell ab</string>
+    <string name="dim_from">Dunkel ab</string>
 </resources>

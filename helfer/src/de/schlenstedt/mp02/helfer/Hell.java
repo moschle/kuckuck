@@ -1,21 +1,35 @@
 package de.schlenstedt.mp02.helfer;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.provider.Settings;
 import java.util.Calendar;
 
 /**
- * Helligkeit nach Tageszeit. Das MP02 hat keinen Lichtsensor; stattdessen rechnet der Helfer Sonnenauf- und
- * -untergang selbst aus (ohne Netz, ohne Ortung, fuer Leipzig) und setzt die
- * Helligkeit jedes Mal, wenn der Bildschirm angeht: tags die gewaehlte Stufe, in der Daemmerung Stufe 3, nachts Stufe 1.
+ * Helligkeit in zehn Stufen und „Helligkeit nach Tageszeit“. Das MP02 hat keinen Lichtsensor; Tag und Nacht kommen
+ * entweder aus dem Sonnenstand (ohne Netz, ohne Ortung, fuer Leipzig gerechnet) oder aus zwei festen Uhrzeiten
+ * („Hell ab“, „Dunkel ab“). Beim Einschalten des Bildschirms gilt: tags die gewaehlte Stufe, nachts Stufe 1, nach der
+ * Sonne in der Daemmerung hoechstens DAEMMERUNG. Das warme Licht „abends und nachts“ folgt denselben Zeiten.
  * Kostet nur eine Rechnung beim Einschalten des Bildschirms.
  */
 final class Hell {
-    static final int[] STUFE = {1, 12, 40, 110, 255};
+    /** Bildschirmwerte 0–255 der Stufen 1–10; Stufe 1 ist dunkler als Punkt erlaubt (braucht das Framework-Overlay). */
+    static final int[] STUFE = {1, 4, 9, 17, 28, 45, 70, 110, 170, 255};
+    static final int DAEMMERUNG = 6;
     static final double LAT = 51.34, LON = 12.37;
 
+    // Tag und Nacht: 0 = nach der Sonne, 1 = feste Zeiten (Minuten nach Mitternacht)
+    static final String MODUS = "tag_modus", TAG_AB = "tag_ab", NACHT_AB = "nacht_ab";
+    static int modus(Context c) { return Einstellungen.p(c).getInt(MODUS, 0); }
+    static int tagAb(Context c) { return Einstellungen.p(c).getInt(TAG_AB, 7 * 60); }
+    static int nachtAb(Context c) { return Einstellungen.p(c).getInt(NACHT_AB, 21 * 60); }
+
     static int stufe(Context c) {
-        int v = Settings.System.getInt(c.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 110);
+        return naechste(Settings.System.getInt(c.getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 110));
+    }
+
+    /** Stufe (1–10), deren Wert v am naechsten liegt. */
+    static int naechste(int v) {
         int best = 0;
         for (int i = 0; i < STUFE.length; i++) if (Math.abs(STUFE[i] - v) < Math.abs(STUFE[best] - v)) best = i;
         return best + 1;
@@ -29,28 +43,54 @@ final class Hell {
         } catch (Exception ignored) { }
     }
 
-    /** Beim Einschalten des Bildschirms: Stufe nach Sonnenstand, falls eingeschaltet. */
+    /** Tagesstufe fuer „nach Tageszeit“. Fruehere Fassungen hatten fuenf Stufen: die werden einmal umgerechnet. */
+    static int tagStufe(Context c) {
+        SharedPreferences p = Einstellungen.p(c);
+        if (!p.contains("hell_tag10") && p.contains("hell_tag")) {
+            int[] alt = {1, 12, 40, 110, 255};
+            int a = Math.max(1, Math.min(alt.length, p.getInt("hell_tag", 4)));
+            p.edit().putInt("hell_tag10", naechste(alt[a - 1])).remove("hell_tag").apply();
+        }
+        return p.getInt("hell_tag10", 8);
+    }
+
+    static void tagStufe(Context c, int s) { Einstellungen.p(c).edit().putInt("hell_tag10", s).apply(); }
+
+    /** Beim Einschalten des Bildschirms: Stufe nach Tageszeit, falls eingeschaltet. */
     static void auto(Context c) {
         if (!Einstellungen.get(c, Einstellungen.HELL_AUTO)) return;
-        int tag = Einstellungen.p(c).getInt("hell_tag", 3);
-        double[] sun = sonne(Calendar.getInstance());
-        Calendar now = Calendar.getInstance();
-        double h = now.get(Calendar.HOUR_OF_DAY) + now.get(Calendar.MINUTE) / 60.0;
-        int s;
-        if (Double.isNaN(sun[0])) s = tag;                                   // Polartag/-nacht: nichts verstellen
-        else if (h >= sun[0] + 0.5 && h <= sun[1] - 0.5) s = tag;            // Tag
-        else if (h >= sun[0] - 0.5 && h <= sun[1] + 0.5) s = Math.min(tag, 3); // Daemmerung
-        else s = 1;                                                           // Nacht
+        int tag = tagStufe(c), s;
+        int zeit = zeit(c);
+        if (zeit == TAG) s = tag;
+        else if (zeit == DAEMMER) s = Math.min(tag, DAEMMERUNG);
+        else s = 1;
         if (s != stufe(c)) setze(c, s);
     }
 
-    /** Ist gerade heller Tag? (Dann gilt eine Handeinstellung als Tagesstufe.) */
-    static boolean istTag() {
-        double[] s = sonne(Calendar.getInstance());
+    static final int TAG = 0, DAEMMER = 1, NACHT = 2;
+
+    /** Tag, Daemmerung oder Nacht, jetzt. Feste Zeiten kennen keine Daemmerung. */
+    static int zeit(Context c) {
         Calendar n = Calendar.getInstance();
-        double h = n.get(Calendar.HOUR_OF_DAY) + n.get(Calendar.MINUTE) / 60.0;
-        return Double.isNaN(s[0]) || (h >= s[0] + 0.5 && h <= s[1] - 0.5);
+        int min = n.get(Calendar.HOUR_OF_DAY) * 60 + n.get(Calendar.MINUTE);
+        if (modus(c) == 1) {
+            int a = tagAb(c), b = nachtAb(c);
+            boolean tag = a <= b ? min >= a && min < b : min >= a || min < b;   // auch ueber Mitternacht
+            return tag ? TAG : NACHT;
+        }
+        double[] sun = sonne(n);
+        double h = min / 60.0;
+        if (Double.isNaN(sun[0])) return TAG;                                // Polartag/-nacht: nichts verstellen
+        if (h >= sun[0] + 0.5 && h <= sun[1] - 0.5) return TAG;
+        if (h >= sun[0] - 0.5 && h <= sun[1] + 0.5) return DAEMMER;
+        return NACHT;
     }
+
+    /** Ist gerade heller Tag? (Dann gilt eine Handeinstellung als Tagesstufe.) */
+    static boolean istTag(Context c) { return zeit(c) == TAG; }
+
+    /** „07:00“ fuer Minuten nach Mitternacht. */
+    static String uhr(int min) { return String.format(java.util.Locale.ROOT, "%02d:%02d", min / 60, min % 60); }
 
     /** Sonnenauf- und -untergang in lokalen Stunden (NOAA-Naeherung, auf wenige Minuten genau). */
     static double[] sonne(Calendar d) {

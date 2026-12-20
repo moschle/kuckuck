@@ -29,6 +29,20 @@ final class Farbe {
         return Settings.Global.getInt(r, Punkt.FARBE, 0) == 1 ? 1 : 0;
     }
 
+    /**
+     * Vorschau in der Auswahlliste: Farben sofort umschalten, ohne das Hintergrundbild anzufassen (das macht erst
+     * setze() beim Uebernehmen). Zurueck stellt mit vorschau(alter Modus) wieder her. false ohne Berechtigung.
+     */
+    static boolean vorschau(Context c, int m) {
+        ContentResolver r = c.getContentResolver();
+        try {
+            if (Settings.Global.getInt(r, Punkt.FARBE, 0) != (m == 0 ? 0 : 1)) Settings.Global.putInt(r, Punkt.FARBE, m == 0 ? 0 : 1);
+            if (Settings.Secure.getInt(r, INV, 0) != (m == 2 ? 1 : 0)) Settings.Secure.putInt(r, INV, m == 2 ? 1 : 0);
+        } catch (SecurityException e) { return false; }
+        Punkt.farben(c);
+        return true;
+    }
+
     /** Ein Thread fuer alle Hintergrundbild-Wechsel: schnelles Umschalten laeuft der Reihe nach, nie gleichzeitig. */
     private static final ExecutorService BILD = Executors.newSingleThreadExecutor();
 

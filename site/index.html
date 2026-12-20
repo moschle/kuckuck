@@ -215,7 +215,7 @@ footer{border-top:2px solid var(--ink)}
     <li><div><h3>adb installieren</h3><p>Das Programm, über das der Rechner mit dem Telefon spricht.</p><pre><button class="cp" type="button">Kopieren</button><code>brew install android-platform-tools   # Mac
 sudo apt install adb                   # Linux</code></pre></div></li>
     <li><div><h3>Installer starten</h3><p>Paket entpacken und im Terminal starten.</p><pre><button class="cp" type="button">Kopieren</button><code>cd mp02-rebirth-2.1.1 && bash installer.sh</code></pre></div></li>
-    <li><div><h3>Danach</h3><p>Am Telefon startet die Ersteinrichtung von selbst: Uhrzeit, WLAN, Zuhause, Wetter, Kalender, Kurzwahl, Wecker – alles mit den Tasten, jeder Schritt lässt sich überspringen. Zum Lernen der Tasten Einstellungen › Weitere › Tastenhilfe einschalten. Wenn alles läuft, USB-Debugging wieder ausschalten.</p></div></li>
+    <li><div><h3>Danach</h3><p>Am Telefon startet die Ersteinrichtung von selbst: Uhrzeit, WLAN, Zuhause, Wetter, Kalender, Kurzwahl, Wecker – alles mit den Tasten, jeder Schritt lässt sich überspringen. Zum Lernen der Tasten Einstellungen › Sprache und Eingabe › Tastenhilfe einschalten. Wenn alles läuft, USB-Debugging wieder ausschalten.</p></div></li>
   </ol>
   <p class="t dim" style="margin-top:28px">Kein MP02? kuckuck läuft als Vorschau auch auf anderen Tastentelefonen mit Android, etwa Qin F21 Pro, Sidephone SP-01 oder CAT S22 Flip. Der Installer erkennt das Telefon und spielt dort nur die Apps auf: nichts am System, kein Entsperren, alles wieder entfernbar. Geprüft im simulierten Telefon, auf echten Geräten noch nicht – wer es probiert, schreibt bitte ein Issue auf GitHub.</p>
   <div class="stufen">
@@ -259,7 +259,7 @@ const FX=[
  ['Punkts Fehler: Bedienung',[
   ['Der erste Tastendruck zählt','Punkt hatte Android im Touchscreen-Modus gelassen. Deshalb verschluckte das Menü oft den ersten Druck.'],
   ['Schnellere Menüs','Punkts Übergänge liefen träge. Sie bleiben, brauchen aber nur noch die halbe Zeit.'],
-  ['Helligkeit einstellbar','Punkt bot keinen Regler. Jetzt fünf Stufen, die unterste dunkler, als Punkt es erlaubte.'],
+  ['Helligkeit einstellbar','Punkt bot keinen Regler. Jetzt zehn Stufen, die unterste dunkler, als Punkt es erlaubte.'],
   ['Automatische Sperre','Punkts Einstellung setzte nur die Bildschirmzeit und zeigte bei unbekannten Werten „Nie“. Die Einstellungen stellen 15 bis 120 Sekunden richtig ein.'],
   ['Lange SMS bearbeiten','Der Cursor ließ sich nur Zeichen für Zeichen bewegen. Hoch und runter springen jetzt zeilenweise.'],
   ['Lautlos mit Vibration','Lautlos im Statusmenü nahm die Vibration mit weg. Jetzt vibriert das Telefon weiter.',T],
@@ -285,8 +285,8 @@ const FX=[
   ['Bildschirm aus am Ohr','Ohne Annäherungssensor blieb der Bildschirm am Ohr an. Jetzt erkennt der Bewegungssensor im Gespräch die Haltung und sperrt Bildschirm und Tasten.',T],
   ['Mit Lautsprecher annehmen','Der Lautsprecher ließ sich erst nach dem Annehmen einschalten. Annehmen lang erledigt beides.',T]]],
  ['Neue Funktionen',[
-  ['Warmes Licht','Androids Nachtlicht war da, nur versteckt. Jetzt immer oder abends, in drei Stärken.'],
-  ['Helligkeit nach Tageszeit','Ohne Lichtsensor rechnet das Telefon mit dem Sonnenstand: tags hell, nachts dunkel.'],
+  ['Warmes Licht','Androids Nachtlicht war da, nur versteckt. Jetzt immer oder abends, in zehn Stufen.'],
+  ['Helligkeit nach Tageszeit','Ohne Lichtsensor rechnet das Telefon mit dem Sonnenstand oder mit festen Zeiten: tags hell, nachts dunkel.'],
   ['Farben','Punkt-Grün oder Schwarz, dazu eine Signalfarbe.',T],
   ['Ruhemodus','Ein Schalter nimmt Daten, WLAN und Bluetooth weg. Anrufe und SMS kommen durch, auf Wunsch nur von Favoriten.',T],
   ['Ladehinweis bei 80 Prozent','Das Telefon vibriert und erinnert ans Abstecken.',T],
@@ -386,7 +386,7 @@ const APPS=[
  ['Fokus',liste([['Atmen','6 Atemzüge pro Minute · 4/6'],['Meditation 10'],['Meditation 20'],['Pomodoro']],0),'Atmen mit einstellbarem Tempo und Vibration, Meditation und Pomodoro.'],
  ['Anki',liste([['Französisch','12 neu · 30 fällig'],['Hauptstädte'],['Chemie › Elemente']],0),'Karteikarten über AnkiDroid, abgeglichen mit AnkiWeb. Punkt zeigt die Antwort, 1 bis 4 bewerten.'],
  ['Wecker',liste([['Wecker','06:30 Wochentage'],['Timer'],['Stoppuhr']],0),'Wecker, Timer und Stoppuhr. Alle Punkt-Töne als Weckton, auf Wunsch sanft lauter werdend.'],
- ['Einstellungen',liste([['Konnektivität'],['Datum und Zeit'],['Präferenzen'],['Töne'],['Ruhemodus','aus']],2),'Aufgebaut wie Punkts Einstellungen: Konnektivität, Datum und Zeit, Präferenzen, Töne, Anrufe und so fort, mit Helligkeit, Farben, warmem Licht, Ruhemodus und Sprache an ihrem Platz.']
+ ['Einstellungen',liste([['Konnektivität'],['Datum und Zeit'],['Anzeige'],['Töne'],['Anwendungen']],2),'Aufgebaut wie Punkts Einstellungen: Konnektivität, Datum und Zeit, Anzeige, Töne, Anwendungen und so fort, mit Helligkeit, Farben, warmem Licht, Ruhemodus und Sprache an ihrem Platz.']
 ];
 
 const KB=[

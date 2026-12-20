@@ -16,19 +16,12 @@
         <item>always</item>
         <item>evenings and at night</item>
     </string-array>
-    <string-array name="warm_staerken">
-        <item>light</item>
-        <item>medium</item>
-        <item>strong</item>
-    </string-array>
     <string-array name="farbe_namen">
         <item>Punkt green</item>
         <item>Black</item>
         <item>Light, inverted</item>
     </string-array>
     <string name="brightness">Brightness</string>
-    <string name="brightness_of_5">%1$d of 5</string>
-    <string name="brightness_of_5_night">%1$d of 5 · darker at night</string>
     <string name="colors">Colors</string>
     <string name="warm_light">Warm light</string>
     <string name="screen_off_after">Screen off after</string>
@@ -42,12 +35,7 @@
     <string name="time_oclock">%1$s</string>
     <string name="calls">Calls</string>
     <string name="calls_sub">Answer, ear, quiet mode</string>
-    <string name="more">More</string>
-    <string name="more_sub">Waking, charging, sounds, SMS backup</string>
-    <string name="shortcuts">Key shortcuts</string>
-    <string name="shortcuts_sub">Guide for all apps</string>
     <string name="key_help">Key help</string>
-    <string name="key_help_on">on · key hints at the bottom of all apps</string>
     <string name="ring_in_quiet_mode">Ring in quiet mode</string>
     <string name="only_favorites_repeaters">only favorites and repeat callers</string>
     <string name="all_calls_sms">all calls and SMS</string>
@@ -72,8 +60,6 @@
     <string name="lock_sounds">Lock sounds</string>
     <string name="backup_sms">Back up SMS</string>
     <string name="backup_sms_sub">as a table in Download · readable by other apps</string>
-    <string name="hint_dot_opens">Dot opens</string>
-    <string name="hint_answer_long">Long press answer key = answer on speaker</string>
     <string name="no_brightness_permission">Not allowed to change brightness</string>
     <string name="no_permission">No permission</string>
     <string name="saving">Saving …</string>
@@ -437,7 +423,6 @@
     <string name="alarms">Alarms</string>
     <string name="og_network">Connectivity</string>
     <string name="og_datetime">Date and time</string>
-    <string name="og_preferences">Preferences</string>
     <string name="og_apps">Applications</string>
     <string name="og_voicemail">Voicemail</string>
     <string name="og_security">Security</string>
@@ -447,7 +432,7 @@
     <string name="og_more">More from Punkt</string>
     <string name="signal_color">Signal colour</string>
     <string-array name="akzent_namen">
-        <item>none</item>
+        <item>White</item>
         <item>Amber</item>
         <item>Green</item>
         <item>Blue</item>
@@ -462,4 +447,15 @@
     <string name="idle_signal">Notifications</string>
     <string name="idle_signal_circle">number in circle</string>
     <string name="idle_signal_dot">signal dot</string>
+    <string name="brightness_of_10">%1$d of 10</string>
+    <string name="brightness_of_10_night">%1$d of 10 · darker at night</string>
+    <string name="backup_sms_question">Save SMS to Download?</string>
+    <string name="no">No</string>
+    <string name="yes">Yes, save</string>
+    <string name="language_input">Language and input</string>
+    <string name="all_apps">All apps (Android)</string>
+    <string name="day_night">Day and night</string>
+    <string-array name="day_night_modes"><item>by the sun</item><item>set times</item></string-array>
+    <string name="bright_from">Bright from</string>
+    <string name="dim_from">Dim from</string>
 </resources>

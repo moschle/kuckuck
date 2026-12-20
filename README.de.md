@@ -45,7 +45,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 |---|---|---|
 | Tasten | Erster Tastendruck verschluckt (Android im Touch-Modus) | Tastenmodus – bestätigt |
 | Tasten | Träge Menü-Übergänge | halb so lang – bestätigt |
-| Tasten | Keine Helligkeitseinstellung | fünf Stufen – bestätigt |
+| Tasten | Keine Helligkeitseinstellung | zehn Stufen |
 | Tasten | Automatische Sperre zeigte „Nie“ bei unbekannten Werten | 15–120 s richtig gesetzt – bestätigt |
 | Tasten | Lautlos nahm auch die Vibration | vibriert weiter – *im Test* |
 | Tasten | Uhr nach Neustart auf 0:00 am 1. Januar | Zeit über WLAN – bestätigt |

@@ -35,7 +35,7 @@ final class SmsSichern {
                 w.write(ts.format(new Date(cur.getLong(0))) + ";" + dir + ";" + q(cur.getString(2)) + ";" + q(cur.getString(3)) + "\n");
                 n++;
             }
-        } catch (Exception e) { return -1; }
+        } catch (Exception e) { android.util.Log.w("SmsSichern", e); return -1; }
         return n;
     }
 

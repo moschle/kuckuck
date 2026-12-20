@@ -50,7 +50,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 |---|---|---|
 | Keys | First key press swallowed (Android in touchscreen mode) | key mode – confirmed |
 | Keys | Sluggish menu transitions | half the time – confirmed |
-| Keys | No brightness setting | five levels – confirmed |
+| Keys | No brightness setting | ten levels |
 | Keys | Auto lock showed "Never" for unknown values | 15–120 s set properly – confirmed |
 | Keys | Silent also switched off vibration | keeps vibrating – *testing* |
 | Keys | Clock at 0:00 on 1 January after a restart | time fetched over Wi-Fi – confirmed |

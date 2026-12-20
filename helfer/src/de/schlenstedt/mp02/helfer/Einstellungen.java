@@ -2,30 +2,61 @@ package de.schlenstedt.mp02.helfer;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ResolveInfo;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.WindowManager;
+import de.schlenstedt.mp02.ui.Fortschritt;
+import de.schlenstedt.mp02.ui.GrosseZahl;
 import de.schlenstedt.mp02.ui.Punkt;
+import de.schlenstedt.mp02.ui.Zeichen;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * Einstellungen des Helfers im Stil des Punkt-Menues. Punkt schaltet die markierte Zeile um.
- * Oben das Haeufige (Bildschirm, Ruhe), dann zwei Unterseiten „Telefonieren“ und „Weitere“; Zurueck fuehrt hoch.
- * Gespeichert wird sofort; der Dienst liest die Werte bei jedem Ereignis neu.
+ * Einstellungen im Stil des Punkt-Menues. Punkt schaltet die markierte Zeile um oder oeffnet eine Auswahl.
+ * Hauptseite wie Punkts Einstellungen; eigene Seiten: Anzeige, Toene (mit Ruhemodus und Wecker), Apps,
+ * Sprache und Eingabe (mit Telefonieren). Zurueck fuehrt eine Seite hoch. Gespeichert wird sofort.
+ * Bauteile aus common/: Wertzeilen (Item.zusammen), Punktskala (Item.punkte und Fortschritt), grosse Zahl (Uhrzeit),
+ * Menuetitel und Auswahlkreis in Auswahllisten, Rueckfrage (Liste.fragen), Farbpunkte (Item.farbpunkt).
  */
 public class Einstellungen extends Activity {
-    static final String RUHE_FAV = "ruhe_nur_favoriten", VORWECKER = "vorwecker", OHR = "ohr", LADEN = "ladehinweis", HELL_AUTO = "hell_auto", LAUT_PFEILE = "laut_pfeile";
+    static final String RUHE_FAV = "ruhe_nur_favoriten", OHR = "ohr", LADEN = "ladehinweis", HELL_AUTO = "hell_auto", LAUT_PFEILE = "laut_pfeile";
 
     static SharedPreferences p(Context c) { return c.getSharedPreferences("einst", Context.MODE_PRIVATE); }
     static boolean get(Context c, String k) { return p(c).getBoolean(k, !k.equals(RUHE_FAV) && !k.equals(HELL_AUTO) && !k.equals(Annehmen.HEBEN) && !k.equals(LAUT_PFEILE)); }
 
+    static final int HAUPT = 0, ANZEIGE = 1, TOENE = 2, WECKER = 3, EINGABE = 4, TELEFON = 5, APPS = 6, AUSWAHL = 7, FRAGE = 8;
+
     Punkt.Liste liste;
-    static final int HAUPT = 0, TELEFON = 1, WEITERE = 2, KUERZEL = 3, TASTEN = 4, AUSWAHL = 5, ANZEIGE = 6, TOENE = 7, WECKER = 8;
-    int seite = HAUPT, merk, bereich, merkBereich;
-    // Auswahlliste wie bei Punkt: Werte untereinander, der aktuelle ist gewaehlt; Punkt uebernimmt, Zurueck verwirft
-    String wahlKey; String[] wahlWerte; int wahlVon, wahlMerk;
+    int seite = HAUPT;
+    /** Weg zurueck: je Ebene die Seite und die gewaehlte Zeile. */
+    final ArrayDeque<int[]> weg = new ArrayDeque<>();
+    // Auswahlliste wie bei Punkt: Werte untereinander, der geltende hat den Haken; Punkt uebernimmt, Zurueck verwirft
+    String wahlKey, wahlName; String[] wahlWerte; int wahlJetzt;
+    // Bildschirme statt Liste: Punktskala (Helligkeit, Waerme) und Uhrzeit (Hell ab, Dunkel ab)
+    Fortschritt skala; String skalaKey; int skalaWert;
+    GrosseZahl uhr; String uhrKey, uhrName; int uhrMin;
+    List<String[]> apps;   // Name, Paket
+
+    /**
+     * Wertzeile wie in Punkts Einstellungen (Item.zusammen): ungewaehlt „Name Wert“ in einer Zeile, gewaehlt
+     * steht der Name klein ueber dem Wert. Was im Wert nach „ · “ folgt, erscheint nur gewaehlt als zweite Zeile.
+     */
+    static Punkt.Item wert(String name, String wert, Object tag) {
+        int i = wert.indexOf(" · ");
+        Punkt.Item it = new Punkt.Item(i < 0 ? wert : wert.substring(0, i), i < 0 ? null : wert.substring(i + 3), tag);
+        it.ueber = name;
+        it.zusammen = true;
+        return it;
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -36,47 +67,66 @@ public class Einstellungen extends Activity {
         setContentView(liste);
     }
 
-    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); fill(liste.selected()); }
+    @Override protected void onResume() {
+        super.onResume();
+        Punkt.fenster(this);
+        if (skalaKey == null && uhrKey == null) fill(liste.selected());
+    }
+
+    String an(boolean b) { return getString(b ? R.string.on : R.string.off); }
 
     void fill(int sel) {
+        if (seite == FRAGE) { liste.fragen(getString(R.string.backup_sms_question), getString(R.string.no), getString(R.string.yes)); return; }
         List<Punkt.Item> it = new ArrayList<>();
-        String[] wm = getResources().getStringArray(R.array.warm_modi), ws = getResources().getStringArray(R.array.warm_staerken);
-        String aus = getString(R.string.off);
         if (seite == HAUPT) {
-            // Aufbau wie Punkts Einstellungen; eigene Bereiche dazwischen, Punkts Seiten oeffnen direkt
+            // Aufbau wie Punkts Einstellungen; eigene Seiten dazwischen, Punkts Seiten oeffnen direkt
             it.add(new Punkt.Item(getString(R.string.og_network), null, "og:Settings$NetworkDashboardActivity"));
             it.add(new Punkt.Item(getString(R.string.og_datetime), null, "og:Settings$DatetimeDashboardActivity"));
-            it.add(new Punkt.Item(getString(R.string.og_preferences), null, "s4"));
-            it.add(new Punkt.Item(getString(R.string.sounds), null, "s5"));
-            it.add(new Punkt.Item(getString(R.string.quiet_mode), Ruhe.on(this) ? getString(R.string.on) : aus, "ruhe"));
-            it.add(new Punkt.Item(getString(R.string.alarms), null, "s6"));
-            it.add(new Punkt.Item(getString(R.string.og_apps), null, "og:Settings$ApplicationsDashboardActivity"));
-            it.add(new Punkt.Item(getString(R.string.calls), null, "s1"));
-            it.add(new Punkt.Item(getString(R.string.og_voicemail), null, "og:MpVoicemailSettingsActivity"));
+            it.add(new Punkt.Item(getString(R.string.display), null, "s:" + ANZEIGE));
+            it.add(new Punkt.Item(getString(R.string.sounds), null, "s:" + TOENE));
+            it.add(new Punkt.Item(getString(R.string.og_apps), null, "s:" + APPS));
+            it.add(new Punkt.Item(getString(R.string.language_input), null, "s:" + EINGABE));
             it.add(new Punkt.Item(getString(R.string.og_security), null, "og:Settings$SecurityDashboardActivity"));
-            it.add(new Punkt.Item(getString(R.string.more), null, "s2"));
             it.add(new Punkt.Item(getString(R.string.og_developer), null, "og:Settings$DevelopmentSettingsActivity"));
             it.add(new Punkt.Item(getString(R.string.og_about), null, "og:Settings$AboutDashboardActivity"));
             it.add(new Punkt.Item(getString(R.string.og_reset), null, "og:Settings$MpResetDashboardActivity"));
         } else if (seite == ANZEIGE) {
-            it.add(new Punkt.Item(getString(R.string.brightness), getString(R.string.brightness_of_5, hell()), "hell"));
-            it.add(new Punkt.Item(getString(R.string.brightness_by_time), get(this, HELL_AUTO) ? getString(R.string.on) : aus, HELL_AUTO));
-            it.add(new Punkt.Item(getString(R.string.screen_off_after), getString(R.string.seconds, zeit() / 1000), "zeit"));
-            it.add(new Punkt.Item(getString(R.string.colors), getResources().getStringArray(R.array.farbe_namen)[Farbe.modus(this)], "farbe"));
-            it.add(new Punkt.Item(getString(R.string.signal_color), getResources().getStringArray(R.array.akzent_namen)[akzent()], "akzent"));
-            it.add(new Punkt.Item(getString(R.string.warm_light), wm[Warm.modus(this)], Warm.MODUS));
-            if (Warm.modus(this) != 0) it.add(new Punkt.Item(getString(R.string.warmth), ws[Warm.staerke(this)], Warm.STAERKE));
-            it.add(new Punkt.Item(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
-            if (!Punkt.MP02) it.add(new Punkt.Item(getString(R.string.idle_screen), getResources().getStringArray(R.array.idle_modes)[Math.max(0, Math.min(3, Punkt.ruheHinweise(this)))], Punkt.RUHE_HINWEISE));
-            if (!Punkt.MP02) it.add(new Punkt.Item(getString(R.string.idle_signal), getString(Punkt.ruheSignal(this) ? R.string.idle_signal_dot : R.string.idle_signal_circle), Punkt.RUHE_SIGNAL));
-            it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$PreferencesDashboardActivity"));
+            boolean auto = get(this, HELL_AUTO);
+            int wm = Warm.modus(this);
+            Punkt.Item h = wert(getString(R.string.brightness), getString(auto ? R.string.brightness_of_10_night : R.string.brightness_of_10, hell()), "hell");
+            h.punkte = hell(); h.punkteMax = Hell.STUFE.length;
+            it.add(h);
+            it.add(wert(getString(R.string.brightness_by_time), an(auto), HELL_AUTO));
+            it.add(wert(getString(R.string.warm_light), getResources().getStringArray(R.array.warm_modi)[wm], Warm.MODUS));
+            if (wm != 0) {
+                Punkt.Item w = wert(getString(R.string.warmth), getString(R.string.brightness_of_10, Warm.stufe(this)), "waerme");
+                w.punkte = Warm.stufe(this); w.punkteMax = Warm.MAX;
+                it.add(w);
+            }
+            if (auto || wm == 2) {   // Tag und Nacht gelten fuer beides
+                it.add(wert(getString(R.string.day_night), getResources().getStringArray(R.array.day_night_modes)[Hell.modus(this)], Hell.MODUS));
+                if (Hell.modus(this) == 1) {
+                    it.add(wert(getString(R.string.bright_from), Hell.uhr(Hell.tagAb(this)), Hell.TAG_AB));
+                    it.add(wert(getString(R.string.dim_from), Hell.uhr(Hell.nachtAb(this)), Hell.NACHT_AB));
+                }
+            }
+            it.add(wert(getString(R.string.screen_off_after), getString(R.string.seconds, zeit() / 1000), "zeit"));
+            it.add(wert(getString(R.string.colors), getResources().getStringArray(R.array.farbe_namen)[Farbe.modus(this)], "farbe"));
+            Punkt.Item farbig = wert(getString(R.string.signal_color), getResources().getStringArray(R.array.akzent_namen)[akzent()], "akzent");
+            farbig.farbpunkt = Punkt.AKZENTE[akzent()];
+            it.add(farbig);
+            it.add(wert(getString(R.string.charge_hint), an(get(this, LADEN)), LADEN));
+            if (!Punkt.MP02) it.add(wert(getString(R.string.idle_screen), getResources().getStringArray(R.array.idle_modes)[Math.max(0, Math.min(3, Punkt.ruheHinweise(this)))], Punkt.RUHE_HINWEISE));
+            if (!Punkt.MP02) it.add(wert(getString(R.string.idle_signal), getString(Punkt.ruheSignal(this) ? R.string.idle_signal_dot : R.string.idle_signal_circle), Punkt.RUHE_SIGNAL));
         } else if (seite == TOENE) {
-            it.add(new Punkt.Item(getString(R.string.silent_in_status_menu), getString(sys("vibrate_when_ringing", 0) == 1 ? R.string.with_vibration : R.string.fully_silent), "lautlos"));
-            it.add(new Punkt.Item(getString(R.string.menu_sounds), sys("sound_effects_enabled", 1) == 1 ? getString(R.string.on) : aus, "menuton"));
-            it.add(new Punkt.Item(getString(R.string.lock_sounds), sys("lockscreen_sounds_enabled", 1) == 1 ? getString(R.string.on) : aus, "sperrton"));
-            it.add(new Punkt.Item(getString(R.string.noise_filter), Punkt.rauschfilter(this) ? getString(R.string.noise_filter_on) : aus, Punkt.RAUSCHFILTER));
+            it.add(wert(getString(R.string.quiet_mode), Ruhe.on(this) ? getString(R.string.quiet_mode_on) : getString(R.string.off), "ruhe"));
+            it.add(new Punkt.Item(getString(R.string.alarms), null, "s:" + WECKER));
+            it.add(wert(getString(R.string.silent_in_status_menu), getString(sys("vibrate_when_ringing", 0) == 1 ? R.string.with_vibration : R.string.fully_silent), "lautlos"));
+            it.add(wert(getString(R.string.menu_sounds), sys("sound_effects_enabled", 1) == 1 ? getString(R.string.menu_sounds_on) : getString(R.string.off), "menuton"));
+            it.add(wert(getString(R.string.lock_sounds), an(sys("lockscreen_sounds_enabled", 1) == 1), "sperrton"));
+            it.add(wert(getString(R.string.noise_filter), Punkt.rauschfilter(this) ? getString(R.string.noise_filter_on) : getString(R.string.off), Punkt.RAUSCHFILTER));
             if (chatDa())
-                it.add(new Punkt.Item(getString(R.string.chat_instant), glob(LEITUNG, 1) == 1 ? getString(R.string.chat_instant_on) : getString(R.string.chat_instant_off), LEITUNG));
+                it.add(wert(getString(R.string.chat_instant), glob(LEITUNG, 1) == 1 ? getString(R.string.chat_instant_on) : getString(R.string.chat_instant_off), LEITUNG));
             it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$SoundSettingsActivity"));
         } else if (seite == WECKER) {
             it.add(new Punkt.Item(getString(R.string.gentle_wake), null, "wecker_einst"));
@@ -84,53 +134,135 @@ public class Einstellungen extends Activity {
             android.app.AlarmManager.AlarmClockInfo next = ((android.app.AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock();
             boolean punktUhr = next != null && next.getShowIntent() != null && "com.android.deskclock".equals(next.getShowIntent().getCreatorPackage());
             if (punktUhr && next.getTriggerTime() - System.currentTimeMillis() < 24 * 3600000L)
-                it.add(new Punkt.Item(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat("EEEE, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
-        } else if (seite == KUERZEL) {
-            String[] bereiche = Kuerzel.bereiche(this);
-            for (int i = 0; i < bereiche.length; i++) it.add(new Punkt.Item(bereiche[i], null, "b" + i));
-        } else if (seite == AUSWAHL) {
-            for (int i = 0; i < wahlWerte.length; i++) it.add(new Punkt.Item(wahlWerte[i], null, "w" + i));
-        } else if (seite == TASTEN) {
-            for (String[] t : Kuerzel.tasten(this, bereich)) it.add(new Punkt.Item(t[0], t[1], "info"));
+                it.add(wert(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat("EEEE, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
+        } else if (seite == EINGABE) {
+            it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
+            it.add(new Punkt.Item(getString(R.string.calls), null, "s:" + TELEFON));
+            it.add(new Punkt.Item(getString(R.string.og_voicemail), null, "og:MpVoicemailSettingsActivity"));
+            it.add(wert(getString(R.string.key_help), an(Punkt.hinweiseAn(this)), Punkt.HINWEISE));
+            it.add(new Punkt.Item(getString(R.string.backup_sms), getString(R.string.backup_sms_sub), "sms"));
+            it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$PreferencesDashboardActivity"));
         } else if (seite == TELEFON) {
-            it.add(new Punkt.Item(getString(R.string.ring_in_quiet_mode), getString(get(this, RUHE_FAV) ? R.string.only_favorites_repeaters : R.string.all_calls_sms), RUHE_FAV));
-            it.add(new Punkt.Item(getString(R.string.lift_to_answer), get(this, Annehmen.HEBEN) ? getString(R.string.lift_to_answer_on) : aus, Annehmen.HEBEN));
-            it.add(new Punkt.Item(getString(R.string.updown_in_call), getString(get(this, LAUT_PFEILE) ? R.string.volume : R.string.like_punkt), LAUT_PFEILE));
-            it.add(new Punkt.Item(getString(R.string.screen_at_ear), get(this, OHR) ? getString(R.string.screen_at_ear_on) : aus, OHR));
+            it.add(wert(getString(R.string.ring_in_quiet_mode), getString(get(this, RUHE_FAV) ? R.string.only_favorites_repeaters : R.string.all_calls_sms), RUHE_FAV));
+            it.add(wert(getString(R.string.lift_to_answer), get(this, Annehmen.HEBEN) ? getString(R.string.lift_to_answer_on) : getString(R.string.off), Annehmen.HEBEN));
+            it.add(wert(getString(R.string.updown_in_call), getString(get(this, LAUT_PFEILE) ? R.string.volume : R.string.like_punkt), LAUT_PFEILE));
+            it.add(wert(getString(R.string.screen_at_ear), get(this, OHR) ? getString(R.string.screen_at_ear_on) : getString(R.string.off), OHR));
             it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$CallsDashboardActivity"));
-        } else {
-            it.add(new Punkt.Item(getString(R.string.charge_hint), get(this, LADEN) ? getString(R.string.on) : aus, LADEN));
-            it.add(new Punkt.Item(getString(R.string.key_help), Punkt.hinweiseAn(this) ? getString(R.string.on) : aus, "hilfe"));
-            it.add(new Punkt.Item(getString(R.string.backup_sms), null, "sms"));
+        } else if (seite == APPS) {
+            if (apps == null) apps = appsLaden();
+            for (String[] a : apps) {
+                boolean gleich = false;   // gleicher Name zweimal (Punkts App und die eigene): Paket als zweite Zeile
+                for (String[] b : apps) if (b != a && b[0].equals(a[0])) gleich = true;
+                it.add(new Punkt.Item(a[0], gleich ? a[1] : null, "app:" + a[1]));
+            }
+            it.add(new Punkt.Item(getString(R.string.all_apps), null, "alleapps"));
+        } else if (seite == AUSWAHL) {
+            for (int i = 0; i < wahlWerte.length; i++) {
+                Punkt.Item w = new Punkt.Item(wahlWerte[i], null, "w" + i);
+                if (i == wahlJetzt) w.haken = Zeichen.AN;   // der geltende Wert
+                if ("akzent".equals(wahlKey)) w.farbpunkt = Punkt.AKZENTE[i];
+                it.add(w);
+            }
         }
+        // Farbauswahl zeigt die Farben, die sie waehlt (Punkt-Gruen sonst nicht zu sehen); sonst schwarz wie bei Punkt
+        liste.grund = seite == AUSWAHL && "farbe".equals(wahlKey) ? 0 : Punkt.SCHWARZ;
         liste.set(it, Math.max(0, Math.min(sel, it.size() - 1)));
-        liste.hint = seite == KUERZEL ? getString(R.string.hint_dot_opens) : seite == TELEFON ? getString(R.string.hint_answer_long) : ""; // nur Tastenhinweise
+        if (seite == AUSWAHL) liste.ueberschrift = wahlName;   // Menuetitel ueber der Auswahl
         liste.invalidate();
     }
 
-    /** Stufe 1 ist dunkler als Punkt erlaubt (braucht das Framework-Overlay, sonst greift Punkts Minimum). */
-    static final int[] HELL = Hell.STUFE;
+    /** Apps mit Eintrag im Menue, nach Namen. */
+    List<String[]> appsLaden() {
+        List<String[]> r = new ArrayList<>();
+        try {
+            for (ResolveInfo ri : getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+                String pkg = ri.activityInfo.packageName;
+                boolean doppelt = false;
+                for (String[] a : r) if (a[1].equals(pkg)) doppelt = true;
+                if (!doppelt) r.add(new String[]{String.valueOf(ri.loadLabel(getPackageManager())), pkg});
+            }
+        } catch (Exception ignored) { }
+        final java.text.Collator col = java.text.Collator.getInstance();
+        Collections.sort(r, (a, b) -> col.compare(a[0], b[0]));
+        return r;
+    }
+
+    // ---------- Navigation ----------
+
+    void oeffne(int neu) { weg.push(new int[]{seite, liste.selected()}); seite = neu; if (neu == APPS) apps = null; fill(0); }
+
+    void zurueck() {
+        if (weg.isEmpty()) { finish(); return; }
+        int[] z = weg.pop();
+        seite = z[0];
+        fill(z[1]);
+    }
+
+    // ---------- Helligkeit, Waerme, Uhrzeit ----------
 
     int hell() { return Hell.stufe(this); }
 
     /** Von Hand gewaehlte Stufe gilt bei „Nach Tageszeit“ als Tagesstufe. */
     void hell(int d) {
-        int s = Math.max(1, Math.min(HELL.length, hell() + d));
+        int s = Math.max(1, Math.min(Hell.STUFE.length, hell() + d));
         Hell.setze(this, s);
-        if (!get(this, HELL_AUTO) || Hell.istTag()) p(this).edit().putInt("hell_tag", s).apply();
+        if (!get(this, HELL_AUTO) || Hell.istTag(this)) Hell.tagStufe(this, s);
         if (hell() != s) liste.status(getString(R.string.no_brightness_permission));
     }
+
+    /** Punktskala als ganzer Bildschirm: hoch/rechts heller (waermer), runter/links dunkler, wirkt sofort. */
+    void skalaZeigen(String key) {
+        skalaKey = key;
+        skalaWert = key.equals("hell") ? hell() : Warm.stufe(this);
+        if (skala == null) skala = new Fortschritt(this);
+        setContentView(skala);
+        if (key.equals("waerme")) Warm.vorschau(this, skalaWert);
+        skalaNeu();
+    }
+
+    void skalaNeu() {
+        skala.zeige(getString(skalaKey.equals("hell") ? R.string.brightness : R.string.warmth), skalaWert, 10,
+            getString(R.string.brightness_of_10, skalaWert), false);
+    }
+
+    void skalaSchritt(int d) {
+        int n = Math.max(1, Math.min(10, skalaWert + d));
+        if (n == skalaWert) return;
+        skalaWert = n;
+        if (skalaKey.equals("hell")) hell(n - hell());
+        else { Warm.stufe(this, n); Warm.vorschau(this, n); }
+        skalaNeu();
+    }
+
+    void skalaEnde() {
+        if ("waerme".equals(skalaKey)) Warm.auto(this);   // „abends und nachts“: tags wieder aus
+        skalaKey = null;
+        setContentView(liste);
+        fill(liste.selected());
+    }
+
+    /** Uhrzeit als grosse Zahl: hoch/rechts 15 Minuten spaeter, runter/links frueher; Punkt uebernimmt, Zurueck verwirft. */
+    void uhrZeigen(String key, String name) {
+        uhrKey = key; uhrName = name;
+        uhrMin = key.equals(Hell.TAG_AB) ? Hell.tagAb(this) : Hell.nachtAb(this);
+        if (uhr == null) uhr = new GrosseZahl(this);
+        setContentView(uhr);
+        uhr.zeige(Hell.uhr(uhrMin), uhrName, false);
+    }
+
+    void uhrEnde(boolean speichern) {
+        if (speichern) { p(this).edit().putInt(uhrKey, uhrMin).apply(); Hell.auto(this); Warm.auto(this); }
+        uhrKey = null;
+        setContentView(liste);
+        fill(liste.selected());
+    }
+
+    // ---------- Systemwerte ----------
 
     /** Bildschirmzeit direkt setzen (Punkts eigene Einstellung zeigt bei manchen Werten falsch „Nie“). Kurz spart Akku. */
     static final int[] ZEIT = {15000, 30000, 60000, 120000};
 
-    int zeit() { return sys(android.provider.Settings.System.SCREEN_OFF_TIMEOUT, 30000); }
-
-    void zeit(int d) {
-        int i = 0;
-        for (int j = 0; j < ZEIT.length; j++) if (ZEIT[j] <= zeit()) i = j;
-        putSys(android.provider.Settings.System.SCREEN_OFF_TIMEOUT, ZEIT[(i + d) % ZEIT.length]);
-    }
+    int zeit() { return sys(Settings.System.SCREEN_OFF_TIMEOUT, 30000); }
 
     static final String LEITUNG = "mp02_chat_leitung"; // Chat: offene Leitung (Leitung.SCHALTER)
 
@@ -138,33 +270,53 @@ public class Einstellungen extends Activity {
         try { getPackageManager().getPackageInfo("de.schlenstedt.mp02.chat", 0); return true; } catch (Exception e) { return false; }
     }
 
-    int glob(String k, int def) { return android.provider.Settings.Global.getInt(getContentResolver(), k, def); }
+    int glob(String k, int def) { return Settings.Global.getInt(getContentResolver(), k, def); }
 
     void putGlob(String k, int v) {
-        try { android.provider.Settings.Global.putInt(getContentResolver(), k, v); } catch (Exception ex) { liste.status(getString(R.string.no_permission)); }
+        try { Settings.Global.putInt(getContentResolver(), k, v); } catch (Exception ex) { liste.status(getString(R.string.no_permission)); }
     }
 
-    int sys(String k, int def) { return android.provider.Settings.System.getInt(getContentResolver(), k, def); }
+    int sys(String k, int def) { return Settings.System.getInt(getContentResolver(), k, def); }
 
     void putSys(String k, int v) {
-        try { android.provider.Settings.System.putInt(getContentResolver(), k, v); } catch (Exception ex) { liste.status(getString(R.string.no_permission)); }
+        try { Settings.System.putInt(getContentResolver(), k, v); } catch (Exception ex) { liste.status(getString(R.string.no_permission)); }
+    }
+
+    int akzent() {
+        int a = 0;
+        try { a = Settings.Global.getInt(getContentResolver(), Punkt.AKZENT_KEY, 0); } catch (Exception ignored) { }
+        return a < 0 || a >= Punkt.AKZENTE.length ? 0 : a;
     }
 
     /** Andere Telefone: Was auf dem MP02 Punkts Einstellungen oeffnet, fuehrt hier auf die eigenen Seiten (Geraet)
      *  oder, wo eine App nichts schalten darf, auf die passende Seite des Telefons. */
     void fremd(String punktSeite) {
-        String seite = punktSeite.contains("Network") ? "netz" : punktSeite.contains("Datetime") ? "zeit" : punktSeite.contains("Sound") ? "ton" : punktSeite.contains("About") ? "info" : null;
+        String s = punktSeite.contains("Network") ? "netz" : punktSeite.contains("Datetime") ? "zeit" : punktSeite.contains("Sound") ? "ton" : punktSeite.contains("About") ? "info" : null;
         try {
-            if (seite != null) { startActivity(new android.content.Intent(this, Geraet.class).putExtra("seite", seite)); return; }
-            String a = punktSeite.contains("Applications") ? android.provider.Settings.ACTION_APPLICATION_SETTINGS
-                : punktSeite.contains("Security") ? android.provider.Settings.ACTION_SECURITY_SETTINGS
-                : punktSeite.contains("Development") ? android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
-                : android.provider.Settings.ACTION_SETTINGS;
-            startActivity(new android.content.Intent(a));
-        } catch (Exception e) { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
+            if (s != null) { startActivity(new Intent(this, Geraet.class).putExtra("seite", s)); return; }
+            String a = punktSeite.contains("Security") ? Settings.ACTION_SECURITY_SETTINGS
+                : punktSeite.contains("Development") ? Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
+                : Settings.ACTION_SETTINGS;
+            startActivity(new Intent(a));
+        } catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
     }
 
+    // ---------- Tasten ----------
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
+        boolean hoch = c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_RIGHT;
+        boolean runter = c == KeyEvent.KEYCODE_DPAD_DOWN || c == KeyEvent.KEYCODE_DPAD_LEFT;
+        boolean ok = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER;
+        if (skalaKey != null) {
+            if (hoch || runter) { skalaSchritt(hoch ? 1 : -1); return true; }
+            if (ok || c == KeyEvent.KEYCODE_BACK) { skalaEnde(); return true; }
+            return super.onKeyDown(c, e);
+        }
+        if (uhrKey != null) {
+            if (hoch || runter) { uhrMin = ((uhrMin + (hoch ? 15 : -15)) % 1440 + 1440) % 1440; uhr.zeige(Hell.uhr(uhrMin), uhrName, false); return true; }
+            if (ok || c == KeyEvent.KEYCODE_BACK) { uhrEnde(ok); return true; }
+            return super.onKeyDown(c, e);
+        }
         Punkt.Item cur = liste.current();
         if ((c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT) && cur != null && "hell".equals(cur.tag)) {
             hell(c == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
@@ -172,125 +324,133 @@ public class Einstellungen extends Activity {
             return true;
         }
         switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (liste.move(c == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1) && seite == AUSWAHL && "farbe".equals(wahlKey)) farbeZeigen(liste.selected());
+                return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
+                // Rueckfrage: Eintraege ohne Tag, Auswahl 1 = Ja
+                if (seite == FRAGE) { boolean ja = liste.selected() == 1; zurueck(); if (ja) smsSichern(); return true; }
                 Punkt.Item it = liste.current();
-                if (it == null) return true;
-                String k = (String) it.tag;
-                if (k.equals("info")) return true;
-                if (seite == AUSWAHL && k.startsWith("w")) { waehle(Integer.parseInt(k.substring(1))); seite = wahlVon; fill(wahlMerk); return true; }
-                if (wahl(k)) return true;
-                if (k.startsWith("og:") && !Punkt.MP02) { fremd(k.substring(3)); return true; }   // andere Telefone: eigene Seiten im Punkt-Stil
-                if (k.startsWith("og:")) { try { startActivity(new android.content.Intent().setClassName("com.android.settings", "com.android.settings." + k.substring(3))); } catch (Exception ignored) { fremd(k.substring(3)); } return true; }   // fehlt Punkts Seite (geaendertes System), dann unsere
-                if (k.equals("sys")) { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } return true; }
-                if (k.equals("s3")) { merk = liste.selected(); seite = KUERZEL; fill(0); return true; }
-                if (k.startsWith("b") && seite == KUERZEL) { merkBereich = liste.selected(); bereich = Integer.parseInt(k.substring(1)); seite = TASTEN; fill(0); liste.status(Kuerzel.bereiche(this)[bereich]); return true; }
-                if (k.matches("s[12456]")) { merk = liste.selected(); seite = new int[]{0, TELEFON, WEITERE, 0, ANZEIGE, TOENE, WECKER}[k.charAt(1) - '0']; fill(0); return true; }
-                if (k.equals("sms")) {
-                    liste.status(getString(R.string.saving));
-                    new Thread(() -> {
-                        int n = SmsSichern.run(this);
-                        runOnUiThread(() -> liste.status(n < 0 ? getString(R.string.backup_failed) : getString(R.string.sms_saved, n)));
-                    }).start();
-                    return true;
-                }
-                if (k.equals("wecker")) {
-                    // Punkt-Uhr: naechsten Wecker einmal ueberspringen; Wiederholung bleibt bestehen
-                    try {
-                        startActivity(new android.content.Intent(android.provider.AlarmClock.ACTION_DISMISS_ALARM)
-                            .putExtra(android.provider.AlarmClock.EXTRA_ALARM_SEARCH_MODE, android.provider.AlarmClock.ALARM_SEARCH_MODE_NEXT)
-                            .setPackage("com.android.deskclock"));
-                        Ruhe.buzz(this, new long[]{0, 60, 90, 60});
-                    } catch (Exception ex) { liste.status(getString(R.string.clock_unreachable)); }
-                    liste.postDelayed(() -> fill(liste.selected()), 800);
-                    return true;
-                }
-                if (k.equals("wecker_einst") || k.equals("wecker_schlaf")) {
-                    // „Sanft wecken“ (Vorwecken) und Schlafenszeit wohnen im Wecker: dorthin springen
-                    try {
-                        startActivity(new android.content.Intent().setComponent(new android.content.ComponentName("de.schlenstedt.mp02.wecker", "de.schlenstedt.mp02.wecker.MainActivity"))
-                            .putExtra("seite", k.equals("wecker_einst") ? "einstellungen" : "schlafenszeit").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
-                    } catch (Exception ex) { liste.status(getString(R.string.alarms_not_installed)); }
-                    return true;
-                }
-                if (k.equals("zeit")) zeit(1);
-                else if (k.equals("sperrton")) putSys("lockscreen_sounds_enabled", sys("lockscreen_sounds_enabled", 1) == 1 ? 0 : 1);
-                else if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
-                else if (k.equals("farbe")) {
-                    if (Farbe.setze(this, (Farbe.modus(this) + 1) % 3)) { Punkt.fenster(this); liste.invalidate(); }
-                    else liste.status(getString(R.string.no_permission));
-                }
-                else if (k.equals("hilfe")) { try { android.provider.Settings.Global.putInt(getContentResolver(), Punkt.HINWEISE, Punkt.hinweiseAn(this) ? 0 : 1); } catch (SecurityException se) { liste.status(getString(R.string.no_permission)); } }
-                else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
-                else if (k.equals(Punkt.RUHE_SIGNAL)) putGlob(k, Punkt.ruheSignal(this) ? 0 : 1);
-                else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 4);
-                else if (k.equals(LEITUNG)) {
-                    putGlob(k, glob(k, 1) == 1 ? 0 : 1);
-                    try { sendBroadcast(new android.content.Intent().setClassName("de.schlenstedt.mp02.chat", "de.schlenstedt.mp02.chat.Leitung$Wach")); } catch (Exception ignored) { } // sofort an-/abschalten
-                }
-                else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
-                else if (k.equals("sperrton")) putSys("lockscreen_sounds_enabled", sys("lockscreen_sounds_enabled", 1) == 1 ? 0 : 1);
-                else if (k.equals("hell")) hell(hell() == HELL.length ? -(HELL.length - 1) : 1); // Punkt: reihum
-                else if (k.equals("ruhe")) Ruhe.toggle(this);
-                else if (k.equals(Warm.MODUS) || k.equals(Warm.STAERKE)) {
-                    p(this).edit().putInt(k, ((k.equals(Warm.MODUS) ? Warm.modus(this) : Warm.staerke(this)) + 1) % 3).apply();
-                    Warm.auto(this);
-                }
-                else {
-                    p(this).edit().putBoolean(k, !get(this, k)).apply();
-                    if (k.equals(VORWECKER)) Vorwecker.plan(this);
-                    if (k.equals(RUHE_FAV) && Ruhe.on(this)) Ruhe.filter(this, true); // sofort wirksam
-                    if (k.equals(HELL_AUTO)) { if (get(this, HELL_AUTO)) { p(this).edit().putInt("hell_tag", hell()).apply(); Hell.auto(this); } }
-                }
-                fill(liste.selected());
+                if (it == null || !(it.tag instanceof String)) return true;
+                tippe((String) it.tag, it);
                 return true;
             }
             case KeyEvent.KEYCODE_BACK:
-                if (seite == AUSWAHL) { seite = wahlVon; fill(wahlMerk); return true; }
-                if (seite == TASTEN) { seite = KUERZEL; fill(merkBereich); return true; }
-                if (seite != HAUPT) { seite = HAUPT; fill(merk); return true; }
-                return super.onKeyDown(c, e);
+                if (seite == AUSWAHL && "farbe".equals(wahlKey)) farbeZeigen(wahlJetzt);   // Vorschau verwerfen
+                zurueck();
+                return true;
             default: return super.onKeyDown(c, e);
         }
     }
 
-    int akzent() {
-        int a = 0;
-        try { a = android.provider.Settings.Global.getInt(getContentResolver(), Punkt.AKZENT_KEY, 0); } catch (Exception ignored) { }
-        return a < 0 || a >= Punkt.AKZENTE.length ? 0 : a;
+    void tippe(String k, Punkt.Item it) {
+        if (seite == AUSWAHL && k.startsWith("w")) { int i = Integer.parseInt(k.substring(1)); zurueck(); waehle(i); fill(liste.selected()); return; }
+        if (k.startsWith("s:")) { oeffne(Integer.parseInt(k.substring(2))); return; }
+        if (wahl(k, it)) return;
+        if (k.equals("hell") || k.equals("waerme")) { skalaZeigen(k); return; }
+        if (k.equals(Hell.TAG_AB) || k.equals(Hell.NACHT_AB)) { uhrZeigen(k, it.ueber); return; }
+        if (k.startsWith("og:") && !Punkt.MP02) { fremd(k.substring(3)); return; }   // andere Telefone: eigene Seiten im Punkt-Stil
+        if (k.startsWith("og:")) {   // fehlt Punkts Seite (geaendertes System), dann unsere
+            try { startActivity(new Intent().setClassName("com.android.settings", "com.android.settings." + k.substring(3))); } catch (Exception ignored) { fremd(k.substring(3)); }
+            return;
+        }
+        if (k.startsWith("app:")) {
+            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + k.substring(4)))); }
+            catch (Exception ex) { liste.status(getString(R.string.common_no_access)); }
+            return;
+        }
+        if (k.equals("alleapps")) {
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)); }
+            catch (Exception ex) { try { startActivity(new Intent(Settings.ACTION_APPLICATION_SETTINGS)); } catch (Exception ignored) { } }
+            return;
+        }
+        if (k.equals("sms")) { weg.push(new int[]{seite, liste.selected()}); seite = FRAGE; fill(0); return; }
+        if (k.equals("wecker")) {
+            // Punkt-Uhr: naechsten Wecker einmal ueberspringen; Wiederholung bleibt bestehen
+            try {
+                startActivity(new Intent(android.provider.AlarmClock.ACTION_DISMISS_ALARM)
+                    .putExtra(android.provider.AlarmClock.EXTRA_ALARM_SEARCH_MODE, android.provider.AlarmClock.ALARM_SEARCH_MODE_NEXT)
+                    .setPackage("com.android.deskclock"));
+                Ruhe.buzz(this, new long[]{0, 60, 90, 60});
+            } catch (Exception ex) { liste.status(getString(R.string.clock_unreachable)); }
+            liste.postDelayed(() -> fill(liste.selected()), 800);
+            return;
+        }
+        if (k.equals("wecker_einst") || k.equals("wecker_schlaf")) {
+            // „Sanft wecken“ (Vorwecken) und Schlafenszeit wohnen im Wecker: dorthin springen
+            try {
+                startActivity(new Intent().setComponent(new android.content.ComponentName("de.schlenstedt.mp02.wecker", "de.schlenstedt.mp02.wecker.MainActivity"))
+                    .putExtra("seite", k.equals("wecker_einst") ? "einstellungen" : "schlafenszeit").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception ex) { liste.status(getString(R.string.alarms_not_installed)); }
+            return;
+        }
+        if (k.equals("sperrton")) putSys("lockscreen_sounds_enabled", sys("lockscreen_sounds_enabled", 1) == 1 ? 0 : 1);
+        else if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
+        else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
+        else if (k.equals(Punkt.HINWEISE)) putGlob(k, Punkt.hinweiseAn(this) ? 0 : 1);
+        else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
+        else if (k.equals(Punkt.RUHE_SIGNAL)) putGlob(k, Punkt.ruheSignal(this) ? 0 : 1);
+        else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 4);
+        else if (k.equals(LEITUNG)) {
+            putGlob(k, glob(k, 1) == 1 ? 0 : 1);
+            try { sendBroadcast(new Intent().setClassName("de.schlenstedt.mp02.chat", "de.schlenstedt.mp02.chat.Leitung$Wach")); } catch (Exception ignored) { } // sofort an-/abschalten
+        }
+        else if (k.equals("ruhe")) Ruhe.toggle(this);
+        else {
+            p(this).edit().putBoolean(k, !get(this, k)).apply();
+            if (k.equals(RUHE_FAV) && Ruhe.on(this)) Ruhe.filter(this, true); // sofort wirksam
+            if (k.equals(HELL_AUTO) && get(this, HELL_AUTO)) { if (Hell.istTag(this)) Hell.tagStufe(this, hell()); Hell.auto(this); }
+        }
+        fill(liste.selected());
     }
 
+    void smsSichern() {
+        liste.status(getString(R.string.saving));
+        new Thread(() -> {
+            int n = SmsSichern.run(this);
+            runOnUiThread(() -> liste.status(n < 0 ? getString(R.string.backup_failed) : getString(R.string.sms_saved, n)));
+        }).start();
+    }
+
+    // ---------- Auswahllisten ----------
+
     /** Mehrstufige Werte oeffnen eine Auswahlliste statt reihum zu schalten. */
-    boolean wahl(String k) {
+    boolean wahl(String k, Punkt.Item cur) {
         String[] w; int jetzt;
         switch (k) {
-            case "hell": w = new String[HELL.length]; for (int i = 0; i < w.length; i++) w[i] = getString(R.string.brightness_of_5, i + 1); jetzt = hell() - 1; break;
             case "sprache": w = getResources().getStringArray(R.array.sprachen); jetzt = Sprache.aktuell(); break;
             case "farbe": w = getResources().getStringArray(R.array.farbe_namen); jetzt = Farbe.modus(this); break;
             case "akzent": w = getResources().getStringArray(R.array.akzent_namen); jetzt = akzent(); break;
             case "zeit": w = new String[ZEIT.length]; jetzt = 0;
                 for (int i = 0; i < w.length; i++) { w[i] = getString(R.string.seconds, ZEIT[i] / 1000); if (ZEIT[i] <= zeit()) jetzt = i; } break;
-            default:
-                if (k.equals(Warm.MODUS)) { w = getResources().getStringArray(R.array.warm_modi); jetzt = Warm.modus(this); }
-                else if (k.equals(Warm.STAERKE)) { w = getResources().getStringArray(R.array.warm_staerken); jetzt = Warm.staerke(this); }
-                else return false;
+            case Warm.MODUS: w = getResources().getStringArray(R.array.warm_modi); jetzt = Warm.modus(this); break;
+            case Hell.MODUS: w = getResources().getStringArray(R.array.day_night_modes); jetzt = Hell.modus(this); break;
+            default: return false;
         }
-        wahlKey = k; wahlWerte = w; wahlVon = seite; wahlMerk = liste.selected(); seite = AUSWAHL;
+        wahlName = cur != null ? cur.ueber : null;
+        wahlKey = k; wahlWerte = w; wahlJetzt = jetzt;
+        weg.push(new int[]{seite, liste.selected()});
+        seite = AUSWAHL;
         fill(Math.max(0, Math.min(jetzt, w.length - 1)));
         return true;
     }
 
+    /** Farben gleich beim Durchgehen der Auswahl zeigen (ohne Hintergrundbild; das kommt beim Uebernehmen). */
+    void farbeZeigen(int m) {
+        if (Farbe.vorschau(this, m)) { Punkt.fenster(this); liste.invalidate(); }
+    }
+
     void waehle(int i) {
         String k = wahlKey;
+        wahlKey = null;
         if (k.equals("sprache")) { if (!Sprache.setze(i)) liste.status(getString(R.string.no_permission)); }
-        else if (k.equals("hell")) hell(i + 1 - hell());
         else if (k.equals("farbe")) { if (Farbe.setze(this, i)) Punkt.fenster(this); else liste.status(getString(R.string.no_permission)); }
         else if (k.equals("akzent")) {
-            try { android.provider.Settings.Global.putInt(getContentResolver(), Punkt.AKZENT_KEY, i); Punkt.farben(this); }
+            try { Settings.Global.putInt(getContentResolver(), Punkt.AKZENT_KEY, i); Punkt.farben(this); }
             catch (SecurityException se) { liste.status(getString(R.string.no_permission)); }
         }
-        else if (k.equals("zeit")) putSys(android.provider.Settings.System.SCREEN_OFF_TIMEOUT, ZEIT[i]);
+        else if (k.equals("zeit")) putSys(Settings.System.SCREEN_OFF_TIMEOUT, ZEIT[i]);
+        else if (k.equals(Hell.MODUS)) { p(this).edit().putInt(k, i).apply(); Hell.auto(this); Warm.auto(this); }
         else { p(this).edit().putInt(k, i).apply(); Warm.auto(this); }
     }
 }

@@ -216,7 +216,7 @@ footer{border-top:2px solid var(--ink)}
     <li><div><h3>Install adb</h3><p>The program the computer uses to talk to the phone.</p><pre><button class="cp" type="button">Copy</button><code>brew install android-platform-tools   # Mac
 sudo apt install adb                   # Linux</code></pre></div></li>
     <li><div><h3>Start the installer</h3><p>Unpack the package and start it in the terminal.</p><pre><button class="cp" type="button">Copy</button><code>cd mp02-rebirth-2.1.1 && bash installer.sh</code></pre></div></li>
-    <li><div><h3>Afterwards</h3><p>The first-time setup starts on the phone by itself: time, Wi-Fi, home, weather, calendar, speed dial, alarms – all with the keys, every step can be skipped. To learn the keys, turn on Settings › More › Key help. Once everything runs, turn USB debugging off again.</p></div></li>
+    <li><div><h3>Afterwards</h3><p>The first-time setup starts on the phone by itself: time, Wi-Fi, home, weather, calendar, speed dial, alarms – all with the keys, every step can be skipped. To learn the keys, turn on Settings › Language and input › Key help. Once everything runs, turn USB debugging off again.</p></div></li>
   </ol>
   <p class="t dim" style="margin-top:28px">No MP02? As a preview, kuckuck also runs on other Android keypad phones such as the Qin F21 Pro, Sidephone SP-01 or CAT S22 Flip. The installer recognises the phone and installs the apps only: nothing in the system, no unlocking, everything removable. Checked in an emulated phone, not yet on real devices – if you try it, please open an issue on GitHub.</p>
   <div class="stufen">
@@ -260,7 +260,7 @@ const FX=[
  ['Punkt’s bugs: controls',[
   ['The first key press counts','Punkt had left Android in touchscreen mode. That’s why the menu often swallowed the first press.'],
   ['Faster menus','Punkt’s transitions were sluggish. They stay, but take only half the time now.'],
-  ['Adjustable brightness','Punkt offered no slider. Now five levels, the lowest darker than Punkt allowed.'],
+  ['Adjustable brightness','Punkt offered no slider. Now ten levels, the lowest darker than Punkt allowed.'],
   ['Auto lock','Punkt’s setting only set the screen timeout and showed “Never” for unknown values. Settings set 15 to 120 seconds properly.'],
   ['Editing long SMS','The cursor could only be moved character by character. Up and down now jump line by line.'],
   ['Silent with vibration','Silent in the status menu took the vibration away too. Now the phone keeps vibrating.',T],
@@ -286,8 +286,8 @@ const FX=[
   ['Screen off at the ear','Without a proximity sensor the screen stayed on at the ear. Now the motion sensor recognises the position during a call and locks screen and keys.',T],
   ['Answer on speaker','The speaker could only be switched on after answering. Holding Answer does both.',T]]],
  ['New features',[
-  ['Warm light','Android’s night light was there, just hidden. Now always or in the evening, in three strengths.'],
-  ['Brightness by time of day','Without a light sensor the phone goes by the position of the sun: bright by day, dark at night.'],
+  ['Warm light','Android’s night light was there, just hidden. Now always or in the evening, in ten steps.'],
+  ['Brightness by time of day','Without a light sensor the phone goes by the position of the sun or set times: bright by day, dark at night.'],
   ['Colours','Punkt green or black, plus a signal colour.',T],
   ['Quiet mode','One switch takes away data, Wi-Fi and Bluetooth. Calls and SMS get through, only from favourites if you want.',T],
   ['Charging reminder at 80 percent','The phone vibrates and reminds you to unplug.',T],
@@ -387,7 +387,7 @@ const APPS=[
  ['Focus',liste([['Atmen','6 Atemzüge pro Minute · 4/6'],['Meditation 10'],['Meditation 20'],['Pomodoro']],0),'Breathing at an adjustable pace with vibration, meditation and pomodoro.'],
  ['Anki',liste([['Französisch','12 neu · 30 fällig'],['Hauptstädte'],['Chemie › Elemente']],0),'Flashcards via AnkiDroid, synced with AnkiWeb. The Punkt key shows the answer, 1 to 4 rate it.'],
  ['Alarm',liste([['Wecker','06:30 Wochentage'],['Timer'],['Stoppuhr']],0),'Alarm, timer and stopwatch. All Punkt tones as alarm sound, gently getting louder if you want.'],
- ['Settings',liste([['Connectivity'],['Date and time'],['Preferences'],['Sounds'],['Quiet mode','off']],2),'Built like Punkt’s settings: connectivity, date and time, preferences, sounds, calls and so on, with brightness, colours, warm light, quiet mode and language in their place.'],
+ ['Settings',liste([['Connectivity'],['Date and time'],['Display'],['Sounds'],['Applications']],2),'Built like Punkt’s settings: connectivity, date and time, display, sounds, applications and so on, with brightness, colours, warm light, quiet mode and language in their place.'],
 ];
 
 const KB=[

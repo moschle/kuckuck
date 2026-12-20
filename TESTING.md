@@ -104,7 +104,8 @@ machen“ im Assistenten.
 - [ ] Hören: Hörbuch mit mehreren Dateien bei ausgeschaltetem Bildschirm über ein Dateiende laufen lassen (Kapitelwechsel muss klappen); Schlaf-Timer 15 min testen
 - [ ] Sensor Startbildschirm: nach Neustart adb shell dumpsys sensorservice → Modus RESTRICTED, Beschleunigung nicht aktiv; Ohr-Erkennung im Gespräch geht trotzdem
 - [ ] Anruf: Annehmen-Taste lang → Lautsprecher? kurz → normal? Im Gespräch hoch/runter = Lautstärke? Optionsliste im Gespräch noch erreichbar? Hochheben einmal einschalten und testen
-- [ ] Helfer „SMS sichern“ → Datei in Download, am Rechner öffnen
+- [ ] Helfer › Anzeige: Helligkeit und Wärme auf der Punktskala wirken sofort; „Tag und Nacht: feste Zeiten“ schaltet zur eingestellten Zeit um
+- [ ] Helfer „SMS sichern“ → Rückfrage, dann Datei in Download, am Rechner öffnen
 - [ ] Helfer „Nächsten Wecker auslassen“: Wecker morgen früh überspringen, übermorgen klingelt er wieder
 - [ ] Tastenkürzel-Anleitung am Gerät gegenprüfen; welche Tasten hat das MP02 für Kontakte/Nachrichten/Auflegen (Punkts Code kennt lang Kontakte-Taste = neuer Kontakt, lang Nachrichten-Taste = Signal)
 - [ ] DAVx5: Abgleich-Intervall auf 4 h (Kalender, Kontakte) – spart Akku; bei Bedarf in der Kalender-App * drücken
