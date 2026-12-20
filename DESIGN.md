@@ -14,6 +14,8 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
    right end of the line, or in a white line above the selected one.
 6. **Signs instead of words** where the original uses signs: an arrow for incoming / outgoing / missed, a number in a
    circle for unread, a hairline between commands and content.
+   A selectable row ends in a circle: a ring when off, filled when on. A level (brightness, volume) is a row of dots,
+   with the reached ones lit.
 7. **Numbers are set large:** time, timer, volume as big digits, not as a list.
 8. **Confirmations** stand on a grey ground: the question small and white, “No” large, “Yes” below.
 9. **Status lives in two places only:** the idle screen and the status menu (key up). Apps show no clock and no battery.
