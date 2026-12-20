@@ -8,26 +8,6 @@
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
     <string name="common_home">Home</string>
-    <string-array name="app_names">
-        <item>Phone</item>
-        <item>Messages</item>
-        <item>Contacts</item>
-        <item>Clock</item>
-        <item>Notes</item>
-        <item>Calculator</item>
-        <item>Calendar</item>
-        <item>Maps</item>
-        <item>Weather</item>
-        <item>Audio</item>
-        <item>Lists</item>
-        <item>Dictation</item>
-        <item>Focus</item>
-        <item>Anki</item>
-        <item>Tickets</item>
-        <item>Codes</item>
-        <item>Claude</item>
-        <item>Settings</item>
-    </string-array>
     <string name="turn_on">Turn on</string>
     <string name="turn_off">Turn off</string>
     <string name="usb_connection">USB connection</string>
@@ -64,7 +44,7 @@
     <string name="tomorrow">tomorrow</string>
     <string name="long_date_pattern">EEEE, MMMM d</string>
     <string name="app_not_installed">App is not installed.</string>
-    <string name="idle_date_pattern">MMM dd</string>
+    <string name="common_idle_date_pattern">MMM dd</string>
     <string name="n_notifications">%1$d notifications</string>
     <string name="fully_charged">Fully charged</string>
     <string name="charging_percent">Charging (%1$d%%)</string>
@@ -76,8 +56,22 @@
     <string name="no_signal">No signal</string>
     <string name="new_version">kuckuck %s is out</string>
     <string name="new_version_how">Install from your computer</string>
-    <string name="in_menu">in menu</string>
-    <string name="shown_in_menu">Shown in the menu</string>
-    <string name="only_in_folder">Only in the folder</string>
     <string name="applications">Applications</string>
+    <string name="home_screen">Home screen</string>
+    <string name="home_screen_sub">Menu and notifications</string>
+    <string name="menu">Menu</string>
+    <string name="notifications">Notifications</string>
+    <string name="n_on_top">%1$d on top</string>
+    <string name="n_on">%1$d on</string>
+    <string name="no_access">no access</string>
+    <string name="on_top">On top</string>
+    <string name="in_applications">In Applications</string>
+    <string name="hidden">Hidden</string>
+    <string name="hidden_short">hidden</string>
+    <string name="move">Move</string>
+    <string name="moving">Moving</string>
+    <string name="move_how">Up and down moves it, centre finishes</string>
+    <string name="allow_access">Allow access</string>
+    <string name="allow_access_sub">Needed to show notifications from apps</string>
+    <string name="access_on_computer">Allow it on the computer once, see the guide</string>
 </resources>

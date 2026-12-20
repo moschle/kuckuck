@@ -48,6 +48,33 @@ apk() { echo "$2/$1/build/$(feld "$1" 4)"; }
 # baue <Ordner> <Repo-Wurzel>
 baue() { local b; b=$(feld "$1" 3); if [ "$b" = "-" ]; then (cd "$2/$1" && bash build.sh); else (cd "$2/$1" && bash build.sh "$b"); fi; }
 
+# Benachrichtigungen anderer Apps fuer den Startbildschirm (Dienst Meldungen).
+# Das MP02 laeuft im Sparmodus fuer wenig Speicher (ro.config.low_ram): dort nimmt Android „cmd notification
+# allow_listener“ an, vergibt den Zugriff aber nicht. Beim Start liest es ihn jedoch aus der Einstellung
+# enabled_notification_listeners. Also dort eintragen (Eintraege anderer Apps bleiben); er gilt ab dem naechsten Neustart.
+MELDUNGEN="$P.start/$P.start.Meldungen"
+meldungen_liste() { local l; l=$(adb shell settings get secure enabled_notification_listeners </dev/null | tr -d '\r'); [ "$l" = null ] || printf '%s' "$l"; }
+meldungen_erlauben() {
+  local l
+  adb shell pm path "$P.start" </dev/null 2>/dev/null | grep 'package:' >/dev/null || return 0
+  if [ "$(adb shell getprop ro.config.low_ram </dev/null | tr -d '\r')" != true ]; then
+    adb shell cmd notification allow_listener "$MELDUNGEN" </dev/null >/dev/null 2>&1; return 0
+  fi
+  l=$(meldungen_liste)
+  case ":$l:" in *":$MELDUNGEN:"*) return 0 ;; esac
+  adb shell settings put secure enabled_notification_listeners "${l:+$l:}$MELDUNGEN" </dev/null
+  tx "  Benachrichtigungen von Apps am Startbildschirm: ab dem naechsten Neustart des Telefons." \
+     "  App notifications on the home screen: from the next restart of the phone."
+}
+# Den Eintrag wieder entfernen, die anderer Apps bleiben (deinstallieren.sh)
+meldungen_entziehen() {
+  local l; l=":$(meldungen_liste):"
+  case "$l" in *":$MELDUNGEN:"*) ;; *) return 0 ;; esac
+  l="${l%%":$MELDUNGEN:"*}:${l#*":$MELDUNGEN:"}"; l="${l#:}"; l="${l%:}"
+  if [ -n "$l" ]; then adb shell settings put secure enabled_notification_listeners "$l" </dev/null
+  else adb shell settings delete secure enabled_notification_listeners </dev/null >/dev/null; fi
+}
+
 # Alle Berechtigungen und Sonderrechte. Darf beliebig oft laufen.
 rechte_vergeben() {
   local pkg perm p
@@ -72,7 +99,9 @@ rechte_vergeben() {
   # 4. Chat: von der Akku-Optimierung ausnehmen, damit die offene Leitung im Hintergrund laufen darf (sie schlaeft
   #    zwischen den Nachrichten; ohne Ausnahme bleibt es beim Nachschauen alle 15 min)
   adb shell dumpsys deviceidle whitelist "+$P.chat" </dev/null >/dev/null 2>&1
-  # 5. Gemeinsame Ordner: Klangraeume (Fokus), MP02 (Wetter/Termine/Ort fuer „Guten Morgen“ und die Karten-Apps), Notizen
+  # 5. Startbildschirm: Benachrichtigungen anderer Apps
+  meldungen_erlauben
+  # 6. Gemeinsame Ordner: Klangraeume (Fokus), MP02 (Wetter/Termine/Ort fuer „Guten Morgen“ und die Karten-Apps), Notizen
   adb shell mkdir -p /sdcard/Klangraeume /sdcard/MP02 /sdcard/Notizen </dev/null >/dev/null 2>&1
 }
 

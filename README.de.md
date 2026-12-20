@@ -74,7 +74,7 @@ Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `
 
 | Ordner | App | Zweck |
 |---|---|---|
-| `start/` | Startbildschirm | Uhr, Menü, Statusmenü, Benachrichtigungen wie bei Punkt – ohne Dauer-Sensor; eigene Apps vor Punkts Apps |
+| `start/` | Startbildschirm | Uhr, Menü (Reihenfolge und sichtbare Apps einstellbar), Statusmenü, Benachrichtigungen wie bei Punkt und von Apps – ohne Dauer-Sensor; eigene Apps vor Punkts Apps |
 | `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch (hoch/runter = Lautstärke) |
 | `kontakte/` | Kontakte | T9-Suche, Favoriten, Kurzwahl 2–9 (gilt auch am Startbildschirm und im Wählfeld) |
 | `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen; MMS werden nur gemeldet |

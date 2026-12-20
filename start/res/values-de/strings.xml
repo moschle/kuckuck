@@ -8,26 +8,6 @@
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
     <string name="common_home">Zuhause</string>
-    <string-array name="app_names">
-        <item>Telefon</item>
-        <item>Nachrichten</item>
-        <item>Kontakte</item>
-        <item>Uhr</item>
-        <item>Notizen</item>
-        <item>Rechner</item>
-        <item>Kalender</item>
-        <item>Karten</item>
-        <item>Wetter</item>
-        <item>Hören</item>
-        <item>Listen</item>
-        <item>Diktat</item>
-        <item>Fokus</item>
-        <item>Anki</item>
-        <item>Tickets</item>
-        <item>Codes</item>
-        <item>Claude</item>
-        <item>Einstellungen</item>
-    </string-array>
     <string name="turn_on">Anschalten</string>
     <string name="turn_off">Ausschalten</string>
     <string name="usb_connection">USB-Verbindung</string>
@@ -64,7 +44,7 @@
     <string name="tomorrow">morgen</string>
     <string name="long_date_pattern">EEEE, d. MMMM</string>
     <string name="app_not_installed">App ist nicht installiert.</string>
-    <string name="idle_date_pattern">dd MMM</string>
+    <string name="common_idle_date_pattern">dd MMM</string>
     <string name="n_notifications">%1$d Benachrichtigungen</string>
     <string name="fully_charged">Vollständig geladen</string>
     <string name="charging_percent">Lädt (%1$d%%)</string>
@@ -76,8 +56,22 @@
     <string name="no_signal">Kein Signal</string>
     <string name="new_version">kuckuck %s ist da</string>
     <string name="new_version_how">Am Computer aufspielen</string>
-    <string name="in_menu">im Menü</string>
-    <string name="shown_in_menu">Im Menü gezeigt</string>
-    <string name="only_in_folder">Nur im Ordner</string>
     <string name="applications">Anwendungen</string>
+    <string name="home_screen">Startseite</string>
+    <string name="home_screen_sub">Menü und Meldungen</string>
+    <string name="menu">Menü</string>
+    <string name="notifications">Benachrichtigungen</string>
+    <string name="n_on_top">%1$d oben</string>
+    <string name="n_on">%1$d an</string>
+    <string name="no_access">kein Zugriff</string>
+    <string name="on_top">Oben</string>
+    <string name="in_applications">In Anwendungen</string>
+    <string name="hidden">Ausgeblendet</string>
+    <string name="hidden_short">ausgeblendet</string>
+    <string name="move">Verschieben</string>
+    <string name="moving">Verschieben</string>
+    <string name="move_how">Hoch und runter verschiebt, Punkt beendet</string>
+    <string name="allow_access">Zugriff erlauben</string>
+    <string name="allow_access_sub">Nötig, damit hier Apps melden können</string>
+    <string name="access_on_computer">Einmal am Computer erlauben, siehe Anleitung</string>
 </resources>

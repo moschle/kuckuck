@@ -20,6 +20,7 @@ fi
 adb shell settings put global mp02_farbe 0
 ist_mp02 && adb shell settings put secure accessibility_display_inversion_enabled 0
 ist_mp02 && adb shell settings delete secure enabled_accessibility_services
+meldungen_entziehen   # Zugriff des Startbildschirms auf Benachrichtigungen
 adb shell settings delete global mp02_tastenhilfe
 adb shell settings delete global mp02_akzent
 for d in 2 3 4 5 6 7 8 9; do adb shell settings delete global mp02_kurz$d >/dev/null 2>&1; done   # Kurzwahl der Kontakte-App

@@ -16,8 +16,8 @@ Eigener Startbildschirm, aufgebaut wie der von Punkt.
 | Taste | Wirkung |
 |---|---|
 | Punkt | Menü |
-| hoch | Statusmenü (Netz, Akku, Lautlos, Flugmodus, Bluetooth, Wi-Fi, Helfer); dort Punkt = schalten, Punkt lang = Einstellungen dazu |
-| runter | Benachrichtigungen (verpasste Anrufe, neue Nachrichten, nächster Wecker) |
+| hoch | Statusmenü (Netz, Akku, Lautlos, Flugmodus, Bluetooth, Wi-Fi, Helfer, Startseite); dort Punkt = schalten, Punkt lang = Einstellungen dazu |
+| runter | Benachrichtigungen (verpasste Anrufe, neue Nachrichten, Benachrichtigungen von Apps, nächster Wecker); Punkt öffnet den Eintrag |
 | Ziffer, * oder # | Wählen beginnen |
 | 0 lang | + für Auslandsnummern |
 | 1 lang | Mailbox anrufen |
@@ -25,6 +25,10 @@ Eigener Startbildschirm, aufgebaut wie der von Punkt.
 | # lang | Lautlos an/aus |
 | Annehmen-Taste | Anrufliste; während eines Gesprächs: zurück zum Anruf |
 | Zurück | während eines Gesprächs: zurück zum Anruf |
+
+**Einstellungen der Startseite** (hoch › Startseite):
+- **Menü:** je App *Oben*, *In Anwendungen* oder *Ausgeblendet*. *Verschieben* ändert die Reihenfolge der Apps oben: hoch/runter verschiebt, Punkt beendet. Neu installierte Apps erscheinen in *Anwendungen*.
+- **Benachrichtigungen:** je App an oder aus. Selbst installierte Apps sind anfangs an, vorinstallierte aus. Den Zugriff erteilt die Einrichtung; auf dem MP02 gilt er ab dem nächsten Neustart.
 
 ## Telefon (Anrufliste und Wählfeld)
 Punkt Auswahl zum Anruf (Anrufen, Nachricht senden, Nummer speichern bzw. Kontakt anzeigen, Löschen) · Annehmen-Taste sofort anrufen · Ziffer öffnet das Wählfeld

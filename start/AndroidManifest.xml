@@ -27,5 +27,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Einstellungen der Startseite (Statusmenue › Startseite): Apps im Menue, Benachrichtigungen je App -->
+        <activity android:name=".Einstellungen" android:excludeFromRecents="true" android:screenOrientation="nosensor" />
+        <!-- Liest die Benachrichtigungen erlaubter Apps; den Zugriff erteilt die Einrichtung (release/gemeinsam.sh) -->
+        <service android:name=".Meldungen" android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

@@ -16,8 +16,8 @@ Our own home screen, laid out like Punkt's.
 | Key | Action |
 |---|---|
 | OK | menu |
-| up | status menu (network, battery, silent, flight mode, Bluetooth, Wi-Fi, Helper); there OK = toggle, long OK = its settings |
-| down | notifications (missed calls, new messages, next alarm) |
+| up | status menu (network, battery, silent, flight mode, Bluetooth, Wi-Fi, Helper, Home screen); there OK = toggle, long OK = its settings |
+| down | notifications (missed calls, new messages, notifications from apps, next alarm); OK opens the entry |
 | digit, * or # | start dialling |
 | long 0 | + for international numbers |
 | long 1 | call voicemail |
@@ -25,6 +25,10 @@ Our own home screen, laid out like Punkt's.
 | long # | silent on/off |
 | call key | call log; during a call: back to the call |
 | Back | during a call: back to the call |
+
+**Settings of the home screen** (up › Home screen):
+- **Menu:** choose for each app: *On top*, *In Applications* or *Hidden*. *Move* changes the order of the apps on top: up/down moves, OK finishes. Newly installed apps appear in *Applications*.
+- **Notifications:** switch each app on or off. Apps you installed yourself start on, preinstalled ones off. The installer grants the access; on the MP02 it takes effect after the next restart.
 
 ## Phone (call log and dial pad)
 OK opens the options for the call (Call, Send message, Save number or Show contact, Delete) · call key calls right away · a digit opens the dial pad
