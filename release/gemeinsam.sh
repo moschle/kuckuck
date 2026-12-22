@@ -114,7 +114,8 @@ einmal_oeffnen() {
   for a in wecker kalender kontakte nachrichten telefon hoeren tickets chat; do
     adb shell pm path "$P.$a" </dev/null 2>/dev/null | grep 'package:' >/dev/null || continue
     k=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$P.$a" </dev/null 2>/dev/null | tr -d '\r' | tail -1)
-    case "$k" in */*) adb shell am start -W -n "$k" </dev/null >/dev/null 2>&1; sleep 2 ;; esac
+    # ohne -W: bei dunklem Bildschirm kehrt „am start -W“ nicht zurueck (am MP02 so gesehen), der Start selbst genuegt
+    case "$k" in */*) adb shell am start -n "$k" </dev/null >/dev/null 2>&1; sleep 3 ;; esac
   done
   adb shell input keyevent KEYCODE_HOME </dev/null >/dev/null 2>&1
 }
