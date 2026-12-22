@@ -62,7 +62,10 @@ public class MainActivity extends Activity {
     SslErrorHandler ssl; String sslHost, erlaubt;
     boolean vonSeite, laedt, sichtbar, offen, prueft, bedingungenBestaetigt;
     long naechstePruefung, eiligBis, geladenSeit;
-    boolean gedrueckt, rest;     // Punkt-Taste nach einem Feld, siehe dispatchKeyEvent
+    boolean frisch;                // seit dem letzten Blick hat eine Seite neu geladen
+    String letzteAntwort;          // „Passwort falsch“, falls dieselbe Seite noch einmal so antwortet
+    int gedrueckt;               // Taste, deren Druecken hier ankam, siehe dispatchKeyEvent
+    boolean rest;                // das Loslassen der Punkt-Taste, die ein Feld beendet hat, steht noch aus
     long feldZu;
     int feldTaste, platz; String platzText;
     int marke = -1;              // Teil unter dem Zeiger
@@ -109,6 +112,9 @@ public class MainActivity extends Activity {
 
     private void einrichten() {
         web.setFocusable(false);
+        zeiger.setFocusableInTouchMode(true);
+        rolle.setFocusableInTouchMode(true);
+        if (android.os.Build.VERSION.SDK_INT >= 26) { zeiger.setDefaultFocusHighlightEnabled(false); rolle.setDefaultFocusHighlightEnabled(false); }   // sonst legt Android einen grauen Schleier darueber
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -123,7 +129,7 @@ public class MainActivity extends Activity {
                 String a = r.getUrl().getScheme();
                 return !"http".equals(a) && !"https".equals(a);   // keine App von der Seite aus oeffnen (intent:, tel:, market:)
             }
-            @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap f) { laedt = true; geladenSeit = SystemClock.uptimeMillis(); }
+            @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap f) { laedt = frisch = true; geladenSeit = SystemClock.uptimeMillis(); }
             @Override public void onPageFinished(WebView v, String u) { laedt = false; eilig(); schauen(); }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (!r.isForMainFrame()) return;
@@ -245,9 +251,13 @@ public class MainActivity extends Activity {
             }
             boolean neu = seite == null || !s.fassung.equals(seite.fassung);
             if (zustand == SEITE) { seite = s; return; }
-            if (!neu || (zustand != LISTE && zustand != STILL)) return;   // waehrend einer Eingabe oder Frage nichts verschieben
+            boolean wieder = frisch && !laedt && zustand == STILL && seite != null && s.text.equals(seite.text)
+                    && letzteAntwort != null && java.util.Arrays.asList(s.text.split("\n")).contains(letzteAntwort);
+            if (!laedt) frisch = false;
+            if ((!neu && !wieder) || (zustand != LISTE && zustand != STILL)) return;   // waehrend einer Eingabe oder Frage nichts verschieben
             boolean andere = seite == null || !s.text.equals(seite.text);
-            String antwort = andere && seite != null ? neuerSatz(seite.text, s.text) : null;
+            String antwort = andere && seite != null ? neuerSatz(seite.text, s.text) : wieder ? letzteAntwort : null;
+            if (andere) letzteAntwort = antwort;
             seite = s;
             zeichnen(andere && zustand == STILL && antwort == null);
             if (antwort != null) liste.status(antwort);
@@ -313,7 +323,8 @@ public class MainActivity extends Activity {
         deckel.setVisibility(s ? View.GONE : View.VISIBLE);
         zeiger.setVisibility(s ? View.VISIBLE : View.GONE);
         feld.setVisibility(z == FELD ? View.VISIBLE : View.GONE);
-        if (z == FELD) feld.requestFocus(); else liste.requestFocus();
+        // Eine sichtbare Ansicht muss den Fokus haben, sonst haelt die Tastatur das letzte Feld fuer offen und behaelt die Punkt-Taste
+        (z == FELD ? feld : s ? zeiger : z == TEXT ? rolle : liste).requestFocus();
     }
 
     void fragen(String frage, Runnable ja) {
@@ -431,7 +442,7 @@ public class MainActivity extends Activity {
 
     void feldFertig() {
         if (zustand != FELD) return;
-        feldZu = SystemClock.uptimeMillis(); gedrueckt = false;
+        feldZu = SystemClock.uptimeMillis(); gedrueckt = 0;
         web.evaluateJavascript(Seite.schreiben(teil.nr, feld.getText().toString()), null);
         feld.setText("");
         if (vonSeite) { zurSeite(); return; }
@@ -500,17 +511,26 @@ public class MainActivity extends Activity {
                 || c == KeyEvent.KEYCODE_DPAD_LEFT || c == KeyEvent.KEYCODE_DPAD_RIGHT));
         if (!unsere) return super.dispatchKeyEvent(e);
         if (e.getAction() != KeyEvent.ACTION_DOWN) {
-            // Die T9-Tastatur behaelt nach einem Feld das naechste Druecken der Punkt-Taste fuer sich, nur das Loslassen kommt an
-            // (am Emulator gemessen). Sonst muesste man auf „Anmelden“ zweimal druecken.
-            boolean ohne = punkt(c) && !gedrueckt && !rest && SystemClock.uptimeMillis() - feldZu < 30000;
-            if (punkt(c)) { gedrueckt = rest = false; if (ohne) { feldZu = 0; punktTaste(); } }
+            // Die T9-Tastatur behaelt nach einem Feld das naechste Druecken fuer sich, nur das Loslassen kommt an
+            // (am Emulator gemessen). Sonst muesste man die Taste zweimal druecken.
+            if (rest && punkt(c)) { rest = false; return true; }
+            boolean ohne = gedrueckt != c && zustand != FELD && SystemClock.uptimeMillis() - feldZu < 30000;
+            gedrueckt = 0;
+            if (ohne) { feldZu = 0; taste(c, 0); }
             return true;
         }
-        if (punkt(c)) { gedrueckt = true; rest = false; feldZu = 0; }
-        if (c == KeyEvent.KEYCODE_BACK) { if (e.getRepeatCount() == 0) zurueck(); return true; }
+        gedrueckt = c; feldZu = 0;
+        if (punkt(c)) rest = false;
+        taste(c, e.getRepeatCount());
+        return true;
+    }
+
+    /** Eine Taste ausserhalb der Felder; wiederholt = wievielte Wiederholung beim Halten. */
+    void taste(int c, int wiederholt) {
+        if (c == KeyEvent.KEYCODE_BACK) { if (wiederholt == 0) zurueck(); return; }
         if (punkt(c)) {
-            if (e.getRepeatCount() == 0) punktTaste();
-            return true;
+            if (wiederholt == 0) punktTaste();
+            return;
         }
         int d = c == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1;
         if (zustand == SEITE) {
@@ -523,7 +543,6 @@ public class MainActivity extends Activity {
             }
         } else if (zustand == TEXT) rolle.smoothScrollBy(0, d * Math.max(40, rolle.getHeight() - 70));
         else if (zustand != STILL) liste.move(d);
-        return true;
     }
 
     void punktTaste() { if (zustand == SEITE) tippe(); else if (zustand == TEXT) zurListe(); else if (zustand != STILL) waehle(); }
@@ -531,7 +550,7 @@ public class MainActivity extends Activity {
     void zurueck() {
         switch (zustand) {
             case FRAGE: beiJa = null; nein(); return;
-            case FELD: if (vonSeite) { zurSeite(); return; } zurListe(); return;
+            case FELD: feldZu = SystemClock.uptimeMillis(); if (vonSeite) { zurSeite(); return; } zurListe(); return;
             case TEXT: case SEITE: case AUSWAHL: zurListe(); return;
             case STILL: if (seite != null && !offen) zurListe(); else finish(); return;
             default:
