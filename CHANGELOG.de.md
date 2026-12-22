@@ -17,6 +17,11 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14.12.2026 | Zuhause in der Karte, erste Apps zweisprachig |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
+## Unveröffentlicht
+- **Behoben (MP02, wichtig):** `zurueck.sh` löschte cache nur. Das MP02 legt cache nicht selbst an, der Start blieb danach beim ersten Punkt-Bild stehen. Jetzt wird cache als ext4 neu angelegt und zurückgelesen.
+- **Neu (MP02):** `retten.sh` für ein hängendes MP02: zeigt die Tastenkombination für Fastboot (an einem Gerät beobachtet), liest boot und cache aus, legt cache neu an und löscht auf ausdrücklichen Wunsch userdata. Am echten MP02 so von Hand gelungen; das Skript selbst lief bisher nur gegen eine Attrappe.
+- **Geändert:** `entsperren.sh` sichert zusätzlich den Anfang der boot-Partition (`boot-anfang.img`), den lk2nd ausblendet. `mke2fs` liegt dem Paket bei.
+
 ## 2.2 – 18.12.2026
 - **Neu (andere Telefone, Vorschau, nur im Emulator erprobt):** Die eigenen Apps des Telefons stehen alphabetisch im Ordner Anwendungen; # im Ordner holt eine App ins Menü und wieder heraus.
 - **Neu (Installer, andere Telefone):** fragt nach, wenn das Telefon schon eine eigene Musik-, Kalender-, Wecker- oder Wetter-App hat (kuckuck dazu oder nur die vorhandene); erkennt eine Netzsperre für Apps (`restricted_networking_mode`) und hebt sie auf Wunsch auf; merkt sich die bisherige Telefon- und SMS-App. `deinstallieren.sh` macht all das rückgängig.

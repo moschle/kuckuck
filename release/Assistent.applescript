@@ -45,11 +45,18 @@ end run
 on hauptablauf()
 	set einrichten to my tx("Telefon einrichten", "Set up phone")
 	set zurueck to my tx("Alles rückgängig machen", "Undo everything")
+	set retten to my tx("Telefon hängt beim Start: retten", "Phone hangs at start: rescue")
 	activate
-	set auswahl to choose from list {einrichten, zurueck} with title appTitel with prompt "kuckuck" & linefeed & linefeed & my tx("Dieser Assistent spielt die neuen Apps auf dein Punkt MP02 und stellt alles ein. Dauer: etwa 45 Minuten. Das Telefon bleibt am Kabel; du musst es nur bedienen, wenn der Assistent darum bittet.", "This assistant installs the new apps on your Punkt MP02 and sets everything up. Takes about 45 minutes. The phone stays on the cable; you only need to touch it when the assistant asks.") & linefeed & linefeed & my tx("Was möchtest du tun?", "What would you like to do?") default items {einrichten} OK button name my tx("Weiter", "Continue") cancel button name my tx("Abbrechen", "Cancel")
+	set auswahl to choose from list {einrichten, zurueck, retten} with title appTitel with prompt "kuckuck" & linefeed & linefeed & my tx("Dieser Assistent spielt die neuen Apps auf dein Punkt MP02 und stellt alles ein. Dauer: etwa 45 Minuten. Das Telefon bleibt am Kabel; du musst es nur bedienen, wenn der Assistent darum bittet.", "This assistant installs the new apps on your Punkt MP02 and sets everything up. Takes about 45 minutes. The phone stays on the cable; you only need to touch it when the assistant asks.") & linefeed & linefeed & my tx("Was möchtest du tun?", "What would you like to do?") default items {einrichten} OK button name my tx("Weiter", "Continue") cancel button name my tx("Abbrechen", "Cancel")
 	if auswahl is false then error number -128
 	ordnerFinden()
 	if not (gibtEs(paketOrdner & "/gemeinsam.sh") and gibtEs(paketOrdner & "/apps.txt")) then error my tx("Im Ordner fehlen Dateien (gemeinsam.sh oder apps.txt). Bitte das Paket noch einmal vollständig entpacken und den Ordner beisammen lassen.", "Files are missing from the folder (gemeinsam.sh or apps.txt). Please unpack the package again completely and keep the folder together.")
+	if (item 1 of auswahl) is retten then
+		-- Die Rettung fragt im Terminal nach und zeigt dort die Tastenkombination für den Bootloader.
+		if not gibtEs(paketOrdner & "/MP02 retten.command") then error my tx("Im Ordner fehlt „MP02 retten.command“. Bitte das Paket noch einmal vollständig entpacken.", "“MP02 retten.command” is missing from the folder. Please unpack the package again completely.")
+		do shell script "xattr -dr com.apple.quarantine " & quoted form of (paketOrdner & "/tools") & " >/dev/null 2>&1; chmod +x " & quoted form of (paketOrdner & "/MP02 retten.command") & "; open " & quoted form of (paketOrdner & "/MP02 retten.command")
+		return
+	end if
 	adbFinden()
 	if (item 1 of auswahl) is zurueck then
 		rueckgaengig()

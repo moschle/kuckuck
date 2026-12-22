@@ -60,4 +60,5 @@ Mehr
 ANLEITUNG.md        – Bedienung des Telefons
 ANLEITUNG-SYSTEM.md – optionale System-Reparaturen (nur für Fortgeschrittene)
 zurueck.sh          – zurück zu Punkts System aus der eigenen Sicherung (löscht alle Daten)
+retten.sh           – Rettung, wenn das MP02 beim ersten Punkt-Bild hängt oder immer neu startet
 LICENSES.txt        – Lizenzen der mitgelieferten fremden Programme

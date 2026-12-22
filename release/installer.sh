@@ -98,8 +98,8 @@ if ! ist_mp02; then
   tx "  Uebersprungen (nur fuer das MP02)." "  Skipped (MP02 only)."
 elif [ -f system.img ] && [ -f lk2nd.img ]; then
   tx "  system.img gefunden. Voraussetzung: entsperrter Bootloader und eine eigene Sicherung." "  system.img found. Requires an unlocked bootloader and your own backup."
-  tx "  Achtung: Startet Android danach nicht mehr, kommt ein MP02 ohne bekannte Tastenkombination nicht zurueck in Fastboot." \
-     "  Warning: if Android no longer starts afterwards, an MP02 cannot get back into fastboot (no known key combination)."
+  tx "  Achtung: Startet Android danach nicht mehr, hilft nur retten.sh (Tastenkombination fuer Fastboot, erst an einem MP02 beobachtet)." \
+     "  Warning: if Android no longer starts afterwards, only retten.sh helps (key combination for fastboot, observed on one MP02 so far)."
   tx "  Rueckweg nur mit zurueck.sh (spielt die Sicherung zurueck und loescht die Daten in einem Durchgang)." \
      "  Way back only with zurueck.sh (restores the backup and erases the data in one go)."
   if frage "$(tx "System jetzt aufspielen? (Telefon startet dabei neu)" "Flash the system now? (the phone restarts)")"; then

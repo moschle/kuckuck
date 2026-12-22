@@ -9,6 +9,12 @@ tools/adb, tools/fastboot (falls im Paket enthalten)
   Unverändert übernommen. Die vollständigen Lizenzhinweise der Platform-Tools
   liegen, soweit vorhanden, als tools/NOTICE-platform-tools.txt bei.
 
+tools/mke2fs (falls im Paket enthalten)
+  mke2fs aus e2fsprogs, wie es den Android SDK Platform-Tools beiliegt, (c) Theodore Ts'o und andere.
+  Lizenz: GNU General Public License, Version 2
+  Quelltext: https://android.googlesource.com/platform/external/e2fsprogs
+  Unverändert übernommen. zurueck.sh und retten.sh legen damit die cache-Partition neu an.
+
 apps/0_tt9.apk
   Traditional T9, (c) die Autorinnen und Autoren von TT9. Lizenz: Apache License 2.0.
   Quelltext: https://github.com/sspanak/tt9 (fuer MP02 Rebirth angepasst: Farbschema „Punkt“, Leiste ohne Klammern)

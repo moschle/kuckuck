@@ -17,6 +17,11 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14 Dec 2026 | Home address in Maps, first apps bilingual |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
+## Unreleased
+- **Fixed (MP02, important):** `zurueck.sh` only erased cache. The MP02 does not create cache itself, so the start then stayed on the first Punkt picture. cache is now recreated as ext4 and read back.
+- **New (MP02):** `retten.sh` for a hanging MP02: shows the key combination for fastboot (observed on one device), reads boot and cache, recreates cache and erases userdata only if asked. Done by hand on a real MP02; the script itself has only run against a mock so far.
+- **Changed:** `entsperren.sh` also backs up the start of the boot partition (`boot-anfang.img`) that lk2nd hides. `mke2fs` is bundled.
+
 ## 2.2 – 18 Dec 2026
 - **New (other phones, preview, tried in the emulator only):** the phone's own apps appear in the Applications folder, alphabetically; # in the folder moves an app into the menu and back.
 - **New (installer, other phones):** asks when the phone already has its own music, calendar, alarm or weather app (add kuckuck, or keep only the existing one); detects a network block for apps (`restricted_networking_mode`) and lifts it on request; remembers the previous phone and SMS app. `deinstallieren.sh` undoes all of this.

@@ -5,7 +5,7 @@
 #
 # Ablauf (jeder Schritt wird geprueft, bei einem Fehler wird nichts weiter aufgespielt):
 #   1 Bootloader entsperren (fastboot flashing unlock – loescht alle Daten)
-#   2 Vollsicherung per lk2nd: boot, recovery, system, vendor -> sicherung/ + pruefsummen.txt
+#   2 Vollsicherung per lk2nd: boot (+ boot-anfang), recovery, system, vendor -> sicherung/ + pruefsummen.txt
 #   3 Installationssperre in der KOPIE von system patchen (1 Byte in services, remowasheres Skripte)
 #   4 gepatchtes system per lk2nd aufspielen, Test-Installation
 # Neu starten setzt fort: ein bereits entsperrter Bootloader und eine vorhandene Sicherung werden erkannt.
@@ -34,8 +34,8 @@ tx "  Gleiche Schritte wie am echten MP02 erfolgreich gemacht; neu ist nur, dass
    "  The same steps that were done successfully on a real MP02; what's new is that the assistant runs them itself. Please report how it goes."
 tx "  WICHTIG: Faellt beim Aufspielen von system Strom oder Kabel aus, oder startet Android danach nicht, gibt es fuer das MP02" \
    "  IMPORTANT: if power or the cable fails while system is being flashed, or Android does not start afterwards, the MP02 has"
-tx "  keine bekannte Tastenkombination fuer Fastboot – dann bleibt nur der Notfallmodus ueber die Platine (Werkstatt)." \
-   "  no known key combination for fastboot – the only way left is emergency mode via the circuit board (repair shop)."
+tx "  nur eine an einem einzigen Geraet beobachtete Tastenkombination fuer Fastboot (retten.sh zeigt sie und repariert)." \
+   "  only a key combination for fastboot observed on a single device (retten.sh shows it and repairs)."
 # Mac waehrend des Ablaufs wach halten
 command -v caffeinate >/dev/null && { caffeinate -dims -w $$ & }
 GEPRUEFT="EU.02.01.0091"   # Firmware, mit der dieser Weg am echten MP02 lief
@@ -73,8 +73,8 @@ else
   echo
   tx "  ACHTUNG: Entsperren LOESCHT ALLE DATEN auf dem Telefon (Kontakte, Nachrichten, Fotos, Apps)." \
      "  WARNING: unlocking ERASES ALL DATA on the phone (contacts, messages, photos, apps)."
-  tx "  Vorher sichern, was du behalten willst. Fuer das MP02 ist keine Tastenkombination fuer Fastboot bekannt." \
-     "  Back up what you want to keep first. No key combination for fastboot is known on the MP02."
+  tx "  Vorher sichern, was du behalten willst. Die Tastenkombination fuer Fastboot ist erst an einem MP02 beobachtet (retten.sh)." \
+     "  Back up what you want to keep first. The key combination for fastboot has only been observed on one MP02 (retten.sh)."
   read -r -p "  $(tx "Zum Bestaetigen ENTSPERREN tippen:" "Type UNLOCK to confirm:") " x
   case "$x" in ENTSPERREN|UNLOCK) ;; *) tx "  Abgebrochen, nichts veraendert." "  Cancelled, nothing changed."; exit 0 ;; esac
   adb reboot bootloader </dev/null; fastboot_warten
@@ -122,7 +122,10 @@ else
     ist=$(wc -c < "$SICHERUNG/$p.img" | tr -d ' ')
     [ "$soll" -gt 0 ] && [ "$ist" = "$soll" ] || { fastboot reboot >/dev/null 2>&1; stopp "$(tx "$p.img hat $ist statt $soll Bytes. Nichts aufgespielt." "$p.img has $ist instead of $soll bytes. Nothing was flashed.")"; }
   done
-  ( cd "$SICHERUNG" && _sha system.img vendor.img boot.img recovery.img > pruefsummen.txt )
+  # lk2nd blendet die ersten 512 KiB von boot aus (Partition „lk2nd“): boot.img ist darum 512 KiB kuerzer als die
+  # Partition und gehoert nur ueber lk2nd zurueck. Den Anfang zusaetzlich sichern; fehlt er, geht es ohne weiter.
+  fastboot fetch lk2nd "$SICHERUNG/boot-anfang.img" >/dev/null 2>&1 || rm -f "$SICHERUNG/boot-anfang.img"
+  ( cd "$SICHERUNG" && _sha system.img vendor.img boot.img recovery.img $([ -s boot-anfang.img ] && echo boot-anfang.img) > pruefsummen.txt )
   tx "  ok: Sicherung in $SICHERUNG/ (gut aufheben, sie ist der einzige Weg zurueck)" "  ok: backup in $SICHERUNG/ (keep it safe, it is the only way back)"
   sicherung_neu=1
   fastboot reboot >/dev/null 2>&1

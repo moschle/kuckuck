@@ -59,4 +59,5 @@ More
 GUIDE.md            – key shortcuts, how to use the phone (German: ANLEITUNG.md)
 SYSTEM-GUIDE.md     – optional system repairs, advanced users only (German: ANLEITUNG-SYSTEM.md)
 zurueck.sh          – way back to Punkt's system from your own backup (erases all data)
+retten.sh           – rescue when the MP02 hangs on the first Punkt picture or keeps restarting
 LICENSES.txt        – licences of the bundled third-party programs

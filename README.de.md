@@ -62,7 +62,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 
 **Bekannte Probleme**
 - Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Lösungsvorschlag in #13, in Prüfung.
-- Entsperren (2.0.3) ist experimentell: Es löscht alle Daten, und beim MP02 ist keine Fastboot-Tastenkombination bekannt.
+- Entsperren (2.0.3) ist experimentell: Es löscht alle Daten. Hängt das MP02 danach, hilft `retten.sh` (Fastboot-Tastenkombination, erst an einem Gerät beobachtet).
 - Der Chat braucht eine eigene Matrix-Gateway (`server/mp02-gateway`); ohne sie hat er keinen Server.
 - Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02. Die Neuerungen aus 2.2 für andere Telefone liefen nur im Emulator (480×640 und 640×960), nicht auf einem echten Qin.
 - AnkiDroid im Paket ist nur 32 Bit; auf Telefonen ohne 32-Bit-Unterstützung überspringt der Installer es mit Hinweis (AnkiDroid selbst installieren).
@@ -140,7 +140,7 @@ die Sperre mit der kleinsten App und halten sonst mit Verweis auf die Anleitung 
 **Experimentell seit 2.0.3:** Der Assistent kann das Entsperren selbst erledigen (`release/entsperren.sh`, Skripte aus dem Fork
 [moschle/punkt-mp02-gen1-unlock](https://github.com/moschle/punkt-mp02-gen1-unlock) von remowasheres Arbeit). Es sind dieselben
 Schritte, die am echten MP02 geklappt haben; neu ist nur, dass der Assistent sie selbst ausführt – bitte berichten, wie es lief.
-Löscht alle Daten, und für das MP02 ist keine Fastboot-Tastenkombination bekannt.
+Löscht alle Daten. Für den Notfall gibt es `release/retten.sh` (Fastboot-Tastenkombination, erst an einem Gerät beobachtet).
 
 - `services.jar`: Installationssperre aufgehoben (1 Byte).
 - Vendor-Abbild: Übersetzungs-Overlays (`overlay/vendor_build.sh`).
