@@ -209,6 +209,7 @@ public class Start extends Activity {
                 BluetoothAdapter.ACTION_STATE_CHANGED, "android.net.wifi.WIFI_AP_STATE_CHANGED"})
             f.addAction(a);
         registerReceiver(takt, f);
+        if (anmeldung != null) anmeldung.eingeschaltet();   // unter Android 8 kommt ACTION_SCREEN_ON, bevor takt wieder angemeldet ist
         try { getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, beobachter); } catch (Exception ignored) { }
         try { getContentResolver().registerContentObserver(Uri.parse("content://sms"), true, beobachter); } catch (Exception ignored) { }
         Meldungen.beobachter = gemeldet;
