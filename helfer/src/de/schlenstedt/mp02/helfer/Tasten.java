@@ -33,13 +33,14 @@ public class Tasten extends AccessibilityService {
         @Override public void onReceive(Context c, Intent i) {
             int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
             boolean plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            Laden.plan(c);
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             long jetzt = android.os.SystemClock.elapsedRealtime();
             // told bleibt bei einem kurzen Abbruch stehen: ein Wackelkontakt liess den Hinweis sonst bei jedem Kontakt neu vibrieren
             if (!plugged) { if (abSeit == 0) { abSeit = jetzt; if (told) nm.cancel(2); } return; }
             if (abSeit != 0 && jetzt - abSeit > NEUER_VORGANG_MS) told = false;
             abSeit = 0;
-            if (!Einstellungen.get(c, Einstellungen.LADEN)) return;
+            if (!Einstellungen.get(c, Einstellungen.LADEN) || Laden.da(c)) return; // der Dienst haelt selbst an
             if (level >= LIMIT && !told) {
                 told = true;
                 if (nm.getNotificationChannel("laden") == null)
@@ -57,6 +58,10 @@ public class Tasten extends AccessibilityService {
 
     private final BroadcastReceiver an = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { Hell.auto(c); if (Warm.modus(c) == 2) Warm.auto(c); }
+    };
+
+    private final BroadcastReceiver wecker = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { Laden.plan(c); }
     };
 
     /** MP02: Anzeige bleibt im Hochformat. Schaltet etwas das Mitdrehen ein, geht es sofort wieder aus. */
@@ -105,6 +110,7 @@ public class Tasten extends AccessibilityService {
         Uhrzeit.start(this);
         registerReceiver(akku, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         registerReceiver(an, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        registerReceiver(wecker, new IntentFilter(android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED));
         for (String s : new String[]{android.provider.Settings.System.ACCELEROMETER_ROTATION, android.provider.Settings.System.USER_ROTATION})
             getContentResolver().registerContentObserver(android.provider.Settings.System.getUriFor(s), false, drehung);
         hochformat();
@@ -135,6 +141,7 @@ public class Tasten extends AccessibilityService {
     @Override public void onDestroy() {
         try { unregisterReceiver(akku); } catch (Exception ignored) { }
         try { unregisterReceiver(an); } catch (Exception ignored) { }
+        try { unregisterReceiver(wecker); } catch (Exception ignored) { }
         getContentResolver().unregisterContentObserver(drehung);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_NONE); } catch (Exception ignored) { }
         uhr.removeCallbacks(lautWeg); lautWeg();

@@ -45,6 +45,7 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".Laden" android:exported="false" />
         <!-- Schlafenszeit des Weckers: Funk aus, dunkel und warm; nur fuer Apps mit derselben Signatur -->
         <receiver android:name=".Schlafenszeit" android:exported="true" android:permission="de.schlenstedt.mp02.SCHLAF" />
     </application>

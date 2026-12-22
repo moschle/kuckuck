@@ -46,6 +46,9 @@
     <string name="gentle_wake">Gentle wake</string>
     <string name="bedtime">Bedtime</string>
     <string name="charge_hint">Charging hint</string>
+    <string name="charging">Charging</string>
+    <string name="charge_full_now">Fully charge now</string>
+    <string-array name="charging_modes"><item>Gentle</item><item>Full</item></string-array>
     <string name="menu_sounds">Menu sounds</string>
     <string name="lock_sounds">Lock sounds</string>
     <string name="backup_sms">Back up SMS</string>
