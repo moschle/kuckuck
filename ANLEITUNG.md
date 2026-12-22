@@ -77,6 +77,7 @@ hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · * a
 Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 zweimal Erledigtes entfernen · * neu laden
 
 ## Anki
+Die Liste zeigt nur die obersten Stapel, rechts die Zahl der Karten für heute. Punkt lernt einen Stapel. Hat er Unterstapel, öffnet Punkt seine Seite: „Alle zusammen“ lernt alles darin, darunter stehen die einzelnen Unterstapel; Zurück führt eine Ebene höher. Stapel namens „Archiv“ oder „Archive“ werden nicht angezeigt, an ihnen ändert sich nichts.
 Punkt lernen bzw. Antwort zeigen · 1–4 nochmal/schwer/gut/leicht · * mit AnkiWeb abgleichen
 
 ## Fokus

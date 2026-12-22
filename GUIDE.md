@@ -77,6 +77,7 @@ up/down day · 2/8 week · 1/3 month · 0 today · OK opens the day · * sync ·
 OK opens or ticks · # new entry · 0 twice removes done items · * reload
 
 ## Anki
+The list shows only the top decks, with the number of cards due today. OK learns a deck. If it has subdecks, OK opens its page: "All together" learns everything in it, below are the single subdecks; Back goes up one level. Decks named "Archiv" or "Archive" are not shown, nothing in them changes.
 OK learn or show the answer · 1–4 again/hard/good/easy · * sync with AnkiWeb
 
 ## Focus
