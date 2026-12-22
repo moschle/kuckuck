@@ -4,6 +4,7 @@
 
 | Version | Datum | Kurz |
 |---|---|---|
+| Unveröffentlicht | | Entsperren: zweites Bootloader-Schloss, klarere Ausgabe, `unlock.sh` |
 | [2.2.1](https://github.com/moschle/kuckuck/releases/tag/v2.2.1) | 22.12.2026 | Wichtige Korrektur für `zurueck.sh` (cache), `retten.sh` für ein hängendes MP02 |
 | [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18.12.2026 | Andere Telefone: eigene Apps im Ordner, Dopplungsfrage, Netzsperre; Prozessorprüfung |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17.12.2026 | Andere Telefone: Statusbalken, Ruhebildschirm wie bei Punkt, Beispieltelefone |
@@ -19,6 +20,10 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Behoben (Entsperren):** An manchen MP02 verweigert der Bootloader `fastboot boot` (und damit lk2nd) mit „unlock device to use this command“, obwohl er `unlocked: yes` meldet: ein zweites Schloss, „critical unlocked“, ist noch zu. `entsperren.sh` zeigt jetzt beide Schlösser, versucht zuerst lk2nd und öffnet das zweite (`fastboot flashing unlock_critical`) nur, wenn der Bootloader wirklich verweigert, wartet nach jedem Löschen, bis „OEM-Entsperrung“ wieder an ist, und `sicher.sh` nennt die Ursache statt „lk2nd startete nicht“. Der Fenster-Assistent prüft dasselbe vor dem Aufspielen und meldet nicht mehr „Aufspielen fehlgeschlagen“, wenn nichts aufgespielt wurde.
+- **Neu:** `unlock.sh`, die englische Fassung von `entsperren.sh` (`--help` erklärt jeden Schritt). `aussehen.sh`: gemeinsames Aussehen für `entsperren.sh`, `zurueck.sh` und den Assistenten im Terminal (Schritte, ✓/!/✕, Drehzeichen, Kästen für Warnungen).
+- **Robuster:** Hinweis auf reine Ladekabel beim Warten auf das Telefon; `vdexExtractor` wird aus dem Quelltext gebaut, wenn er fehlt; die Probe-Installation wartet, bis das Telefon zur Ruhe kommt, und hat eine Zeitgrenze.
+- **Anleitung:** „Gelernt an einem zweiten MP02“ in ANLEITUNG-SYSTEM.md / SYSTEM-GUIDE.md.
 - **Neu (MP02, experimentell, nur auf ausdrückliche Wahl):** Voller Datenspeicher nach dem Zurücksetzen. Android 8.1 legt /data nach dem Löschen nur mit 1,6 GB statt 13 GB an. `speicher.sh bauen` lässt das Telefon mit seinem eigenen make_f2fs ein leeres Dateisystem in voller Größe erzeugen, `zurueck.sh` spielt es auf die Antwort VOLL hin auf. Auf einem MP02 von Hand gelungen; der Ablauf als Ganzes ist noch an keinem Gerät gelaufen. Ein Werksreset ist keine Abhilfe (ANLEITUNG-SYSTEM.md).
 
 ## 2.2.1 – 22.12.2026
