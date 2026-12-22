@@ -80,6 +80,7 @@ Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `
 | `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen; MMS werden nur gemeldet |
 | `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Weltuhr, Schlafenszeit, „Guten Morgen“ |
 | `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen` |
+| `anmeldung/` | WLAN-Anmeldung | Anmeldeseiten von WLANs (Zug, Bibliothek, Hotel) als Liste mit Tasten bedienen |
 | `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone, ersetzt dort Punkts eigenen) |
 | `kalender/` | Kalender | iCloud per CalDAV: ansehen, anlegen, ändern, löschen; Erinnerungen; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
 | `karte/` | Karten | Dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |

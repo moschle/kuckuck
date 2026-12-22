@@ -74,6 +74,7 @@ public class Start extends Activity {
     SharedPreferences prefs;
     TelephonyManager tm;
     final Handler h = new Handler();
+    final Handler h2 = new Handler();   // fuer die Netzmeldung: onPause leert h
     int akku = -1, signal = -1, dienst = -1, menueSel;
     boolean laedt, voll, usb, aus, lang;
     int verpassteAnrufe, ungeleseneSms;
@@ -82,6 +83,7 @@ public class Start extends Activity {
     String meldung; long meldungSeit;
     /** Laufende Musik, Hoerbuch, Podcast: Zeile im Ruhebildschirm, Zurueck oeffnet sie, lang 4 / 5 / 6 steuern sie. */
     Wiedergabe musik;
+    Anmeldung anmeldung;
     long ruheSeit; // seit wann der Ruhebildschirm steht: Zurueck mehrmals gedrueckt soll nicht gleich wieder in die Wiedergabe fuehren
 
     // ---------- Ereignisse (nur solange sichtbar registriert) ----------
@@ -92,7 +94,7 @@ public class Start extends Activity {
             if (a == null) return;
             switch (a) {
                 case Intent.ACTION_SCREEN_OFF: aus = true; if (ansicht != RUHE) zeige(RUHE); return;
-                case Intent.ACTION_SCREEN_ON: aus = false; zaehlen(); break;
+                case Intent.ACTION_SCREEN_ON: aus = false; zaehlen(); anmeldung.eingeschaltet(); break;
                 case Intent.ACTION_TIME_TICK: case Intent.ACTION_TIME_CHANGED: case Intent.ACTION_TIMEZONE_CHANGED:
                     neuZeichnen(); return;
                 case Intent.ACTION_BATTERY_CHANGED: {
@@ -160,6 +162,9 @@ public class Start extends Activity {
         root.addView(kopf);
         setContentView(root);
         musik = new Wiedergabe(this, () -> { if (ansicht == MELDUNGEN) meldungen(); else neuZeichnen(); });
+        anmeldung = new Anmeldung(this, h2,
+            () -> { if (ansicht == STATUS) status(false); else if (ansicht == MELDUNGEN) meldungen(); else neuZeichnen(); },
+            () -> { if (anmeldenNoetig() && !aus && !imAnruf() && ((PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) Punkt.toast(this, getString(R.string.wifi_sign_in)); });
         zeige(RUHE);
         // Ohne diese Rechte blieben Zaehler (verpasste Anrufe, neue SMS) und Kurzwahl still leer. Die Einrichtung vergibt sie;
         // falls nicht, genau einmal fragen (nicht bei jedem Start – der Startbildschirm darf nie in einer Abfrage haengen).
@@ -216,6 +221,11 @@ public class Start extends Activity {
         if (ansicht == MENUE) menue(); else if (ansicht == STATUS) status(false); else if (ansicht == MELDUNGEN) meldungen();
         uhr.invalidate();
     }
+
+    @Override protected void onDestroy() { if (anmeldung != null) anmeldung.aus(); super.onDestroy(); }
+
+    /** Das WLAN verlangt eine Anmeldung, und die App dafuer ist da. */
+    boolean anmeldenNoetig() { return anmeldung != null && anmeldung.noetig() && start(Anmeldung.APP) != null; }
 
     @Override protected void onPause() {
         super.onPause();
@@ -311,6 +321,7 @@ public class Start extends Activity {
             it.add(new Punkt.Item(getString(b ? R.string.bluetooth_on : R.string.bluetooth_off), b ? AUS : AN, "bt"));
         }
         WifiManager wm = wifi();
+        if (anmeldenNoetig()) it.add(new Punkt.Item(getString(R.string.wifi_no_internet), getString(R.string.sign_in), "anmelden"));
         if (wm != null) {
             boolean w = wm.isWifiEnabled();
             it.add(new Punkt.Item(getString(w ? R.string.wifi_on : R.string.wifi_off), w ? AUS : AN, "wlan"));
@@ -362,6 +373,7 @@ public class Start extends Activity {
                     break;
                 }
                 case "akku": return;
+                case "anmelden": oeffne(start(Anmeldung.APP)); return;
                 default: einstellung(k); return; // netz, usb, helfer, startseite
             }
         } catch (Exception e) { einstellung(k); return; }
@@ -377,6 +389,7 @@ public class Start extends Activity {
             case "lautlos": return oeffne(new Intent(Settings.ACTION_SOUND_SETTINGS));
             case "flug": return oeffne(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS), new Intent(Settings.ACTION_WIRELESS_SETTINGS));
             case "bt": return oeffne(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+            case "anmelden": return oeffne(start(Anmeldung.APP));
             case "wlan": return oeffne(new Intent(Settings.ACTION_WIFI_SETTINGS));
             case "tether": return oeffne(komp(SETTINGS, "com.android.settings.Settings$TetheringSettingsActivity"),
                 komp(SETTINGS, "com.android.settings.TetherSettings"), new Intent(Settings.ACTION_WIRELESS_SETTINGS));
@@ -465,6 +478,7 @@ public class Start extends Activity {
 
     List<Punkt.Item> eintraege() {
         List<Punkt.Item> it = new ArrayList<>();
+        if (anmeldenNoetig()) it.add(zustandOben(new Punkt.Item(getString(R.string.wifi_no_internet), getString(R.string.sign_in), "anmelden")));
         if (verpassteAnrufe > 0) it.add(new Punkt.Item(anrufeText(), null, "anrufe"));
         if (ungeleseneSms > 0) it.add(new Punkt.Item(smsText(), null, "sms"));
         // Apps: gewaehlt stehen App und Zeit darueber und der Text darunter, sonst die App rechts in der Zeile
@@ -523,6 +537,7 @@ public class Start extends Activity {
 
     void oeffneMeldung(String k) {
         switch (k) {
+            case "anmelden": oeffne(start(Anmeldung.APP)); break;
             case "anrufe": anrufliste(); break;
             case "musik": musik.oeffne(); break;
             case "sms": oeffne(start(NACHRICHTEN), komp("com.android.mms", "com.android.mms.ui.ConversationListMain"), start("com.android.mms")); break;
@@ -832,6 +847,7 @@ public class Start extends Activity {
             }
             if (hinweis != null) z.add(new Ruhe.Zeile(hinweis)); // wie Punkt (notification_summy): nur Text, die Zahl steht im Satz
             if (musik.da()) z.add(new Ruhe.Zeile(musik.zeile()));
+            if (anmeldenNoetig()) z.add(new Ruhe.Zeile(getString(R.string.wifi_sign_in)));
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));
             if (voll || (laedt && akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));

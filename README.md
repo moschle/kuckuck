@@ -84,6 +84,7 @@ The single list of all apps is `apps.txt` (folder, package name, build, scope); 
 | `nachrichten/` | Messages | default SMS app: bubbles, drafts, templates; MMS are only announced |
 | `wecker/` | Alarms | alarms (fade in, pre-alarm, snooze), timer, stopwatch, world clock, bedtime, "Good morning" |
 | `notizen/` | Notes | plain .txt files in `/sdcard/Notizen` |
+| `anmeldung/` | Wi-Fi sign-in | sign-in pages of Wi-Fi networks (train, library, hotel) as a list, used with the keys |
 | `rechner/` | Calculator | keys-only calculator (for other phones, replaces their own) |
 | `kalender/` | Calendar | iCloud via CalDAV: view, create, change, delete; reminders; in an event `#` = connection there, `5` = place on the map |
 | `karte/` | Maps | dark map, search for places and stops, walking routes, public transport on the map (Transitous, real time), departure boards; GPS only while open |
