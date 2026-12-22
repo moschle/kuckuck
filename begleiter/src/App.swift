@@ -12,7 +12,7 @@ func schrift(_ g: CGFloat) -> Font { .custom("NotoSansDisplay-Regular", size: g)
 struct Zeile { var text: String; var rechts = ""; var tun: (() -> Void)? }
 struct Formular { var felder: [String]; var werte: [String]; var geheim: Int?; var senden: ([String]) -> Void }
 
-enum Seite: Equatable { case start, musik, buecher, sendungen, ticket, zugaenge, wlan }
+enum Seite: Equatable { case start, musik, buecher, sendungen, karten, zugaenge, wlan }
 
 /// Was gerade zu sehen ist. Listen haben Zeilen; alles andere liegt als Blatt darueber und kehrt zur Liste zurueck.
 enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String), laeuft(String), stand(Stand), frage(String, () -> Void) }
@@ -66,7 +66,7 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
         }
         func geh(_ de: String, _ en: String, _ s: Seite) -> Zeile { Zeile(text: tx(de, en), tun: { self.weg.append(s) }) }
         switch seite {
-        case .start: return [geh("Musik", "Music", .musik), geh("Hörbücher", "Audiobooks", .buecher), geh("Podcasts und Radio", "Podcasts and radio", .sendungen), geh("D-Ticket", "Ticket", .ticket), geh("Zugänge", "Accounts", .zugaenge)]
+        case .start: return [geh("Musik", "Music", .musik), geh("Hörbücher", "Audiobooks", .buecher), geh("Podcasts und Radio", "Podcasts and radio", .sendungen), geh("Karten", "Cards", .karten), geh("Zugänge", "Accounts", .zugaenge)]
         case .musik, .buecher:
             let art: Art = seite == .musik ? .musik : .buch
             return [Zeile(text: tx("Hinzufügen", "Add"), rechts: frei.map { tx("\(gb($0)) frei", "\(gb($0)) free") } ?? "", tun: { self.waehlen(ordner: true) { self.aufspielenStart($0, art) } })]
@@ -74,9 +74,9 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
         case .sendungen:
             return [Zeile(text: tx("Neuer Podcast", "New podcast"), tun: podcastNeu), Zeile(text: tx("Neuer Sender", "New station"), tun: senderNeu)]
                 + sendungen.map { s in Zeile(text: s.name, rechts: s.radio ? "Radio" : "", tun: { self.fragen(s.name) { await Sendungen.weg(s, $0) } }) }
-        case .ticket:
-            var z = [Zeile(text: tx("Neues Bild", "New image"), tun: { self.waehlen(ordner: false) { self.ticketStart($0) } })]
-            if let b = UserDefaults.standard.object(forKey: "ticketBis") as? Date, b > Date() { z.append(Zeile(text: tx("gültig bis ", "valid until ") + datum(b))) }
+        case .karten:
+            var z = [Zeile(text: tx("Neues Bild", "New image"), tun: { self.waehlen(ordner: false) { self.ticketStart($0) } }), Zeile(text: tx("Nummer eintippen", "Type a number"), tun: karteTippen)]
+            if let b = UserDefaults.standard.object(forKey: "ticketBis") as? Date, b > Date() { z.append(Zeile(text: tx("D-Ticket bis ", "D-Ticket until ") + datum(b))) }
             return z
         case .zugaenge: return [geh("WLAN", "Wi-Fi", .wlan), Zeile(text: tx("Kalender", "Calendar"), tun: kalender), Zeile(text: "Anki", tun: anki)]
         case .wlan: return [Zeile(text: tx("Anderes Netz", "Other network"), tun: { self.wlan("") })] + netze.map { n in Zeile(text: n, tun: { self.wlan(n) }) }
@@ -121,7 +121,7 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
         switch seite {
         case .musik: aufspielenStart(us, .musik)
         case .buecher: aufspielenStart(us, .buch)
-        case .ticket: ticketStart(us)
+        case .karten: ticketStart(us)
         default: return false
         }
         return true
@@ -142,26 +142,53 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
 
     func ticketStart(_ us: [URL]) {
         guard let u = us.first, let b = NSImage(contentsOf: u) else { blatt = .meldung(tx("Kein Bild", "Not an image"), ""); return }
-        ticket(b, u.deletingPathExtension().lastPathComponent)
+        ticket(b)
     }
-    func ticket(_ bild: NSImage, _ titel: String) {
-        guard let cg = bild.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
-        arbeit(tx("Ansehen", "Reading")) { t in
+    /// Bahn-Codes gehen als Bild ans Telefon (Name und Ablauf stehen im Code), jede andere Karte bekommt hier ihren Namen.
+    func ticket(_ bild: NSImage) {
+        guard let t = telefon, let cg = bild.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        blatt = .laeuft(tx("Ansehen", "Reading"))
+        Task {
             let k = await Task.detached { ticketLesen(cg) }.value
-            if !k.code { return tx("Kein Code auf dem Bild", "No code in the image") }
-            if let b = k.bis, b < Date() { return tx("Abgelaufen am ", "Expired on ") + self.datum(b) }
-            guard let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) else { return tx("Bild nicht lesbar", "Image not readable") }
-            let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("kuckuck-\(UUID().uuidString).png")
-            defer { try? FileManager.default.removeItem(at: tmp) }
-            do { try png.write(to: tmp); try await t.senden(tmp, nach: "/sdcard/Download/\(k.bis != nil ? "Deutschlandticket" : name(titel)).png", griff: Griff()) { _ in } }
-            catch { return (error as? Fehler)?.text ?? tx("Nicht angekommen", "Did not arrive") }
-            // „Tickets“ uebernimmt Bilder beim Oeffnen, also gleich oeffnen
-            guard await t.sh("am start -n de.schlenstedt.mp02.tickets/.MainActivity 2>&1").text.contains("Error") == false else { return tx("Die App „Tickets“ fehlt auf dem Telefon", "The Tickets app is missing on the phone") }
-            if let b = k.bis { UserDefaults.standard.set(b, forKey: "ticketBis") }
-            return nil
+            guard k.code else { blatt = .meldung(tx("Kein Code auf dem Bild", "No code in the image"), ""); return }
+            if let karte = k.karte, !karte.bahn { karteNennen(karte); return }
+            if let b = k.bis, b < Date() { blatt = .meldung(tx("Abgelaufen", "Expired"), tx("am ", "on ") + datum(b)); return }
+            if let f = await bildSenden(cg, k, t) { blatt = .meldung(tx("Nicht geklappt", "Did not work"), f) } else { fertig("") }
         }
     }
-    func einfuegen() { if seite == .ticket, blatt == nil, telefon != nil, let b = NSImage(pasteboard: .general) { ticket(b, "Ticket") } }
+    private func bildSenden(_ cg: CGImage, _ k: Ticket, _ t: Telefon) async -> String? {
+        guard let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) else { return tx("Bild nicht lesbar", "Image not readable") }
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("kuckuck-\(UUID().uuidString).png")
+        do { try png.write(to: tmp) } catch { return tx("Bild nicht lesbar", "Image not readable") }
+        if let f = await ablegen(tmp, k.bis != nil ? "Deutschlandticket.png" : "Ticket.png", t) { return f }
+        if let b = k.bis { UserDefaults.standard.set(b, forKey: "ticketBis") }
+        return nil
+    }
+    /// Nach Download legen und „Tickets“ oeffnen, das neue Dateien dabei uebernimmt. Die oertliche Datei verschwindet immer.
+    private func ablegen(_ datei: URL, _ name: String, _ t: Telefon) async -> String? {
+        defer { try? FileManager.default.removeItem(at: datei) }
+        do { try await t.senden(datei, nach: "/sdcard/Download/" + name, griff: Griff()) { _ in } } catch { return (error as? Fehler)?.text ?? tx("Nicht angekommen", "Did not arrive") }
+        return await t.sh("am start -n de.schlenstedt.mp02.tickets/.MainActivity 2>&1").text.contains("Error") ? tx("Die App „Tickets“ fehlt auf dem Telefon", "The Tickets app is missing on the phone") : nil
+    }
+    func karteNennen(_ k: Karte) {
+        blatt = .formular(Formular(felder: [tx("Name der Karte", "Name of the card")], werte: [""], geheim: nil) { w in self.karteSenden(k, w[0]) })
+    }
+    func karteTippen() {
+        blatt = .formular(Formular(felder: [tx("Name der Karte", "Name of the card"), tx("Nummer unter dem Strichcode", "Number below the barcode")], werte: ["", ""], geheim: nil) { w in
+            guard !w[1].isEmpty else { return }
+            if let k = Karte(nummer: w[1]) { self.karteSenden(k, w[0]) } else { self.blatt = .meldung(tx("Nicht geklappt", "Did not work"), tx("Diese Nummer passt in keinen Strichcode", "This number fits no barcode")) }
+        })
+    }
+    private func karteSenden(_ k: Karte, _ name: String) {
+        let n = name.trimmingCharacters(in: .whitespaces); guard !n.isEmpty else { return }
+        arbeit(tx("Senden", "Sending")) { t in
+            // aeltere Fassungen von „Tickets“ zeichnen unbekannte Arten als QR-Code, das liest keine Kasse
+            if k.neueArt, await t.ticketsFassung() < 2 { return tx("Erst „Tickets“ am Telefon erneuern", "Update Tickets on the phone first") }
+            guard let d = try? await k.pkpass(n) else { return tx("Karte nicht angelegt", "Could not create the card") }
+            return await self.ablegen(d, "kuckuck-karte.pkpass", t)
+        }
+    }
+    func einfuegen() { if seite == .karten, blatt == nil, telefon != nil, let b = NSImage(pasteboard: .general) { ticket(b) } }
 
     // ---------- Podcasts und Radio ----------
 

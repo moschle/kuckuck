@@ -26,6 +26,8 @@ import AppKit
         print(await ruhe())
     case "abbruch": m.aufspielenStart(us, .musik); while true { if case .stand(let s) = m.blatt, s.anteil > 0.1 { break }; try? await Task.sleep(nanoseconds: 50_000_000) }; m.druecken(); print(await ruhe())
     case "ticket": m.ticketStart(us); print(await ruhe(), UserDefaults.standard.object(forKey: "ticketBis") ?? "-")
+    case "karte": m.ticketStart(us); let a1 = await ruhe(); guard case .formular(let f) = m.blatt else { print(a1); return }; f.senden([a[2]]); print(await ruhe())
+    case "nummer": m.karteTippen(); if case .formular(let f) = m.blatt { f.senden([a[1], a[2]]) }; print(await ruhe())
     case "wlan": print(await t.wlan(name: a[1], passwort: a[2]))
     case "kalender": print(await t.kalender(id: a[1], passwort: a[2]))
     case "anki": print(await t.ankiOffen(), await t.anki(mail: a[1], passwort: a[2]))
@@ -35,7 +37,7 @@ import AppKit
     case "loeschen": let art: Art = a[1] == "buch" ? .buch : .musik; for e in art == .buch ? await t.buecher() : await t.alben() where e.titel == a[2] { print(await t.loeschen(e, art)) }
     case "bilder":
         let d = a[1] + "/"
-        for (n, s) in [("start", Seite.start), ("musik", .musik), ("buecher", .buecher), ("sendungen", .sendungen), ("ticket", .ticket), ("zugaenge", .zugaenge)] {
+        for (n, s) in [("start", Seite.start), ("musik", .musik), ("buecher", .buecher), ("sendungen", .sendungen), ("karten", .karten), ("zugaenge", .zugaenge)] {
             m.weg = s == .start ? [.start] : [.start, s]; try? await Task.sleep(nanoseconds: 1_500_000_000); await bild(d + n + ".png")
         }
         m.weg = [.start, .musik]; try? await Task.sleep(nanoseconds: 1_500_000_000); if m.zeilen.count > 1 { m.wahl = 1; m.druecken(); await bild(d + "frage.png"); m.blatt = nil }

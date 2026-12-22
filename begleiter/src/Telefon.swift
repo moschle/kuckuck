@@ -125,6 +125,11 @@ struct Telefon {
         return await sh(tippen(passwort) + "sleep 1\ninput keyevent 66", frist: 60).code == 0
     }
 
+    func ticketsFassung() async -> Int {
+        let r = await sh("dumpsys package de.schlenstedt.mp02.tickets | grep -m1 versionCode").text
+        return r.range(of: "versionCode=[0-9]+", options: .regularExpression).flatMap { Int(r[$0].dropFirst(12)) } ?? 0
+    }
+
     // ---------- Textlisten (Podcasts, Radio) ----------
 
     /// nil = nicht lesbar (dann nie zurueckschreiben), "" = noch nicht da.

@@ -4,14 +4,44 @@ import Vision
 
 /// Bildschirmfoto eines Tickets pruefen, bevor es aufs Telefon geht: Ist ein Code darauf, und bis wann gilt er?
 /// Die Auswertung folgt tickets/…/Uic.java und Fcb.java; hier nur, was fuer das Deutschlandticket noetig ist.
-struct Ticket { var code: Bool; var bis: Date? }
+struct Ticket { var code: Bool; var bis: Date?; var karte: Karte? = nil }
+
+/// Kunden- oder Bonuskarte: Inhalt und Art des Strichcodes, wie „Tickets“ sie in pass.json liest (Pass.art).
+struct Karte {
+    var inhalt: String, art: String
+    var bahn: Bool { inhalt.hasPrefix("#UT") } // BahnCard oder Fahrkarte: Name und Ablauf liest „Tickets“ selbst aus dem Bild
+    var neueArt: Bool { !["Aztec", "QR", "PDF417", "Code128"].contains(art) }
+
+    init(inhalt: String, art: String) { self.inhalt = inhalt; self.art = art }
+    /// Abgetippte Nummer: mit stimmender Pruefziffer ein EAN-Code, sonst Code 128.
+    init?(nummer: String) {
+        let n = nummer.filter { !$0.isWhitespace }
+        guard !n.isEmpty, n.count <= 40, n.allSatisfy({ $0.isASCII }) else { return nil }
+        let z = n.compactMap(\.wholeNumberValue)
+        let ean = z.count == n.count && (n.count == 13 || n.count == 8) && z.reversed().enumerated().reduce(0) { $0 + $1.element * ($1.offset % 2 == 1 ? 3 : 1) } % 10 == 0
+        self.init(inhalt: n, art: ean ? "EAN\(n.count)" : "Code128")
+    }
+
+    /// Wallet-Datei mit nur dem Noetigen; „Tickets“ uebernimmt sie aus Download.
+    func pkpass(_ name: String) async throws -> URL {
+        let o = FileManager.default.temporaryDirectory.appendingPathComponent("kuckuck-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: o, withIntermediateDirectories: true); defer { try? FileManager.default.removeItem(at: o) }
+        let code: [String: Any] = ["format": "PKBarcodeFormat" + art, "message": inhalt, "messageEncoding": inhalt.canBeConverted(to: .isoLatin1) ? "iso-8859-1" : "utf-8"]
+        try JSONSerialization.data(withJSONObject: ["formatVersion": 1, "description": name, "organizationName": name, "barcodes": [code]] as [String: Any]).write(to: o.appendingPathComponent("pass.json"))
+        let z = o.appendingPathExtension("pkpass")
+        guard await lauf("/usr/bin/zip", ["-q", "-j", z.path, o.appendingPathComponent("pass.json").path]).code == 0 else { throw Fehler(tx("Karte nicht angelegt", "Could not create the card")) }
+        return z
+    }
+}
+private let arten: [VNBarcodeSymbology: String] = [.aztec: "Aztec", .qr: "QR", .pdf417: "PDF417", .code128: "Code128", .ean13: "EAN13", .ean8: "EAN8", .code39: "Code39", .itf14: "ITF", .i2of5: "ITF"]
 
 func ticketLesen(_ bild: CGImage) -> Ticket {
-    let r = VNDetectBarcodesRequest(); r.symbologies = [.aztec, .qr, .pdf417, .code128]
+    let r = VNDetectBarcodesRequest(); r.symbologies = Array(arten.keys)
     try? VNImageRequestHandler(cgImage: bild).perform([r])
     let codes = r.results ?? [] // payloadData ist bei Aztec noch nicht entschluesselt, der Text dagegen Byte fuer Byte richtig
     for c in codes { if let d = c.payloadStringValue?.data(using: .isoLatin1), let b = gueltigBis([UInt8](d)) { return Ticket(code: true, bis: b) } }
-    return Ticket(code: !codes.isEmpty, bis: nil)
+    let k = codes.lazy.compactMap { c in c.payloadStringValue.flatMap { s in arten[c.symbology].map { Karte(inhalt: s, art: $0) } } }.first
+    return Ticket(code: k != nil, bis: nil, karte: k)
 }
 
 func gueltigBis(_ b: [UInt8]) -> Date? {

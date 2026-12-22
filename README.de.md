@@ -84,7 +84,7 @@ Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `
 | `kalender/` | Kalender | iCloud per CalDAV: ansehen, anlegen, ändern, löschen; Erinnerungen; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
 | `karte/` | Karten | Dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |
 | `wetter/` | Wetter | Jetzt, 24 Stunden mit Regen, 10 Tage, mehrere Orte; `0` = Wetter hier |
-| `begleiter/` | kuckuck für den Mac | Begleit-App: Musik, Hörbücher, Podcasts, D-Ticket und Zugänge per Kabel aufs Telefon ([mehr](begleiter/README.md)) |
+| `begleiter/` | kuckuck für den Mac | Begleit-App: Musik, Hörbücher, Podcasts, Karten und Zugänge per Kabel aufs Telefon ([mehr](begleiter/README.md)) |
 | `hoeren/` | Hören | Hörbücher (Ordner „Hörbücher“) und Podcasts (`Podcasts/feeds.txt`); Wiedergabe über den Audiochip; neue Folgen nur im WLAN beim Laden |
 | `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) – Wartezeit über den Systemwecker |
 | `diktat/` | Diktat | Sprachnotizen als .m4a in „Sprachnotizen“ |
