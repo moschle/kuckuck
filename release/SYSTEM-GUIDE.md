@@ -37,9 +37,8 @@ Then start the assistant. The following repairs (level 2) remain optional.
 
 ## Level 2: repairs
 
-**Advanced users only.** A mistake can cause a boot loop. **No key combination for fastboot is known** on the
-MP02: at power-on the bootloader only reads the power key and the volume-down input of the power chip, not the
-keypad. If Android no longer starts, the phone is hard to recover without a repair shop.
+**Advanced users only.** A mistake can cause a boot loop. The way into fastboot without a running Android has
+been **observed on a single MP02 only** (see "Rescue" below); do not rely on it.
 
 That is why the assistant only flashes when everything for the way back is in place:
 - a folder `sicherung/` next to the assistant with `system.img`, `vendor.img`, `boot.img` from the unchanged phone
@@ -47,9 +46,30 @@ That is why the assistant only flashes when everything for the way back is in pl
 - battery at least 50 %, phone on the cable
 - "OEM unlocking" on (developer options; after a factory reset it is off again)
 
-**Way back only with `zurueck.sh`.** It restores boot, system and vendor from `sicherung/` and erases userdata
-and cache in the same fastboot session. Restoring only system/vendor and keeping the data can cause exactly the
-boot loop you cannot get out of.
+**Way back only with `zurueck.sh`.** It restores boot, system and vendor from `sicherung/`, erases userdata and
+recreates cache in the same fastboot session. Restoring only system/vendor and keeping the data can cause a
+boot loop.
+
+### Rescue: the MP02 hangs on the first Punkt picture
+
+`retten.sh` is the way that got a hanging MP02 to start again on 22 December 2026. It needs no backup and no
+running Android, but an unlocked bootloader.
+
+1. Unplug the cable. Hold power and the Punkt key together until the phone restarts.
+2. At once hold back, down, address book and 0, and plug in the cable to the computer while holding them.
+   The computer then sees the phone as a fastboot device (worked repeatedly on one MP02 with EU.02.01.0091).
+3. Run `bash retten.sh`. It only reads at first and asks before every write.
+
+What it repairs and why:
+- **cache without a file system.** The MP02 does not create cache itself. After a plain `fastboot erase cache`
+  the start stays on the first picture. `retten.sh` creates an empty ext4 and reads it back to check.
+- **userdata**, only if you ask for it (erases all data): the partition is erased, not formatted. Android
+  recreates and encrypts it on the next start. Do not use `fastboot format userdata` or `fastboot -w` from the
+  computer.
+
+Do not do this yourself: flash `boot.img` from `sicherung/` without lk2nd. The backup made via lk2nd is 512 KiB
+shorter than the partition because lk2nd hides its start; without lk2nd it lands in the wrong place.
+The first start afterwards takes up to 10 minutes; the screen may stay black but lit for a while.
 
 | Repair | Effect | Script |
 |---|---|---|

@@ -19,7 +19,7 @@ Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund,
 <table><tr><td><img src="site/bilder/andere/de_720x1280_ruhe.png" width="150"><br><sub>Ruhebildschirm 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_menue.png" width="150"><br><sub>Menü 720×1280</sub></td><td><img src="site/bilder/andere/de_480x640_ruhe.png" width="200"><br><sub>Ruhebildschirm 480×640</sub></td></tr></table>
 
 ## Überblick
-Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.2** (18.12.2026)
+Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.2.1** (22.12.2026)
 
 **Installationsstufen** (Assistent am Mac): 1 · Punkt repariert – Punkts Apps bleiben, nur die Fehler werden behoben · 2 · Apps nach
 Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extras – Gestaltung (wie Punkt oder mit Punkten), Hintergrund- und Signalfarbe. Die Apps lassen sich mit
@@ -62,7 +62,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 
 **Bekannte Probleme**
 - Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Seit #13 umgeht die App den Fehler; dafür bleibt der Prozessor beim Abspielen wach (mehr Akkuverbrauch).
-- Entsperren (2.0.3) ist experimentell: Es löscht alle Daten, und beim MP02 ist keine Fastboot-Tastenkombination bekannt.
+- Entsperren (2.0.3) ist experimentell: Es löscht alle Daten. Hängt das MP02 danach, hilft `retten.sh` (Fastboot-Tastenkombination, erst an einem Gerät beobachtet).
 - Der Chat braucht eine eigene Matrix-Gateway (`server/mp02-gateway`); ohne sie hat er keinen Server.
 - Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02. Die Neuerungen aus 2.2 für andere Telefone liefen nur im Emulator (480×640 und 640×960), nicht auf einem echten Qin.
 - AnkiDroid im Paket ist nur 32 Bit; auf Telefonen ohne 32-Bit-Unterstützung überspringt der Installer es mit Hinweis (AnkiDroid selbst installieren).
@@ -142,7 +142,7 @@ die Sperre mit der kleinsten App und halten sonst mit Verweis auf die Anleitung 
 **Experimentell seit 2.0.3:** Der Assistent kann das Entsperren selbst erledigen (`release/entsperren.sh`, Skripte aus dem Fork
 [moschle/punkt-mp02-gen1-unlock](https://github.com/moschle/punkt-mp02-gen1-unlock) von remowasheres Arbeit). Es sind dieselben
 Schritte, die am echten MP02 geklappt haben; neu ist nur, dass der Assistent sie selbst ausführt – bitte berichten, wie es lief.
-Löscht alle Daten, und für das MP02 ist keine Fastboot-Tastenkombination bekannt.
+Löscht alle Daten. Für den Notfall gibt es `release/retten.sh` (Fastboot-Tastenkombination, erst an einem Gerät beobachtet).
 
 - `services.jar`: Installationssperre aufgehoben (1 Byte).
 - Vendor-Abbild: Übersetzungs-Overlays (`overlay/vendor_build.sh`).

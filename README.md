@@ -24,7 +24,7 @@ follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 <table><tr><td><img src="site/bilder/andere/en_720x1280_ruhe.png" width="150"><br><sub>Idle screen 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_menue.png" width="150"><br><sub>Menu 720×1280</sub></td><td><img src="site/bilder/andere/en_480x640_ruhe.png" width="200"><br><sub>Idle screen 480×640</sub></td></tr></table>
 
 ## At a glance
-Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.2** (18 Dec 2026)
+Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.2.1** (22 Dec 2026)
 
 **Install levels** (setup assistant on the Mac): 1 · Punkt repaired – Punkt's apps stay, only the bugs are fixed · 2 · Apps of your
 choice – TT9 keyboard and every kuckuck app opt-in, chat included · 3 · Extras – design (like Punkt or with dots), background and signal colour. The apps can be removed
@@ -67,7 +67,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 
 **Known issues**
 - Audio: on the MP02 music can go silent after a track change (offload output reopened). Since #13 the app works around it; the cost is that the CPU stays awake during playback (more battery use).
-- Unlocking (2.0.3) is experimental: it erases all data, and no fastboot key combination is known on the MP02.
+- Unlocking (2.0.3) is experimental: it erases all data. If the MP02 hangs afterwards, `retten.sh` helps (fastboot key combination, observed on one device so far).
 - Chat needs your own Matrix gateway (`server/mp02-gateway`); without it the chat has no server.
 - Example phones below are untested; only the Punkt MP02 has been tested. The 2.2 features for other phones were tried in the emulator only (480×640 and 640×960), not on a real Qin.
 - AnkiDroid in the package is 32-bit only; on phones without 32-bit support the installer skips it with a note (install AnkiDroid yourself).
@@ -144,7 +144,7 @@ Details and warnings: [release/SYSTEM-GUIDE.md](release/SYSTEM-GUIDE.md).
 **Experimental since 2.0.3:** the assistant can do the unlocking itself (`release/entsperren.sh`, scripts from the fork
 [moschle/punkt-mp02-gen1-unlock](https://github.com/moschle/punkt-mp02-gen1-unlock) of remowashere's work). It uses the same steps that
 were done successfully on a real MP02; what's new is that the assistant runs them itself, so please report how it goes.
-It erases all data, and no fastboot key combination is known for the MP02.
+It erases all data. For emergencies there is `release/retten.sh` (fastboot key combination, observed on one device so far).
 
 - `services.jar`: install gate removed (1 byte).
 - Vendor image: translation overlays (`overlay/vendor_build.sh`).

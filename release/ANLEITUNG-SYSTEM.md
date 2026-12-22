@@ -37,9 +37,8 @@ Danach den Assistenten starten. Die folgenden Reparaturen (Stufe 2) sind weiterh
 
 ## Stufe 2: Reparaturen
 
-**Nur für Fortgeschrittene.** Ein Fehler kann eine Neustartschleife auslösen. Beim MP02 ist **keine
-Tastenkombination für Fastboot bekannt**: Der Bootloader fragt beim Einschalten nur Ein/Aus und den Leiser-Eingang
-des Stromchips ab, nicht das Tastenfeld. Startet Android nicht mehr, kommt man ohne Werkstatt kaum zurück.
+**Nur für Fortgeschrittene.** Ein Fehler kann eine Neustartschleife auslösen. Der Weg in Fastboot ohne laufendes
+Android ist erst **an einem einzigen MP02 beobachtet** (siehe „Rettung“ unten); verlass dich nicht darauf.
 
 Darum flasht der Assistent nur, wenn alles für den Rückweg bereitliegt:
 - Ordner `sicherung/` neben dem Assistenten mit `system.img`, `vendor.img`, `boot.img` vom unveränderten Telefon
@@ -47,9 +46,30 @@ Darum flasht der Assistent nur, wenn alles für den Rückweg bereitliegt:
 - Akku mindestens 50 %, Telefon am Kabel
 - „OEM-Entsperrung“ an (Entwickleroptionen; nach einem Werksreset steht sie wieder auf aus)
 
-**Rückweg nur mit `zurueck.sh`.** Es spielt boot, system und vendor aus `sicherung/` zurück und löscht in derselben
-Fastboot-Sitzung userdata und cache. Nur system/vendor zurückzuspielen und die Daten zu behalten, kann genau die
-Neustartschleife auslösen, aus der man nicht mehr herauskommt.
+**Rückweg nur mit `zurueck.sh`.** Es spielt boot, system und vendor aus `sicherung/` zurück, löscht in derselben
+Fastboot-Sitzung userdata und legt cache neu an. Nur system/vendor zurückzuspielen und die Daten zu behalten, kann
+eine Neustartschleife auslösen.
+
+### Rettung: das MP02 hängt beim ersten Punkt-Bild
+
+`retten.sh` ist der Weg, der am 22.12.2026 ein hängendes MP02 wieder zum Starten brachte. Es braucht keine
+Sicherung und kein laufendes Android, aber einen entsperrten Bootloader.
+
+1. Kabel abziehen. Ein/Aus und die Punkt-Taste zusammen halten, bis das Telefon neu startet.
+2. Sofort Zurück, Runter, Adressbuch und 0 gedrückt halten und dabei das Kabel zum Rechner anstecken.
+   Der Rechner sieht das Telefon dann als Fastboot-Gerät (an einem MP02 mit EU.02.01.0091 mehrfach so gelungen).
+3. `bash retten.sh` starten. Es liest zuerst nur aus und fragt vor jedem Schreiben.
+
+Was es repariert und warum:
+- **cache ohne Dateisystem.** Das MP02 legt cache nicht selbst an. Nach einem bloßen `fastboot erase cache` bleibt
+  der Start beim ersten Bild stehen. `retten.sh` legt ein leeres ext4 an und liest es zur Kontrolle zurück.
+- **userdata**, nur auf ausdrücklichen Wunsch (löscht alle Daten): Die Partition wird gelöscht, nicht formatiert.
+  Android legt sie beim nächsten Start selbst an und verschlüsselt sie. `fastboot format userdata` und
+  `fastboot -w` vom Rechner aus nicht verwenden.
+
+Nicht selbst machen: `boot.img` aus `sicherung/` ohne lk2nd flashen. Die Sicherung über lk2nd ist 512 KiB kürzer
+als die Partition, weil lk2nd deren Anfang ausblendet; ohne lk2nd landet sie an der falschen Stelle.
+Der erste Start danach dauert bis zu 10 Minuten, der Bildschirm kann eine Weile schwarz und beleuchtet sein.
 
 | Reparatur | Wirkung | Skript |
 |---|---|---|

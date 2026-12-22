@@ -4,6 +4,7 @@
 
 | Version | Date | Summary |
 |---|---|---|
+| [2.2.1](https://github.com/moschle/kuckuck/releases/tag/v2.2.1) | 22 Dec 2026 | Important fix for `zurueck.sh` (cache), `retten.sh` for a hanging MP02 |
 | [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18 Dec 2026 | Other phones: own apps in the folder, duplicate question, network block; processor check |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17 Dec 2026 | Other phones: status bar, idle screen like Punkt's, example phones |
 | [2.1](https://github.com/moschle/kuckuck/releases/tag/v2.1) | 17 Dec 2026 | Chat open line, noise filter, contacts everywhere |
@@ -29,6 +30,12 @@
 - **Review pass:** the alarm pauses music and soundscapes and stays silent during a call; a password rejected by Apple is reported on the home screen instead of failing silently; a ticket without a readable code no longer blocks the others and is tried again; Chat accepts a new server address only together with its own key; setup opens every app with background work once, so alarms, events and chat arrive after a restart; the SMS copy starts over after switching it off and on.
 - **New – Chat:** archive as its own list, a note when there is no connection.
 - **Fixed:** silence at track changes on the MP02; the screen comes on again when an alarm rings; one press of the centre key acts only once; keys typed too early no longer end up as digits in the text; the MP02 stays upright.
+
+## 2.2.1 – 22 Dec 2026
+- **Fixed (MP02, important):** `zurueck.sh` only erased cache. The MP02 does not create cache itself, so the start then stayed on the first Punkt picture. cache is now recreated as ext4 and read back.
+- **New (MP02):** `retten.sh` for a hanging MP02: shows the key combination for fastboot (observed on one device), reads boot and cache, recreates cache and erases userdata only if asked. Done by hand on a real MP02; the script itself has only run against a mock so far.
+- **Changed:** `entsperren.sh` also backs up the start of the boot partition (`boot-anfang.img`) that lk2nd hides. `mke2fs` is bundled.
+- **Who is affected:** please stop using `zurueck.sh` from 2.0.1 to 2.2. If you already used it and your MP02 starts normally, there is nothing to do. If the phone stays on the first Punkt picture: download this package and run `retten.sh` ("MP02 retten" on a Mac). The apps are unchanged from 2.2.
 
 ## 2.2 – 18 Dec 2026
 - **New (other phones, preview, tried in the emulator only):** the phone's own apps appear in the Applications folder, alphabetically; # in the folder moves an app into the menu and back.
