@@ -14,6 +14,10 @@ INSTALL_FAILED_NOT_SUPPORT). First unlock the bootloader, boot lk2nd and
 patch out the install gate in services.jar. Guide by remowashere:
 https://github.com/remowashere/punkt-mp02-gen1-unlock
 The assistant checks this at the start and stops if the gate is still active.
+Or let the package do it: in the Terminal run ./unlock.sh (./unlock.sh --help
+explains every step first). It opens both bootloader locks, makes a backup,
+patches and tests. Use a data cable: a charge-only cable charges the phone,
+but the computer never sees it.
 
 Other Android keypad phones (preview)
 kuckuck also runs as a plain app package on other keypad phones with Android
@@ -58,6 +62,7 @@ Language of the messages: set MP02_SPRACHE=en or MP02_SPRACHE=de to override.
 More
 GUIDE.md            – key shortcuts, how to use the phone (German: ANLEITUNG.md)
 SYSTEM-GUIDE.md     – optional system repairs, advanced users only (German: ANLEITUNG-SYSTEM.md)
+unlock.sh           – unlock the MP02 (English front end for entsperren.sh)
 zurueck.sh          – way back to Punkt's system from your own backup (erases all data)
 retten.sh           – rescue when the MP02 hangs on the first Punkt picture or keeps restarting
 LICENSES.txt        – licences of the bundled third-party programs

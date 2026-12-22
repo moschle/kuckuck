@@ -4,6 +4,7 @@
 
 | Version | Date | Summary |
 |---|---|---|
+| Unreleased | | Unlocking: second bootloader lock, clearer output, `unlock.sh` |
 | [2.2.1](https://github.com/moschle/kuckuck/releases/tag/v2.2.1) | 22 Dec 2026 | Important fix for `zurueck.sh` (cache), `retten.sh` for a hanging MP02 |
 | [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18 Dec 2026 | Other phones: own apps in the folder, duplicate question, network block; processor check |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17 Dec 2026 | Other phones: status bar, idle screen like Punkt's, example phones |
@@ -30,6 +31,10 @@
 - **Review pass:** the alarm pauses music and soundscapes and stays silent during a call; a password rejected by Apple is reported on the home screen instead of failing silently; a ticket without a readable code no longer blocks the others and is tried again; Chat accepts a new server address only together with its own key; setup opens every app with background work once, so alarms, events and chat arrive after a restart; the SMS copy starts over after switching it off and on.
 - **New – Chat:** archive as its own list, a note when there is no connection.
 - **Fixed:** silence at track changes on the MP02; the screen comes on again when an alarm rings; one press of the centre key acts only once; keys typed too early no longer end up as digits in the text; the MP02 stays upright.
+- **Fixed (unlocking):** on some MP02s `fastboot boot` (and so lk2nd) is refused with "unlock device to use this command" although the bootloader says `unlocked: yes`: a second lock, "critical unlocked", is still closed. `entsperren.sh` now shows both locks, tries lk2nd first and only opens the second one (`fastboot flashing unlock_critical`) if the bootloader really refuses, waits for "OEM unlocking" to be switched back on after every erase, and `sicher.sh` names the cause instead of "lk2nd did not start". The window assistant checks the same before flashing and no longer says "flashing failed" when nothing was flashed. The new `entsperren.sh` has so far only run against a simulated phone, not as a whole on a device.
+- **New:** `unlock.sh`, the English front end for `entsperren.sh` (`--help` explains each step). `aussehen.sh`: shared look for `entsperren.sh`, `zurueck.sh` and the installer (steps, ✓/!/✕, progress spinners, boxes for warnings).
+- **More robust:** hint about charge-only cables while waiting for the phone; `vdexExtractor` is built from source if it is missing; the test install waits for the phone to settle and has a time limit.
+- **Docs:** "Learnt on a second MP02" in SYSTEM-GUIDE.md / ANLEITUNG-SYSTEM.md.
 - **New (MP02, experimental, only when explicitly chosen):** full data storage after going back. Android 8.1 creates /data with only 1.6 GB instead of 13 GB after an erase. `speicher.sh bauen` has the phone build an empty file system of full size with its own make_f2fs, and `zurueck.sh` flashes it when you answer FULL. Done by hand on one MP02; the procedure as a whole has not yet run on any device. A factory reset does not help (SYSTEM-GUIDE.md).
 
 ## 2.2.1 – 22 Dec 2026
