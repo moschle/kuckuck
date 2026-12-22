@@ -113,12 +113,27 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
         *) stopp "$(tx "Startbild liess sich nicht einsetzen. Nichts aufgespielt – system.img neu aus der Sicherung kopieren." "Could not add the start screen. Nothing was flashed – copy system.img from your backup again.")" ;;
       esac
     fi
+    ohnebide=""   # BlackBerrys BIDE-App entfernen (experimentell, sys/ohnebide.sh): sonst verklemmt sich der Start oft
+    if [ -f ohnebide.sh ]; then
+      tx "  BIDE (BlackBerry-Pruefdienst) verklemmt oft den Start: das Telefon schlaeft dann nie (gemessen: 1,8 % Akku pro Stunde bei dunklem Bildschirm)." \
+         "  BIDE (BlackBerry check service) often jams the start: the phone then never sleeps (measured: 1.8 % battery per hour with the screen off)."
+      tx "  Entfernt wird nur die App; bisher an einem MP02 erprobt. Rueckweg (alle Daten bleiben): system.img.mitbide." \
+         "  Only the app is removed; tried on one MP02 so far. Way back (all data stays): system.img.mitbide."
+      if frage "$(tx "BIDE aus dem System entfernen? (experimentell)" "Remove BIDE from the system? (experimental)")"; then
+        bash ohnebide.sh system.img | sed 's/^/  /'; case ${PIPESTATUS[0]} in
+          0) [ -f system.img.mitbide ] && ohnebide=1 ;;
+          2) tx "  BIDE bleibt: debugfs fehlt (Mac: brew install e2fsprogs)" "  BIDE stays: debugfs is missing (Mac: brew install e2fsprogs)" ;;
+          *) stopp "$(tx "BIDE liess sich nicht sauber entfernen (Meldung oben). Nichts aufgespielt." "Could not remove BIDE cleanly (message above). Nothing was flashed.")" ;;
+        esac
+      fi
+    fi
     adb reboot bootloader </dev/null; fastboot_warten
     bootloader_vorbereiten
     fastboot flash system system.img || stopp "$(tx "Aufspielen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen, zurueck.sh starten." "Flashing failed. Do NOT restart the phone, keep the cable in, run zurueck.sh.")"
     fastboot reboot
     tx "  Warte auf den Neustart …" "  Waiting for the restart …"; adb wait-for-device </dev/null
-    adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' </dev/null
+    [ -n "$ohnebide" ] || adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' </dev/null
+    [ -z "$ohnebide" ] || ohnebide_pruefen system.img.mitbide   # mit Zeitgrenze; bei Problemen zurueck zum Abbild mit BIDE
   fi
 else
   tx "  Uebersprungen (kein system.img neben dem Assistenten). Siehe ANLEITUNG-SYSTEM.md." "  Skipped (no system.img next to the assistant). See SYSTEM-GUIDE.md."
@@ -184,6 +199,7 @@ for f in $dateien; do
 done
 
 schritt "6/8  $(tx "Berechtigungen" "Permissions")"
+haenger_pruefen   # MP02: BIDE-Startverklemmung loesen, sonst gingen die Berechtigungen beim naechsten Start verloren
 rechte_vergeben
 echo "  ok"
 

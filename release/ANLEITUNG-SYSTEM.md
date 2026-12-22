@@ -111,6 +111,7 @@ Wer dieses Risiko nicht tragen will, lässt den Schritt aus.
 | Akku-Warnung 20 %, dunkelste Helligkeit | | `overlay/system_build.sh` |
 | Sperrbildschirm-Uhr minütlich | statt jede Sekunde | `sys/dexwechsel.sh` (SystemUI) |
 | Startbild von kuckuck: Eule und Schriftzug, der Kuckucksruf beginnt mit dem ersten Bild | liegt dem Paket bei; der Assistent setzt es vor dem Aufspielen ins `system.img`. Ton: Punkts „Koko“, aus dem eigenen Abbild gelesen (braucht ffmpeg, sonst bleibt es stumm) | `sys/startbild.sh` |
+| BIDE entfernen (BlackBerry-Prüfdienst, nur die App; experimentell, an einem MP02 erprobt) | sein Schnappschuss beim Einschalten verklemmt oft KeyChain, das Telefon schläft dann nie (gemessen: CPU 100 % wach, 1,8 %/h bei dunklem Bildschirm; ohne die App 0,9 % wach). Kern-Teil und Systemdienst bleiben: ohne sie startet Android nicht. Der Assistent fragt in Schritt 4, legt `system.img.mitbide` an (dasselbe System mit BIDE, der Rückweg, behält die Daten) und beobachtet Android nach dem Aufspielen 3 Minuten; ist es nicht stabil, bietet er an, das zurückzuspielen. BIDE nie bei laufendem Android abschalten (`pm disable`): das hat ein MP02 abstürzen lassen | `sys/ohnebide.sh` |
 | Ruhemodus schaltet mobile Daten ab | braucht Systemrecht für den Helfer | `patch/system_apps.sh` |
 
 Ablauf: Abbild sichern → Skript baut das geänderte Abbild → `sys/system_flash.sh <abbild>` spielt es per lk2nd auf.

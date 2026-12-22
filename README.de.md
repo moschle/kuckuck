@@ -55,6 +55,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Akku | Tiefschlaf (Doze) ganz abgeschaltet | an – bestätigt |
 | Akku | Akkuwarnung erst bei 15 % | 20 % – bestätigt |
 | Akku | GPS-Wachhalter, Update, ANT, eMBMS, Kika, BlackBerry-Prüfdienst liefen umsonst | aus – bestätigt |
+| Akku | BlackBerry-Schnappschuss beim Einschalten blockiert KeyChain: das Telefon schläft nie mehr (CPU 100 % wach, 1,8 %/h bei dunklem Bildschirm) | der Assistent erkennt und löst es; BIDE entfernen (Schritt 4, auf Wunsch) verhindert es – gemessen: 0,9 % wach |
 | Anrufe | Anrufliste: Telefonbuch je Eintrag abgefragt, Abfragen nie geschlossen | Androids Nummernsuche – *im Test* |
 | Anrufe | Lautstärke im Gespräch hinter zweimal Hoch versteckt | hoch/runter direkt – *im Test* |
 | Anrufe | USB-C-Headsets nicht fürs Telefonieren angemeldet | Audio-Policy – *im Test* |
@@ -144,5 +145,5 @@ Löscht alle Daten. Für den Notfall gibt es `release/retten.sh` (Fastboot-Taste
 
 - `services.jar`: Installationssperre aufgehoben (1 Byte).
 - Vendor-Abbild: Übersetzungs-Overlays (`overlay/vendor_build.sh`).
-- System-Abbild: BlackBerry-Prüfdienst entfernt (`patch/system_nobide.sh`).
+- System-Abbild: BlackBerry-Prüfdienst (BIDE-App) entfernt – im Schritt 4 des Assistenten auf Wunsch (`sys/ohnebide.sh`, experimentell, Rückweg `system.img.mitbide`).
 - Sicherung aller Partitionen liegt nur lokal (`backup/`).

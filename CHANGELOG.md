@@ -20,6 +20,8 @@
 
 ## Unreleased
 - **New (MP02, experimental, only when explicitly chosen):** full data storage after going back. Android 8.1 creates /data with only 1.6 GB instead of 13 GB after an erase. `speicher.sh bauen` has the phone build an empty file system of full size with its own make_f2fs, and `zurueck.sh` flashes it when you answer FULL. Done by hand on one MP02; the procedure as a whole has not yet run on any device. A factory reset does not help (SYSTEM-GUIDE.md).
+- **New (MP02, battery):** the assistant checks for the BIDE boot hang before it grants permissions. At power-on BlackBerry's BIDE app takes a snapshot; when that hits KeyChain, a system thread waits forever: the phone never sleeps again (measured: CPU 100 % awake, 1.8 %/h with the screen off), sync stops, and permissions granted afterwards are lost at the next start. The assistant restarts Android's UI once (the screen freezes for about 1.5 minutes), which clears it until the next power-on.
+- **New (MP02, experimental, only when explicitly chosen):** step 4 can remove the BIDE app from the system image (`sys/ohnebide.sh`), so the hang no longer happens: measured 0.9 % CPU awake with the screen off. Kernel part and system service stay. The image with BIDE is kept as `system.img.mitbide`; after the flash the assistant watches Android for 3 minutes and offers to flash it back if Android is not stable (keeps data). Tried on one MP02 since 22 Dec 2026.
 
 ## 2.2.1 – 22 Dec 2026
 - **Fixed (MP02, important):** `zurueck.sh` only erased cache. The MP02 does not create cache itself, so the start then stayed on the first Punkt picture. cache is now recreated as ext4 and read back.

@@ -27,6 +27,7 @@ for a in $(namen); do
 done
 
 echo "== Berechtigungen"
+haenger_pruefen || true   # MP02: BIDE-Startverklemmung loesen, sonst gingen die Berechtigungen beim naechsten Start verloren
 rechte_vergeben
 
 echo "== Zugang zur eigenen Schnittstelle (Listen, Claude, Tickets)"

@@ -19,6 +19,7 @@ cp release/installer.sh release/deinstallieren.sh release/zurueck.sh release/ret
 echo "$V" > "$D/VERSION"   # der Assistent schreibt sie ins Telefon, damit es neue Versionen erkennt
 cp sys/speicher.sh "$D/"   # voller Datenspeicher (experimentell), fuer zurueck.sh
 cp sys/startbild.sh extern/boot/bootanimation.zip "$D/"   # Startbild von kuckuck (eigene Arbeit), fuer Schritt 4
+cp sys/ohnebide.sh "$D/"   # BIDE-App aus dem System entfernen (experimentell), fuer Schritt 4
 mkdir -p "$D/unlock/scripts" && cp release/unlock/LICENSE release/unlock/README.md "$D/unlock/" && cp release/unlock/scripts/*.py release/unlock/scripts/*.sh "$D/unlock/scripts/"   # Fork moschle/punkt-mp02-gen1-unlock (MIT, remowashere)
 mkdir -p "$D/tools" && cp vdexExtractor/bin/vdexExtractor vdexExtractor/LICENSE "$D/tools/" && mv "$D/tools/LICENSE" "$D/tools/LICENSE-vdexExtractor.txt"   # Apache-2.0, nur Mac mit Apple-Chip
 cp "release/MP02 einrichten.command" "release/MP02 retten.command" "$D/"; cp lk2nd-mp02.img "$D/lk2nd.img"; cp "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"

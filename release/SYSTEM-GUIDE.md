@@ -110,6 +110,7 @@ Then, in the bootloader, run `zurueck.sh` without `FULL`. If you do not want to 
 | Battery warning 20 %, darkest brightness | | `overlay/system_build.sh` |
 | Lock screen clock every minute | instead of every second | `sys/dexwechsel.sh` (SystemUI) |
 | kuckuck start screen: owl and lettering, the cuckoo call starts with the first frame | included in the package; the assistant puts it into `system.img` before flashing. Sound: Punkt's "Koko", read from your own image (needs ffmpeg, otherwise silent) | `sys/startbild.sh` |
+| Remove BIDE (BlackBerry check service, app only; experimental, tried on one MP02) | its snapshot at power-on often jams KeyChain, and the phone then never sleeps (measured: CPU 100 % awake, 1.8 %/h with the screen off; without the app 0.9 % awake). Kernel part and system service stay: Android does not start without them. The assistant asks in step 4, keeps `system.img.mitbide` (same system with BIDE, the way back, keeps data) and watches Android for 3 minutes after the flash; if it is not stable it offers to flash that back. Never switch BIDE off while Android runs (`pm disable`): that crashed an MP02 | `sys/ohnebide.sh` |
 | Quiet mode switches off mobile data | needs system rights for the Helper | `patch/system_apps.sh` |
 
 Steps: back up the image → a script builds the changed image → `sys/system_flash.sh <image>` flashes it via lk2nd.
