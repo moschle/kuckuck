@@ -4,6 +4,7 @@
 
 | Version | Datum | Kurz |
 |---|---|---|
+| [2.2.1](https://github.com/moschle/kuckuck/releases/tag/v2.2.1) | 22.12.2026 | Wichtige Korrektur für `zurueck.sh` (cache), `retten.sh` für ein hängendes MP02 |
 | [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18.12.2026 | Andere Telefone: eigene Apps im Ordner, Dopplungsfrage, Netzsperre; Prozessorprüfung |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17.12.2026 | Andere Telefone: Statusbalken, Ruhebildschirm wie bei Punkt, Beispieltelefone |
 | [2.1](https://github.com/moschle/kuckuck/releases/tag/v2.1) | 17.12.2026 | Chat mit offener Leitung, Rauschfilter, Kontakte überall |
@@ -18,9 +19,12 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+
+## 2.2.1 – 22.12.2026
 - **Behoben (MP02, wichtig):** `zurueck.sh` löschte cache nur. Das MP02 legt cache nicht selbst an, der Start blieb danach beim ersten Punkt-Bild stehen. Jetzt wird cache als ext4 neu angelegt und zurückgelesen.
 - **Neu (MP02):** `retten.sh` für ein hängendes MP02: zeigt die Tastenkombination für Fastboot (an einem Gerät beobachtet), liest boot und cache aus, legt cache neu an und löscht auf ausdrücklichen Wunsch userdata. Am echten MP02 so von Hand gelungen; das Skript selbst lief bisher nur gegen eine Attrappe.
 - **Geändert:** `entsperren.sh` sichert zusätzlich den Anfang der boot-Partition (`boot-anfang.img`), den lk2nd ausblendet. `mke2fs` liegt dem Paket bei.
+- **Wer betroffen ist:** `zurueck.sh` aus 2.0.1 bis 2.2 bitte nicht mehr benutzen. Wer es schon benutzt hat und dessen MP02 normal startet, muss nichts tun. Bleibt das Telefon beim ersten Punkt-Bild stehen: dieses Paket laden und `retten.sh` (am Mac „MP02 retten“) starten. Die Apps sind gegenüber 2.2 unverändert.
 
 ## 2.2 – 18.12.2026
 - **Neu (andere Telefone, Vorschau, nur im Emulator erprobt):** Die eigenen Apps des Telefons stehen alphabetisch im Ordner Anwendungen; # im Ordner holt eine App ins Menü und wieder heraus.
