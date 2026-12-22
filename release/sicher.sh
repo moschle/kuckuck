@@ -152,3 +152,23 @@ cache_anlegen() {
   fi
   rm -f "$t.img" "$t.ist"; tx "  ✕ cache stimmt nach dem Schreiben nicht." "  ✕ cache does not match after writing."; return 1
 }
+
+# Voller Datenspeicher (experimentell, nur auf ausdrueckliche Wahl). Braucht laufendes lk2nd, ein vorher mit
+# `speicher.sh bauen` erzeugtes Abbild in der Sicherung und ein gerade geloeschtes userdata.
+# Rueckgabe: 0 aufgespielt, 1 nichts getan (userdata ist unveraendert leer), 2 Schreiben fehlgeschlagen.
+SPEICHER_ABBILD="userdata-leer.simg"
+# speicher.sh liegt im Paket neben den Skripten, im Repository unter sys/. Setzt SPEICHER_SH.
+SPEICHER_SH=""
+speicher_finden() {
+  local k; for k in speicher.sh ../sys/speicher.sh; do [ -f "$k" ] && { SPEICHER_SH="$k"; return 0; }; done; return 1
+}
+speicher_aufspielen() {
+  local f="$SICHERUNG/$SPEICHER_ABBILD" g
+  [ -s "$f" ] || return 1
+  [ -n "$SPEICHER_SH" ] || speicher_finden || return 1
+  g=$(fastboot getvar partition-size:userdata 2>&1 | grep -o '0x[0-9a-fA-F]*' | head -1)
+  [ -n "$g" ] || { tx "  Groesse der Datenpartition nicht lesbar, es bleibt beim ueblichen Weg." "  Cannot read the size of the data partition, keeping the usual way."; return 1; }
+  bash "$SPEICHER_SH" pruefen "$f" "$((g))" || { tx "  $SPEICHER_ABBILD passt nicht zu diesem Telefon, es bleibt beim ueblichen Weg." "  $SPEICHER_ABBILD does not fit this phone, keeping the usual way."; return 1; }
+  fastboot flash userdata "$f" >/dev/null 2>&1 || return 2
+  tx "  ok: Datenspeicher in voller Groesse angelegt" "  ok: data storage created at full size"
+}

@@ -30,6 +30,7 @@
 - **Durchsicht:** Der Wecker hält Musik und Klangraum an und bleibt bei einem Anruf still; ein von Apple abgelehntes Passwort wird am Startbildschirm gemeldet statt still zu scheitern; ein Ticket ohne lesbaren Code hält die anderen nicht mehr auf und wird wieder versucht; Chat übernimmt eine neue Serveradresse nur mit eigenem Schlüssel; die Einrichtung öffnet jede App mit Hintergrundarbeit einmal, damit Wecker, Termine und Chat nach einem Neustart ankommen; SMS-Kopie beginnt nach Aus und Ein von vorn.
 - **Neu – Chat:** Archiv als eigene Liste, Hinweis bei fehlender Verbindung.
 - **Behoben:** Stille beim Titelwechsel auf dem MP02; Bildschirm geht beim Wecken wieder an; ein Druck auf die Mitteltaste löst nur noch einmal aus; zu früh getippte Tasten landen nicht mehr als Ziffer im Text; das MP02 bleibt hochkant.
+- **Neu (MP02, experimentell, nur auf ausdrückliche Wahl):** Voller Datenspeicher nach dem Zurücksetzen. Android 8.1 legt /data nach dem Löschen nur mit 1,6 GB statt 13 GB an. `speicher.sh bauen` lässt das Telefon mit seinem eigenen make_f2fs ein leeres Dateisystem in voller Größe erzeugen, `zurueck.sh` spielt es auf die Antwort VOLL hin auf. Auf einem MP02 von Hand gelungen; der Ablauf als Ganzes ist noch an keinem Gerät gelaufen. Ein Werksreset ist keine Abhilfe (ANLEITUNG-SYSTEM.md).
 
 ## 2.2.1 – 22.12.2026
 - **Behoben (MP02, wichtig):** `zurueck.sh` löschte cache nur. Das MP02 legt cache nicht selbst an, der Start blieb danach beim ersten Punkt-Bild stehen. Jetzt wird cache als ext4 neu angelegt und zurückgelesen.

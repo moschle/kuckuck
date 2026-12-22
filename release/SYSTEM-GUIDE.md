@@ -71,6 +71,38 @@ Do not do this yourself: flash `boot.img` from `sicherung/` without lk2nd. The b
 shorter than the partition because lk2nd hides its start; without lk2nd it lands in the wrong place.
 The first start afterwards takes up to 10 minutes; the screen may stay black but lit for a while.
 
+### Full data storage after going back (experimental)
+
+After `zurueck.sh` an MP02 has only about **1.6 GB** of data storage instead of 13 GB. This is a bug in Android 8.1:
+when `/data` is recreated, the size is passed in the wrong unit, so the file system covers only one eighth of the
+partition. The phone works normally, but the space is missing.
+
+**A factory reset is not a fix.** Afterwards OEM unlocking is off, and the bootloader refuses `fastboot boot` and
+`fastboot flash` until it is switched on again in a running Android.
+
+The way of this package: the phone builds an empty file system at full size with its own `make_f2fs`, and
+`zurueck.sh` writes it after erasing. Nothing from Punkt is shipped; the tool comes from your own backup.
+
+1. **Beforehand**, while Android is running (USB debugging on):
+   `bash speicher.sh bauen sicherung/system.img sicherung/userdata-leer.simg`
+   This writes a small temporary file to `/data/local/tmp` and removes it again. Needs `debugfs` (e2fsprogs).
+2. `zurueck.sh` then asks whether to create the full storage. It only does so if you answer `FULL`.
+   If the image does not fit the partition or writing fails, it keeps the usual way with 1.6 GB.
+3. Check after the first start: `adb shell df /data` should show about 13 GB.
+
+**How far this is tested:** On one first-generation MP02 exactly this image was written by hand (erase, write,
+read back, start); Android accepted it and encrypted it itself, and 13 GB remained after a normal restart.
+`speicher.sh packen` produces byte for byte the same image from the same input.
+**`speicher.sh bauen` and the question in `zurueck.sh` have not yet run as a whole on any device.**
+
+**If the start hangs afterwards:** Wait 15 minutes first; the first start encrypts the storage. If the kernel does
+not accept the file system, Android recreates it itself, and you are back at 1.6 GB. If the phone still hangs, the
+same applies as for any other restart loop: Android cannot be reached, and there is no reliable key combination
+for the bootloader. On one device this helped: unplug the cable, hold power and the Punkt key until it restarts,
+then at once hold back, down, address book and 0 and plug in the cable. On the same device the same grip once ended
+in a diagnostic mode (the computer shows "QHSUSB__BULK"); power and the Punkt key for 10 to 15 seconds get it out.
+Then, in the bootloader, run `zurueck.sh` without `FULL`. If you do not want to carry this risk, skip the step.
+
 | Repair | Effect | Script |
 |---|---|---|
 | Touch mode off | the first key press is no longer swallowed | `overlay/system_build.sh` |

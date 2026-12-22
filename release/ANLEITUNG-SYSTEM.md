@@ -71,6 +71,39 @@ Nicht selbst machen: `boot.img` aus `sicherung/` ohne lk2nd flashen. Die Sicheru
 als die Partition, weil lk2nd deren Anfang ausblendet; ohne lk2nd landet sie an der falschen Stelle.
 Der erste Start danach dauert bis zu 10 Minuten, der Bildschirm kann eine Weile schwarz und beleuchtet sein.
 
+### Voller Datenspeicher nach dem Zurücksetzen (experimentell)
+
+Nach `zurueck.sh` hat ein MP02 nur noch rund **1,6 GB** Datenspeicher statt 13 GB. Das ist ein Fehler in Android 8.1:
+Beim Neuanlegen von `/data` wird die Größe in der falschen Einheit übergeben, das Dateisystem belegt deshalb nur ein
+Achtel der Partition. Das Telefon läuft damit normal, der Platz fehlt aber.
+
+**Ein Werksreset ist keine Abhilfe.** Danach steht die OEM-Entsperrung auf aus, und der Bootloader verweigert
+`fastboot boot` und `fastboot flash`, bis sie in einem laufenden Android wieder eingeschaltet ist.
+
+Der Weg dieses Pakets: Das Telefon baut mit seinem eigenen `make_f2fs` ein leeres Dateisystem in voller Größe,
+`zurueck.sh` spielt es nach dem Löschen auf. Es wird nichts von Punkt mitgeliefert, das Werkzeug kommt aus der eigenen Sicherung.
+
+1. **Vorher**, solange Android läuft (USB-Debugging an):
+   `bash speicher.sh bauen sicherung/system.img sicherung/userdata-leer.simg`
+   Das schreibt eine kleine Temporärdatei nach `/data/local/tmp` und löscht sie wieder. Braucht `debugfs` (e2fsprogs).
+2. `zurueck.sh` fragt dann, ob der volle Speicher angelegt werden soll. Nur mit der Antwort `VOLL` geschieht es.
+   Passt das Abbild nicht zur Partition oder scheitert das Schreiben, bleibt es beim üblichen Weg mit 1,6 GB.
+3. Nach dem ersten Start prüfen: `adb shell df /data` soll rund 13 GB zeigen.
+
+**Stand der Erprobung:** Auf einem MP02 der ersten Generation ist genau dieses Abbild von Hand aufgespielt worden
+(löschen, schreiben, zurücklesen, starten); Android hat es angenommen und selbst verschlüsselt, auch nach einem
+normalen Neustart blieben 13 GB. `speicher.sh packen` liefert aus derselben Eingabe byteweise dasselbe Abbild.
+**`speicher.sh bauen` und die Frage in `zurueck.sh` sind als Ganzes noch an keinem Gerät gelaufen.**
+
+**Wenn der Start danach hängt:** Erst 15 Minuten warten, der erste Start verschlüsselt den Speicher. Nimmt der
+Kernel das Dateisystem nicht an, legt Android es selbst neu an, dann sind es wieder 1,6 GB. Bleibt das Telefon
+trotzdem hängen, gilt dasselbe wie bei jeder anderen Neustartschleife: Android ist nicht erreichbar, und eine
+verlässliche Tastenkombination für den Bootloader gibt es nicht. An einem Gerät hat geholfen: Kabel ab, Ein/Aus
+und Punkt-Taste halten, bis es neu startet, dann sofort Zurück, Runter, Adressbuch und 0 halten und das Kabel
+anstecken. Am selben Gerät landete derselbe Griff einmal in einem Diagnosemodus (der Rechner zeigt „QHSUSB__BULK“);
+heraus kommt man mit Ein/Aus und Punkt-Taste, 10 bis 15 Sekunden. Im Bootloader dann `zurueck.sh` ohne `VOLL`.
+Wer dieses Risiko nicht tragen will, lässt den Schritt aus.
+
 | Reparatur | Wirkung | Skript |
 |---|---|---|
 | Touch-Modus aus | erster Tastendruck wird nicht mehr verschluckt | `overlay/system_build.sh` |
