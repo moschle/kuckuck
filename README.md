@@ -88,6 +88,7 @@ The single list of all apps is `apps.txt` (folder, package name, build, scope); 
 | `kalender/` | Calendar | iCloud via CalDAV: view, create, change, delete; reminders; in an event `#` = connection there, `5` = place on the map |
 | `karte/` | Maps | dark map, search for places and stops, walking routes, public transport on the map (Transitous, real time), departure boards; GPS only while open |
 | `wetter/` | Weather | places list, 24 hours with rain, 10 days; `0` = weather here |
+| `begleiter/` | kuckuck for Mac | companion app: music, audiobooks, podcasts, ticket and logins to the phone by cable ([more](begleiter/README.md)) |
 | `hoeren/` | Audio | audiobooks (folder "Hörbücher") and podcasts (`Podcasts/feeds.txt`); new episodes only on Wi-Fi while charging |
 | `fokus/` | Focus | breathing, meditation, pomodoro, soundscapes (`/sdcard/Klangraeume`, sleep timer) |
 | `diktat/` | Dictation | voice notes as .m4a in "Sprachnotizen" |
