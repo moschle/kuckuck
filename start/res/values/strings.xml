@@ -26,6 +26,9 @@
     <string name="airplane_off">Airplane mode is off</string>
     <string name="bluetooth_on">Bluetooth is on</string>
     <string name="bluetooth_off">Bluetooth is off</string>
+    <string name="wifi_sign_in">Wi-Fi needs sign-in</string>
+    <string name="wifi_no_internet">Wi-Fi without internet</string>
+    <string name="sign_in">Sign in</string>
     <string name="wifi_on">Wi-Fi is on</string>
     <string name="wifi_off">Wi-Fi is off</string>
     <string name="helper">Settings</string>

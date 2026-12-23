@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wi-Fi sign-in</string>
+    <string name="wait">Opening sign-in…</string>
+    <string name="checking">Checking…</string>
+    <string name="no_wifi">Not connected to Wi-Fi</string>
+    <string name="no_answer">The Wi-Fi does not answer</string>
+    <string name="again">Try again</string>
+    <string name="online">Internet works</string>
+    <string name="quit">Exit</string>
+    <string name="read_text">Read the text</string>
+    <string name="show_page">Show page</string>
+    <string name="accept_terms">Accept the terms?</string>
+    <string name="not_yet">Something is still missing above</string>
+    <string name="changed">Page has changed, please choose again</string>
+    <string name="not_secure">Not secure. Open anyway?</string>
+    <string name="not_there">Page cannot be opened</string>
+    <string name="nothing">Nothing to select here</string>
+    <string name="empty_field">Field</string>
+    <string name="still_offline">No internet yet</string>
+    <string name="select">Choose</string>
+    <string name="common_no_access">No access</string>
+    <string name="common_no_gps">No GPS</string>
+    <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
+    <string name="common_not_mapped">This place is not mapped</string>
+    <string name="common_locating_unreachable">Location service unreachable</string>
+    <string name="common_no_connection">No connection</string>
+    <string name="common_home">Home</string>
+</resources>

@@ -258,7 +258,8 @@ public class PlayerService extends Service {
         mp.setOnErrorListener((m, what, extra) -> { error = getString(R.string.playback_error, what); wantPlay = false; if (mp == m) release(); ende(); return true; }); // release: der naechste Druck oeffnet neu, an der gesicherten Stelle
         try {
             String u = track.uris[idx];
-            mp.setDataSource(u);
+            Quelle q = Quelle.fuer(u);
+            if (q != null) mp.setDataSource(q); else mp.setDataSource(u);
             if (u.startsWith("http") && autoplay) wifi.acquire(); // nur wenn gleich gespielt wird
             final MediaPlayer m = mp;
             Runnable los = () -> { if (mp == m) try { m.prepareAsync(); } catch (Exception e) { error = getString(R.string.file_unreadable); release(); update(); } };

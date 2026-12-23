@@ -720,6 +720,7 @@ on anzeigeName(datei)
 	if datei is "helfer.apk" then return my tx("Einstellungen", "Settings")
 	if datei is "hoeren.apk" then return my tx("Hören", "Listen")
 	if datei is "frage.apk" then return "Claude"
+	if datei is "anmeldung.apk" then return my tx("WLAN-Anmeldung", "Wi-Fi sign-in")
 	if datei is "start.apk" then return my tx("Startbildschirm", "Home screen")
 	try
 		return do shell script "echo " & quoted form of datei & " | sed -e 's/\\.apk$//' -e 's/^[0-9]*_//' | awk '{print toupper(substr($0,1,1)) substr($0,2)}'"
