@@ -850,6 +850,9 @@ public final class Punkt {
             android.widget.Toast t = new android.widget.Toast(c.getApplicationContext());
             t.setView(v); t.setDuration(android.widget.Toast.LENGTH_SHORT);
             t.setGravity(android.view.Gravity.FILL, 0, 0);
+            try {   // sonst bleibt oben ein Streifen in Hoehe der Statusleiste frei, in dem die Seite darunter durchscheint
+                ((android.view.WindowManager.LayoutParams) android.widget.Toast.class.getMethod("getWindowParams").invoke(t)).flags |= android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN;
+            } catch (Exception ignored) { }
             t.show();
         } catch (Exception ignored) { }
     }

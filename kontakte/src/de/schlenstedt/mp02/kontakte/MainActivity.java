@@ -98,6 +98,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         float k = Punkt.scale(this);
         liste = new Punkt.Liste(this);
         kopf = new TextView(this);
+        kopf.setTypeface(Punkt.FONT);
         kopf.setTextColor(Punkt.DIM);
         kopf.setTextSize(TypedValue.COMPLEX_UNIT_PX, Punkt.ROW_T * k);
         kopf.setPadding(Punkt.ROW_X, 4, 8, 0);
