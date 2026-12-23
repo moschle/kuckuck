@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.frage;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -25,7 +24,7 @@ import org.json.JSONObject;
  * Laeuft ueber deinen Server; kann auch Eintraege auf deine Listen setzen („Milch auf die Einkaufsliste“).
  * # = neue Frage.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     SharedPreferences store;
     Eingabe eingabe;
     Antwort antwort;
@@ -92,6 +91,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
         if (box.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int k = e.getKeyCode();
             if (k == KeyEvent.KEYCODE_DPAD_CENTER) { senden(); return true; }

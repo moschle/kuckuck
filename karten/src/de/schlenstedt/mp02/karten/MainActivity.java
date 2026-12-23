@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.karten;
 
-import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -32,7 +31,7 @@ import org.json.JSONArray;
  * dann 1 nochmal · 2 schwer · 3 gut · 4 leicht (fehlt ein Knopf, gilt die Taste nicht); hoch/runter blaettert langen Text.
  * Laeuft nur, solange sie offen ist; kein Netz, kein Hintergrund.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String AUTH = "com.ichi2.anki.flashcards";
     static final String PERM = "com.ichi2.anki.permission.READ_WRITE_DATABASE";
     static final Uri DECKS = Uri.parse("content://" + AUTH + "/decks");

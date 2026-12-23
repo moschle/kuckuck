@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.diktat;
 
-import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -29,7 +28,7 @@ import java.util.Locale;
  * 0 zweimal = Aufnahme loeschen. Waehrend der Aufnahme: Punkt = beenden, 5 = Pause/weiter.
  * Akku: Sprachqualitaet (AAC, 16 kHz, mono, 32 kbit/s); der Bildschirm darf ausgehen – die Aufnahme laeuft weiter.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final File DIR = new File(Environment.getExternalStorageDirectory(), "Sprachnotizen");
 
     Punkt.Liste liste;
