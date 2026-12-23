@@ -61,7 +61,7 @@ machen“ im Assistenten.
 - [ ] Schlafenszeit an: zur Bettzeit Brummen, Nicht stören an (Favorit klingelt, anderer nicht, zweiter Anruf binnen 15 min klingelt), „Einschlafen mit …“ erscheint
 - [ ] Schlafenszeit + „WLAN und Daten aus“ / „Bildschirm dunkel, warm“: Helfer schaltet, morgens alles zurück wie vorher
 - [ ] Aufwachzeit: Wecker klingelt, Nicht stören endet, danach „Guten Morgen“ mit Wetter (vorher Wetter öffnen) und Terminen (vorher Kalender abgleichen)
-- [ ] Meldung „Nicht stören ist nicht erlaubt“ erscheint **nicht** (sonst fehlt `cmd notification allow_dnd`)
+- [ ] Meldung „Nicht stören ist nicht erlaubt“ erscheint **nicht** (sonst fehlt `cmd notification allow_dnd`, am MP02 der Benachrichtigungszugriff des Startbildschirms; er gilt erst nach einem Neustart)
 ### Kontakte
 - [ ] Liste lädt (über DAVx5 abgeglichene Kontakte sichtbar), Favoriten zuerst; Suche durch Mehrfachdruck findet „Harald“
 - [ ] Neuer Kontakt mit TT9: Name → runter → Nummer → Punkt speichert; erscheint in Punkts Kontakte-Datenbank (auch für Anruferkennung)

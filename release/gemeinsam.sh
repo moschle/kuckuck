@@ -34,6 +34,13 @@ ist_mp02() {
 # Punkts Apps, die unsere ersetzen (ausblenden beim Einrichten, einschalten beim Entfernen)
 PUNKT_APPS="com.android.launcher3 com.android.dialer com.android.mms com.android.contacts com.android.deskclock com.android.simnote ch.punkt.mp02.calendar"
 
+# Punkts Dienste, die beim Einrichten ausgehen (einstellungen_setzen) und beim Entfernen wieder an (punkt_einschalten):
+#   com.dtinfo.tools               Punkts Updater (/priv-app/SystemFota): weckt das Telefon etwa alle 67 min, fragt einen
+#                                  Server, liest die IMEI; ein Update wuerde das entsperrte System ueberschreiben
+#   com.dsi.ant.server             ANT (Sport-Funk), am MP02 ohne Gegenstelle
+#   com.qti.launcherunreadservice  Zaehler fuer Punkts alten Startbildschirm
+AUS_APPS="com.dtinfo.tools com.dsi.ant.server com.qti.launcherunreadservice"
+
 # Fruehere eigene Apps, die in einer anderen aufgegangen sind (Abfahrten -> Karten): beim Aufspielen entfernen
 ALTE_APPS="$P.abfahrten"
 alte_entfernen() { local a; for a in $ALTE_APPS; do adb uninstall "$a" </dev/null >/dev/null 2>&1; done; }
@@ -52,6 +59,8 @@ baue() { local b; b=$(feld "$1" 3); if [ "$b" = "-" ]; then (cd "$2/$1" && bash 
 # Das MP02 laeuft im Sparmodus fuer wenig Speicher (ro.config.low_ram): dort nimmt Android „cmd notification
 # allow_listener“ an, vergibt den Zugriff aber nicht. Beim Start liest es ihn jedoch aus der Einstellung
 # enabled_notification_listeners. Also dort eintragen (Eintraege anderer Apps bleiben); er gilt ab dem naechsten Neustart.
+# Bis dahin ueberschreibt Android die Einstellung bei jedem Speichern mit seinem alten Stand; darum traegt einmal_oeffnen
+# sie zum Schluss noch einmal ein. Ueber diesen Zugriff schaltet der Startbildschirm auch „Nicht stoeren“ (siehe Stille.java).
 MELDUNGEN="$P.start/$P.start.Meldungen"
 meldungen_liste() { local l; l=$(adb shell settings get secure enabled_notification_listeners </dev/null | tr -d '\r'); [ "$l" = null ] || printf '%s' "$l"; }
 meldungen_erlauben() {
@@ -63,8 +72,8 @@ meldungen_erlauben() {
   l=$(meldungen_liste)
   case ":$l:" in *":$MELDUNGEN:"*) return 0 ;; esac
   adb shell settings put secure enabled_notification_listeners "${l:+$l:}$MELDUNGEN" </dev/null
-  tx "  Benachrichtigungen von Apps am Startbildschirm: ab dem naechsten Neustart des Telefons." \
-     "  App notifications on the home screen: from the next restart of the phone."
+  tx "  Benachrichtigungen am Startbildschirm und „Nicht stoeren“: ab dem naechsten Neustart. Bitte das Telefon am Ende einmal neu starten." \
+     "  Notifications on the home screen and Do Not Disturb: from the next restart. Please restart the phone once at the end."
 }
 # Den Eintrag wieder entfernen, die anderer Apps bleiben (deinstallieren.sh)
 meldungen_entziehen() {
@@ -85,7 +94,8 @@ rechte_vergeben() {
       adb shell pm grant "$pkg" "$perm" </dev/null >/dev/null 2>&1
     done
   done
-  # 2. Nicht stoeren: Helfer (Ruhemodus), Start (Lautlos ganz still), Wecker (Schlafenszeit)
+  # 2. Nicht stoeren: Helfer (Ruhemodus), Wecker (Schlafenszeit). Am MP02 ohne Wirkung (ro.config.low_ram), dort
+  #    schaltet der Startbildschirm im Auftrag, siehe meldungen_erlauben
   for p in helfer start wecker; do adb shell cmd notification allow_dnd "$P.$p" </dev/null >/dev/null 2>&1; done
   # 3. Helfer: Helligkeit/Bildschirmzeit schreiben, Tastendienst (Annehmen-Taste, Ohr-Erkennung)
   adb shell appops set "$P.helfer" WRITE_SETTINGS allow </dev/null >/dev/null 2>&1
@@ -118,6 +128,7 @@ einmal_oeffnen() {
     case "$k" in */*) adb shell am start -n "$k" </dev/null >/dev/null 2>&1; sleep 3 ;; esac
   done
   adb shell input keyevent KEYCODE_HOME </dev/null >/dev/null 2>&1
+  meldungen_erlauben
 }
 
 # Akku und Bedienung. Darf beliebig oft laufen.
@@ -139,6 +150,15 @@ einstellungen_setzen() {
   s global transition_animation_scale 0.5
   # Qualcomm-Sicherheitsoberflaeche (ohne Fingerabdruck unnoetig) versucht jede Sekunde eine Verbindung
   adb shell pm disable-user --user 0 com.qualcomm.qti.services.secureui </dev/null >/dev/null 2>&1
+  # Punkts Dienste, die nur Akku kosten (Liste AUS_APPS). force-stop verwirft auch ihre gestellten Wecker: SystemFota
+  # teilt sich die uid 1000 mit dem System, sein Wecker bliebe nach disable-user allein stehen.
+  local a
+  for a in $AUS_APPS; do
+    adb shell pm disable-user --user 0 "$a" </dev/null >/dev/null 2>&1
+    adb shell am force-stop "$a" </dev/null >/dev/null 2>&1
+  done
+  # Weniger Protokoll: nur Info und wichtiger (Punkt laesst alles bis Debug mitschreiben). Rueckgaengig: punkt_einschalten
+  adb shell setprop persist.log.tag I </dev/null >/dev/null 2>&1
 }
 
 # Anleitung zum Entsperren (Bootloader, lk2nd, Installationssperre in services.jar) – von remowashere, MIT
@@ -215,7 +235,8 @@ punkt_ausblenden() {
 
 punkt_einschalten() {
   local o
-  for o in $PUNKT_APPS com.qualcomm.qti.services.secureui; do adb shell pm enable "$o" </dev/null >/dev/null 2>&1; done
+  for o in $PUNKT_APPS com.qualcomm.qti.services.secureui $AUS_APPS; do adb shell pm enable "$o" </dev/null >/dev/null 2>&1; done
+  adb shell setprop persist.log.tag "''" </dev/null >/dev/null 2>&1   # Protokoll wieder wie von Punkt
 }
 
 # Zugaenge vom Rechner (Schritt „Zugaenge eingeben“): Apple-ID und App-Passwort fuer den Kalender, optional eine eigene
