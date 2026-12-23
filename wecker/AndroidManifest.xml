@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Ab Android 10 darf nur so der Wecker aus dem Hintergrund auf den Bildschirm (der Assistent schaltet es frei) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- Schlafenszeit: Nicht stoeren (per USB erlauben: cmd notification allow_dnd de.schlenstedt.mp02.wecker) -->
+    <!-- Schlafenszeit: Nicht stoeren (per USB erlauben: cmd notification allow_dnd de.schlenstedt.mp02.wecker; am MP02 ueber den Startbildschirm, siehe Stille) -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- Guten Morgen: liest /sdcard/MP02/wetter.txt und heute.txt -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />

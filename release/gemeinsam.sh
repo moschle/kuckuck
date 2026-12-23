@@ -128,6 +128,7 @@ einmal_oeffnen() {
     case "$k" in */*) adb shell am start -n "$k" </dev/null >/dev/null 2>&1; sleep 3 ;; esac
   done
   adb shell input keyevent KEYCODE_HOME </dev/null >/dev/null 2>&1
+  meldungen_erlauben
 }
 
 # Akku und Bedienung. Darf beliebig oft laufen.
