@@ -48,7 +48,10 @@ machen“ im Assistenten.
 - [ ] Menü: alle Einträge öffnen die richtige App; alle übrigen installierten Apps stehen in „Anwendungen“
 - [ ] Startseite › Menü: App nach oben holen, verschieben, ausblenden; bleibt nach einem Neustart so
 - [ ] Nach Einrichtung **und Neustart**: Benachrichtigung einer selbst installierten App erscheint am Startbildschirm, Punkt öffnet sie; Startseite › Benachrichtigungen schaltet sie ab
-- [ ] Statusmenü (hoch): Lautlos, Flugmodus, Bluetooth, Wi-Fi schalten wirklich (Flugmodus/Tethering öffnen sonst die Einstellungen)
+- [ ] Statusmenü (hoch): Lautlos, Flugmodus, Bluetooth, Wi-Fi schalten wirklich (Tethering öffnet sonst die Einstellungen)
+- [ ] Flugmodus an und aus: kurz „Flugzeugmodus an …“, danach wieder der Startbildschirm, Zustand stimmt; im Gespräch und bei ausgeschaltetem Helfer öffnet sich Punkts Seite
+- [ ] Netz von Hand gewählt und nicht erreichbar: „Netz nicht verfügbar“ steht unter den Benachrichtigungen und öffnet die Netzwahl
+- [ ] SIM-Karte im Betrieb heraus: „Keine SIM“; wieder hinein: PIN-Abfrage erscheint, danach Netz
 - [ ] Ziffer → Wählfeld mit dieser Ziffer; 0 lang → +; 1 lang → Mailbox; 2–9 lang → Kurzwahl aus Kontakte
 - [ ] Benachrichtigungen (runter): verpasste Anrufe, neue SMS, nächster Wecker – Punkt öffnet die richtige App
 - [ ] Beim ersten Start höchstens **eine** Rechte-Abfrage, danach nie wieder

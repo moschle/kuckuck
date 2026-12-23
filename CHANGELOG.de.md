@@ -20,6 +20,10 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Behoben – Flugmodus (MP02):** Der Eintrag im Statusmenü öffnete nur Punkts Verbindungsseite. Jetzt schaltet er: Der Helfer bedient dafür Punkts eigene Seite und deckt sie so lange ab. Dazu darf er seit dieser Fassung Bildschirminhalte lesen; er tut es nur in diesen Sekunden und nur auf Punkts Einstellungsseite. Ohne Helfer, im Gespräch und auf anderen Telefonen öffnet sich weiter die Seite. **Noch nicht am Gerät geprüft.**
+- **Behoben – Startbildschirm:** Ist ein Netz von Hand gewählt und gerade nicht da, piept Android immer wieder. Die Meldung dazu fehlte bei uns, man hörte nur den Ton. Jetzt steht sie unter den Benachrichtigungen und öffnet die Netzwahl.
+- **Neu – Startbildschirm:** Fehlt noch die SIM-PIN, steht das dort. Der Startbildschirm merkt auch, wenn die Karte im Betrieb gewechselt wird.
+- **Neu (MP02, Systemabbild):** `sys/simkarte.sh` behebt, dass Punkts Sperrbildschirm nach der PIN einer Karte fragt, die nicht mehr im Telefon steckt. **Noch auf keinem Gerät gelaufen.**
 - **Behoben – Bedienung, alle Apps:** Eine gehaltene Taste führt nur noch eine Ebene weiter und beantwortet keine Rückfrage mehr von selbst. Zurück führt eine Ebene zurück, auf den Eintrag, von dem man kam, auch zwischen zwei Apps. Die Auswahl bleibt stehen, wenn eine Liste neu lädt. Eine Meldung verschwindet mit dem nächsten Druck. Listen, Codes, Tickets, Diktat und Fokus fragen vor dem Löschen oder Beenden einmal mit Nein und Ja, statt ein zweites 0 zu verlangen.
 - **Geändert – Rückfragen, alle Apps:** Wo „Ja“ etwas löscht oder verwirft, steht jetzt überall „Nein“ vorn. Punkt macht es je App verschieden.
 - **Geändert – Startbildschirm:** Solange ein Gespräch läuft, steht dort „Im Gespräch“; Zurück führt hin. Ein Timer heißt „Timer bis 15:47“ und steht neben dem Wecker.

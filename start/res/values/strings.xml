@@ -56,6 +56,7 @@
     <string name="low_battery">Low battery (%1$d%%)</string>
     <string name="airplane_mode">Airplane mode</string>
     <string name="no_sim">No SIM</string>
+    <string name="sim_locked">SIM locked: screen off and on</string>
     <string name="no_service">No service</string>
     <string name="no_signal">No signal</string>
     <string name="new_version">kuckuck %1$s is out</string>

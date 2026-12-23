@@ -211,7 +211,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         for (String a : new String[]{Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_BATTERY_CHANGED,
                 Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_AIRPLANE_MODE_CHANGED,
                 AudioManager.RINGER_MODE_CHANGED_ACTION, WifiManager.WIFI_STATE_CHANGED_ACTION,
-                BluetoothAdapter.ACTION_STATE_CHANGED, "android.net.wifi.WIFI_AP_STATE_CHANGED"})
+                BluetoothAdapter.ACTION_STATE_CHANGED, "android.net.wifi.WIFI_AP_STATE_CHANGED", "android.intent.action.SIM_STATE_CHANGED"})
             f.addAction(a);
         registerReceiver(takt, f);
         if (anmeldung != null) anmeldung.eingeschaltet();   // unter Android 8 kommt ACTION_SCREEN_ON, bevor takt wieder angemeldet ist
@@ -424,12 +424,13 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
 
     boolean flugmodus() { return Settings.Global.getInt(getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) == 1; }
 
-    /** Versteckte Schnittstelle (nur mit Systemrechten); sonst die Einstellungsseite. */
+    /** Schalten darf nur das System: der Helfer bedient dafuer Punkts Seite (Flug). Ohne Helfer oder im Gespraech oeffnet sich die Seite selbst. */
     void flugUmschalten() {
-        try {
-            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
-            ConnectivityManager.class.getMethod("setAirplaneMode", boolean.class).invoke(cm, !flugmodus());
-        } catch (Throwable t) { einstellung("flug"); }
+        if (imAnruf()) { einstellung("flug"); return; }
+        sendOrderedBroadcast(new Intent("de.schlenstedt.mp02.helfer.FLUG").setPackage(HELFER).putExtra("an", !flugmodus()), null,
+            new BroadcastReceiver() {
+                @Override public void onReceive(Context c, Intent i) { if (getResultCode() != RESULT_OK) einstellung("flug"); }
+            }, h2, RESULT_CANCELED, null, null);
     }
 
     WifiManager wifi() { return (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE); }
@@ -933,6 +934,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         int sim;
         try { sim = tm.getSimState(); } catch (Exception e) { return null; }
         if (sim == TelephonyManager.SIM_STATE_ABSENT) return getString(R.string.no_sim);
+        if (sim == TelephonyManager.SIM_STATE_PIN_REQUIRED || sim == TelephonyManager.SIM_STATE_PUK_REQUIRED) return getString(R.string.sim_locked);
         if (sim != TelephonyManager.SIM_STATE_READY) return null;
         int d = dienst;
         if (d < 0) try { ServiceState s = tm.getServiceState(); if (s != null) d = s.getState(); } catch (Exception ignored) { }

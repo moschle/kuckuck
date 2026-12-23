@@ -57,7 +57,9 @@ public class Meldungen extends NotificationListenerService {
         List<StatusBarNotification> l = new ArrayList<>();
         for (StatusBarNotification s : alle()) {
             Notification n = s.getNotification();
-            if (n == null || !Wahl.meldet(c, s.getPackageName()) && !ungesendet(s)) continue;
+            if (n == null) continue;
+            if (netzFehlt(s)) { l.add(s); continue; }
+            if (!Wahl.meldet(c, s.getPackageName()) && !ungesendet(s)) continue;
             if ((n.flags & (Notification.FLAG_ONGOING_EVENT | Notification.FLAG_FOREGROUND_SERVICE | Notification.FLAG_GROUP_SUMMARY)) != 0) continue;
             if (Notification.CATEGORY_TRANSPORT.equals(n.category) || (n.extras != null && n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION))) continue;
             if (titel(s).isEmpty()) continue;
@@ -69,6 +71,12 @@ public class Meldungen extends NotificationListenerService {
 
     /** Neue SMS zaehlt der Startbildschirm selbst; nur „Nachricht nicht gesendet“ (Sms.FEHLER) kennt er allein aus der Mitteilung. */
     static boolean ungesendet(StatusBarNotification s) { return Start.NACHRICHTEN.equals(s.getPackageName()) && s.getId() == 2; }
+
+    /**
+     * „Ausgewaehltes Netz nicht verfuegbar“ (NotificationMgr, Nummer 6): Bei von Hand gewaehltem Netz piept die Telefon-App
+     * bei jedem Abriss. Sie gilt als laufend und von einer System-App, darum fehlte sie hier, und man hoerte nur den Ton.
+     */
+    static boolean netzFehlt(StatusBarNotification s) { return "com.android.phone".equals(s.getPackageName()) && s.getId() == 6 && !titel(s).isEmpty(); }
 
     static String feld(StatusBarNotification s, String k) {
         Bundle x = s.getNotification().extras;
