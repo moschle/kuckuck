@@ -125,7 +125,7 @@ Was am Gerät noch zu prüfen ist, steht in [TESTING.md](TESTING.md).
 | `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) |
 | `diktat/` | Diktat | Sprachnotizen als .m4a in „Sprachnotizen“, mit Rauschfilter |
 | `karten/` | Anki | Karteikarten über AnkiDroid im Hintergrund, Unterstapel einzeln oder zusammen |
-| `bahn/` | Bahn | Fahrten, D-Ticket, BahnCard und Komfort Check-in aus dem DB Navigator (muss installiert sein), Kauf einer Verbindung aus Karten mit Rückfrage; nicht im Paket, nur über `einrichten.sh` ([Einzelheiten](bahn/README.md)) |
+| `bahn/` | Bahn | Fahrten, D-Ticket, BahnCard und Komfort Check-in aus dem DB Navigator (muss installiert sein), Kauf einer Verbindung aus Karten und Stornieren, beides mit Rückfrage; nicht im Paket, nur über `einrichten.sh` ([Einzelheiten](bahn/README.md)) |
 | `tickets/` | Tickets | Wallet- und PDF-Tickets, BahnCard, Deutschlandticket und Kundenkarten offline zeigen, dazu Fahrkartenkontrolle mit * lang; PDF-Leser nach FOX Gleis Light, MIT (braucht libs/zxing-core.jar, liegt nicht im Repo) |
 | `codes/` | Codes | Zwei-Faktor-Codes, ohne Internet |
 | `chat/` | Chat | Signal, Telegram und andere über die eigene Matrix-Gateway (`server/mp02-gateway`), Sprachnachrichten, Archiv; Beitrag von remowashere |
