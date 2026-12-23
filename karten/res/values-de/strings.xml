@@ -22,6 +22,7 @@
     <string name="loading">Lädt …</string>
     <string name="done_for_today">fertig für heute</string>
     <string name="new_due">%1$d neu · %2$d fällig</string>
+    <string name="learn_all">Alle zusammen</string>
     <string name="open_ankidroid">AnkiDroid öffnen</string>
     <string name="start_once_back">einmal starten, dann zurück</string>
     <string name="no_decks">Keine Stapel</string>
