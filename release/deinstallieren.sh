@@ -2,6 +2,7 @@
 # Entfernt kuckuck (Stufe 1) und stellt Punkts Ausgangszustand wieder her.
 # Vorher im Helfer „Farben“ auf „Punkt-Grün“ stellen: Nur so kommt Punkts gesichertes Hintergrundbild zurück.
 cd "$(dirname "$0")"
+[ -d tools ] && export PATH="$PWD/tools:$PATH"   # beigelegtes adb und fastboot, wie in entsperren.sh
 . ./gemeinsam.sh   # App-Liste (apps.txt) und Punkts ersetzte Apps
 ist_mp02 && read -r -p "$(tx "Farben im Helfer auf Punkt-Grün gestellt? Enter = weiter " "Colors in Helper set to Punkt green? Enter = continue ")" _
 # Erst Punkts Apps wieder einschalten und zum Standard machen, dann unsere entfernen – nie ohne Startbildschirm/Telefon dastehen

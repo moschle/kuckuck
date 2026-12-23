@@ -6,6 +6,7 @@
 # Meldungen auf Deutsch, wenn der Rechner auf Deutsch steht, sonst Englisch (tx in gemeinsam.sh).
 set -uo pipefail
 cd "$(dirname "$0")"
+[ -d tools ] && export PATH="$PWD/tools:$PATH"   # beigelegtes adb und fastboot, wie in entsperren.sh
 . ./gemeinsam.sh   # App-Liste (apps.txt), Berechtigungen, Einstellungen, Sprache (tx) – dieselben wie einrichten.sh im Repo
 . ./aussehen.sh    # Farben, Meldungen (ok, warn, stopp, frage), Warten auf das Telefon mit Kabelhinweis – wie entsperren.sh
 G=$C_G; D=$C_D; A=$C_0
@@ -127,6 +128,8 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
      "  Way back only with zurueck.sh (restores the backup and erases the data in one go)."
   if frage "$(tx "System jetzt aufspielen? (Telefon startet dabei neu)" "Flash the system now? (the phone restarts)")"; then
     . ./sicher.sh
+    command -v fastboot >/dev/null || stopp "$(tx "Das Werkzeug fastboot fehlt auf diesem Rechner. Am Telefon wurde nichts veraendert." "The tool fastboot is missing on this computer. Nothing was changed on the phone.")" \
+      "Mac: brew install android-platform-tools · Linux: sudo apt install fastboot" "$(nochmal)"
     sicherung_pruefen; akku_pruefen; oem_pruefen_android
     cmp -s system.img "$SICHERUNG/system.img" && stopp "$(tx "system.img ist dieselbe Datei wie in der Sicherung, also ohne Reparaturen. Nichts aufgespielt." "system.img is the same file as in the backup, so it has no repairs. Nothing was flashed.")" \
       "$(tx "Entweder system.img reparieren (ANLEITUNG-SYSTEM.md) oder erneut starten und Schritt 4 mit n ueberspringen." "Either repair system.img (SYSTEM-GUIDE.md) or start again and skip step 4 with n.")"
@@ -164,11 +167,11 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
     bootloader_vorbereiten
     kasten "$C_R" "$(tx "Jetzt wird system aufgespielt (etwa 1 Minute)." "system is flashed now (about 1 minute).")" \
       "$(tx "Kabel und Telefon NICHT beruehren, Rechner nicht zuklappen, nicht abbrechen." "Do NOT touch the cable or the phone, do not close the computer, do not cancel.")"
-    MITTENDRIN=zurueck.sh
+    trap '' INT     # waehrend des Aufspielens kein Strg+C, wie in entsperren.sh
     fastboot flash system system.img || stopp "$(tx "Aufspielen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen." "Flashing failed. Do NOT restart the phone, leave the cable plugged in.")" \
       "$(tx "Jetzt starten: $(befehl zurueck.sh)" "Run this now: $(befehl zurueck.sh)")" \
       "$(tx "Das spielt deine Sicherung zurueck und loescht alle Daten; das Telefon ist danach wie neu." "It restores your backup and erases all data; the phone is then like new.")"
-    MITTENDRIN=
+    trap abgebrochen INT
     ok "system aufgespielt" "system flashed"
     erklaer "Der erste Start kann bis zu 10 Minuten dauern. Nichts druecken." "The first start can take up to 10 minutes. Do not press anything."
     fastboot reboot
