@@ -89,7 +89,7 @@ public class Dienst extends AccessibilityService {
     }
 
     void auftrag(int w) {
-        kaufSeit = 0; zahlungGedrueckt = false; selbstGewaehlt = false; rueck = null; anker = null; nurVerbindungen = false; if (w != MainActivity.FAHRTEN) { neueFahrt = null; vonKarten = false; }
+        meldungDa = false; kaufSeit = 0; zahlungGedrueckt = false; selbstGewaehlt = false; rueck = null; anker = null; nurVerbindungen = false; if (w != MainActivity.FAHRTEN) { neueFahrt = null; vonKarten = false; }
         angebote.clear(); name = null; bedingungen = null;
         was = w; oben = false; schwung = 0; aufTicket = 0; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
         startet = true; gesagt = false;
@@ -107,6 +107,7 @@ public class Dienst extends AccessibilityService {
     boolean nurVerbindungen; String anker; int ankerRichtung;
 
     void ende(String paket) {
+        meldungDa = false;
         if (kaufSeit > 0) { kaufSeit = 0; Punkt.toast(this, getString(R.string.kauf_unklar)); }
         was = -1; fragtNach = null; h.removeCallbacks(neu); faellig = 0;
         lauschen(false); weg(); hell(false);
