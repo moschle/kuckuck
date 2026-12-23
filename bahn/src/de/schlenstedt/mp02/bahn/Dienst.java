@@ -70,6 +70,7 @@ public class Dienst extends AccessibilityService {
     String preis, alt = "";
     boolean fertig;             // Seite selbst zusammengestellt (Pruefseite, Anmelden): steht ganz da, nichts zu rollen
     long gedrueckt;
+    long aufTicket;             // seit wann der Reiter „Ticket“ einer Fahrt laedt; -1 = vergeblich, 0 = nicht dort
     Punkt.Liste liste;
     WindowManager.LayoutParams lp;
 
@@ -85,7 +86,7 @@ public class Dienst extends AccessibilityService {
     }
 
     void auftrag(int w) {
-        was = w; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
+        was = w; aufTicket = 0; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
         startet = true; gesagt = false;
         weg(); hell(false);
         // Liste gleich davor, mit Punkt: Der Kaltstart dauert am MP02 um die 12 s. Ohne ein Fenster, das Tasten annimmt,
@@ -115,7 +116,7 @@ public class Dienst extends AccessibilityService {
 
     void hin() {
         // Quer erst, wenn es etwas zu lesen gibt: Jedes Drehen kostet am MP02 Sekunden, und der Punkt steht so oder so in der Mitte
-        int lage = startet || was != MainActivity.KAUF && !gesprungen
+        int lage = startet || aufTicket > 0 || was != MainActivity.KAUF && !gesprungen
             ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
         if (haengt && lp.screenOrientation != lage) weg();   // neu anhaengen: beim blossen Aendern dreht Android nicht
         if (haengt) return;
@@ -264,6 +265,14 @@ public class Dienst extends AccessibilityService {
         List<Ziel> z = new ArrayList<>();
         sammeln(w, z);
         if (gedrueckt == 0) gedrueckt = android.os.SystemClock.uptimeMillis();
+        // Reiter „Ticket“ einer Fahrt: Den Code baut der DB Navigator nur hochkant auf, also so lange nicht quer
+        boolean reiter = false;
+        if (suche(w, "reiseDetailsTabs") != null) for (Ziel x : z) if (x.n == null && beginnt(x.alles, "Ticket")) reiter = true;
+        if (!reiter) aufTicket = 0; else if (aufTicket == 0) aufTicket = android.os.SystemClock.uptimeMillis();
+        if (aufTicket > 0 && fragtNach == null) {
+            if (android.os.SystemClock.uptimeMillis() - aufTicket < 15000) { hin(); unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(500); return; }
+            aufTicket = -1;
+        }
         hin();
         if (fragtNach != null || sucht) return;
         boolean u = springen(w, z);
