@@ -116,6 +116,7 @@ Was am Gerät noch zu prüfen ist, steht in [TESTING.md](TESTING.md).
 | `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen, mehrere Empfänger; MMS werden nur gemeldet |
 | `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Weltuhr, Schlafenszeit, „Guten Morgen“ mit Wetter und Terminen |
 | `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen`, mit Erinnerung und „Als SMS senden“ |
+| `anmeldung/` | WLAN-Anmeldung | Anmeldeseiten von WLANs (Zug, Bibliothek, Hotel) als Liste mit Tasten bedienen |
 | `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone; auf dem MP02 bleibt Punkts eigener) |
 | `kalender/` | Kalender | iCloud oder ein anderer CalDAV-Kalender: ansehen, anlegen, ändern, löschen; Erinnerungen, Geburtstage; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
 | `karte/` | Karten | dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |

@@ -29,6 +29,7 @@ diktat       de.schlenstedt.mp02.diktat       -     diktat.apk         release
 karten       de.schlenstedt.mp02.karten       -     karten.apk         release
 tickets      de.schlenstedt.mp02.tickets      -     tickets.apk        release
 codes        de.schlenstedt.mp02.codes        -     codes.apk          release
+anmeldung    de.schlenstedt.mp02.anmeldung    -     anmeldung.apk      release
 rechner      de.schlenstedt.mp02.rechner      -     rechner.apk        release
 listen       de.schlenstedt.mp02.listen       -     listen.apk         privat
 frage        de.schlenstedt.mp02.frage        -     frage.apk          privat
