@@ -47,7 +47,10 @@ public final class Netz {
     }
 
     /** GET (form == null) oder POST mit Formularfeldern {name, wert, name, wert, …}. */
-    public static String call(Context c, String query, String... form) throws Exception {
+    public static String call(Context c, String query, String... form) throws Exception { return new String(laden(c, query, form), "UTF-8"); }
+
+    /** Wie call, aber die Antwort unveraendert als Bytes (z. B. ein PDF). */
+    public static byte[] laden(Context c, String query, String... form) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(API + (query == null ? "" : "?" + query)).openConnection();
         h.setConnectTimeout(10000);
         h.setReadTimeout(form.length > 0 ? 60000 : 15000);
@@ -66,7 +69,7 @@ public final class Netz {
             int code = h.getResponseCode();
             if (code == 403) throw new Exception(Punkt.text(c, "common_no_access", "No access"));
             if (code != 200) throw new Exception("HTTP " + code);
-            try (InputStream in = h.getInputStream()) { return new String(read(in), "UTF-8"); }
+            try (InputStream in = h.getInputStream()) { return read(in); }
         } finally { h.disconnect(); }
     }
 }

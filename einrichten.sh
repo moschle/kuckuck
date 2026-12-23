@@ -29,10 +29,10 @@ done
 echo "== Berechtigungen"
 rechte_vergeben
 
-echo "== Zugang zur eigenen Schnittstelle (Listen, Claude)"
+echo "== Zugang zur eigenen Schnittstelle (Listen, Claude, Tickets)"
 # Schluessel liegt nur Sekunden im gemeinsamen Download-Ordner: App sofort starten, sie uebernimmt und loescht die Datei
 if [ -f "$M/overlay/tools/mp02_token" ]; then
-  for a in $(namen privat); do
+  for a in $(namen privat) tickets; do
     adb push "$M/overlay/tools/mp02_token" /sdcard/Download/mp02_token_$a.txt >/dev/null
     adb shell am start -W -n "$(paket "$a")/.MainActivity" >/dev/null
     sleep 2

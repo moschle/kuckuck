@@ -15,18 +15,21 @@ cp extern/variant-abi-AnkiDroid-2.25.3-armeabi-v7a.apk "$D/apps/0_ankidroid.apk"
 cp apks/tt9-punkt.apk "$D/apps/0_tt9.apk"   # Traditional T9 (Apache-2.0) im Punkt-Look, Quelle: ~/Projects/tt9-punkt
 # apps.txt im Paket: nur die Apps, die drin sind (der Assistent und deinstallieren.sh lesen sie)
 awk '/^[[:space:]]*#/ || NF<5 || $5=="release"' apps.txt > "$D/apps.txt"
-cp release/installer.sh release/deinstallieren.sh release/zurueck.sh release/entsperren.sh release/sicher.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md release/SYSTEM-GUIDE.md ANLEITUNG.md GUIDE.md "$D/"
+cp release/installer.sh release/deinstallieren.sh release/zurueck.sh release/retten.sh release/entsperren.sh release/unlock.sh release/sicher.sh release/aussehen.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md release/SYSTEM-GUIDE.md ANLEITUNG.md GUIDE.md "$D/"
 echo "$V" > "$D/VERSION"   # der Assistent schreibt sie ins Telefon, damit es neue Versionen erkennt
 cp sys/wlancall.sh "$D/"   # WLAN-Call: drei Zeilen in die build.prop des eigenen Systemabbilds, fuer Schritt 4
+cp sys/speicher.sh "$D/"   # voller Datenspeicher (experimentell), fuer zurueck.sh
 cp sys/startbild.sh extern/boot/bootanimation.zip "$D/"   # Startbild von kuckuck (eigene Arbeit), fuer Schritt 4
 mkdir -p "$D/unlock/scripts" && cp release/unlock/LICENSE release/unlock/README.md "$D/unlock/" && cp release/unlock/scripts/*.py release/unlock/scripts/*.sh "$D/unlock/scripts/"   # Fork moschle/punkt-mp02-gen1-unlock (MIT, remowashere)
 mkdir -p "$D/tools" && cp vdexExtractor/bin/vdexExtractor vdexExtractor/LICENSE "$D/tools/" && mv "$D/tools/LICENSE" "$D/tools/LICENSE-vdexExtractor.txt"   # Apache-2.0, nur Mac mit Apple-Chip
-cp "release/MP02 einrichten.command" "$D/"; cp lk2nd-mp02.img "$D/lk2nd.img"; cp "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"
+cp "release/MP02 einrichten.command" "release/MP02 retten.command" "$D/"; cp lk2nd-mp02.img "$D/lk2nd.img"; cp "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"
 # Selbstpruefung: jede App der Liste liegt im Paket
 for a in $(namen release); do [ -s "$D/apps/$a.apk" ] || { echo "FEHLT im Paket: $a"; exit 1; }; done
 cp release/LIESMICH.txt release/README.txt release/LICENSES.txt "$D/"
 # adb/fastboot (Apache-2.0, siehe LICENSES.txt) beilegen, damit der Assistent ohne Homebrew auskommt
 for w in adb fastboot; do if [ -x /opt/homebrew/bin/$w ]; then mkdir -p "$D/tools"; cp -L /opt/homebrew/bin/$w "$D/tools/"; fi; done
+# mke2fs der Platform-Tools (e2fsprogs, GPL-2.0) beilegen: zurueck.sh und retten.sh legen damit cache neu an
+if [ -L /opt/homebrew/bin/fastboot ]; then K="$(cd /opt/homebrew/bin && cd "$(dirname "$(readlink fastboot)")" && pwd)/mke2fs"; if [ -x "$K" ]; then cp "$K" "$D/tools/"; fi; fi
 if [ -L /opt/homebrew/bin/adb ]; then N="$(dirname "$(readlink /opt/homebrew/bin/adb)")/NOTICE.txt"; if [ -f "$N" ]; then cp "$N" "$D/tools/NOTICE-platform-tools.txt"; fi; fi
 # Fenster-Assistent fuer macOS; Quelltext vorher nach UTF-16 mit BOM, damit osacompile die Umlaute sicher liest
 if command -v osacompile >/dev/null; then

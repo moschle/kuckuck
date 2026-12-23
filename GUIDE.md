@@ -94,7 +94,15 @@ OK start/pause/continue · 4/6 breathing pace or time · 0 twice ends · Back: l
 1/3 change place · 0 weather here · * reload
 
 ## Tickets and Codes
-OK: ticket big and bright · 0 twice removes · put new tickets (.pkpass) or codes (codes.txt) into the Download folder
+OK: ticket big and bright · 0 twice removes · put new tickets (.pkpass, PDF, screenshot) or codes (codes.txt) into the Download folder
+
+Train tickets from mail (own server only): the server looks for Deutsche Bahn tickets in the mailbox whenever the app asks, that is when opened, on “Fetch new tickets” and four times a day. It only reads; mails stay unread. For other tickets, the BahnCard or the Deutschlandticket, mail the PDF or a screenshot to yourself with just “MP02” as the subject. The phone has no mail access.
+
+On the train: OK shows the ticket, OK again the BahnCard, up goes back to the ticket. Down shows the trip with trains, platforms and reserved seats (as booked). Name and validity of BahnCard and Deutschlandticket are read from the code; the app reminds you 14 or 3 days before they expire, and once after.
+
+“Call Deutsche Bahn” at the end of the list shows the booking number and opens it in the phone app. To use your own number, such as the BahnBonus status line, put it into `bahn_nummer.txt` in the server’s data folder.
+
+BahnCard 25/50: put the substitute PDF from your bahn.de account there (BahnCard → Details → “Ersatzdokument anzeigen”). Trips older than 14 days move to “Older tickets”; nothing is deleted.
 
 ## Claude
 OK sends · up/down scroll · # new question
