@@ -36,6 +36,8 @@
 - **More robust:** hint about charge-only cables while waiting for the phone; `vdexExtractor` is built from source if it is missing; the test install waits for the phone to settle and has a time limit.
 - **Docs:** "Learnt on a second MP02" in SYSTEM-GUIDE.md / ANLEITUNG-SYSTEM.md.
 - **New (MP02, experimental, only when explicitly chosen):** full data storage after going back. Android 8.1 creates /data with only 1.6 GB instead of 13 GB after an erase. `speicher.sh bauen` has the phone build an empty file system of full size with its own make_f2fs, and `zurueck.sh` flashes it when you answer FULL. Done by hand on one MP02; the procedure as a whole has not yet run on any device. A factory reset does not help (SYSTEM-GUIDE.md).
+- **Changed – Back and hang-up key:** Back goes exactly one level back everywhere, even when held too long. During a call Back no longer hangs up, it only leaves the screen; while ringing it silences the ringer. Maps can be left again with a connection selected. In Messages and Chat, Back leads from the conversation to the list. On the home screen Back opens the player only after a short rest. Drafts and snooze survive the hang-up key.
+- **New (MP02, system image):** `sys/auflegen.sh` stops Punkt's system from closing the kuckuck home screen along with the apps when you press the hang-up key.
 
 ## 2.2.1 – 22 Dec 2026
 - **Fixed (MP02, important):** `zurueck.sh` only erased cache. The MP02 does not create cache itself, so the start then stayed on the first Punkt picture. cache is now recreated as ext4 and read back.

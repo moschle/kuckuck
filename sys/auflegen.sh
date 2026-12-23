@@ -1,7 +1,7 @@
 #!/bin/bash
 # Auflegen fuehrt zuverlaessig zum Startbildschirm: behebt einen Fehler in Punkts services.jar (PhoneWindowManager.goHome).
 #
-# NOCH AUF KEINEM GERAET GELAUFEN. Geprueft: Bauen, Einsetzen ins Abbild und die Wirkung in einem Nachbau im Emulator.
+# Gelaufen auf einem MP02 der 1. Generation (EU.02.01.0091): vorher beendete Auflegen den Startbildschirm in 4 von 4 Versuchen mit, danach in 0 von 8.
 #
 # Fehler: goHome() startet den Startbildschirm und beendet danach alle zuletzt benutzten Anwendungen. Ausgenommen sind nur
 # Punkts eigener Start und der alte Wecker. Ist ein anderer Start (kuckuck) schon vorn, beendet es ihn gleich mit.
@@ -61,4 +61,4 @@ debugfs -R "dump $P $W/zurueck.jar" "$IMG" >/dev/null 2>&1 || true
 cmp -s "$W/neu.jar" "$W/zurueck.jar" || { echo "FEHLER: services.jar im Abbild stimmt nicht, Abbild NICHT flashen" >&2; cat "$W/log" >&2; exit 1; }
 debugfs -R "ea_list $P" "$IMG" 2>/dev/null | grep -q 'system_file' || { echo "FEHLER: SELinux-Etikett fehlt, Abbild NICHT flashen" >&2; exit 1; }
 e2fsck -fn "$IMG" >"$W/log" 2>&1 || { echo "FEHLER: Dateisystem fehlerhaft, Abbild NICHT flashen" >&2; cat "$W/log" >&2; exit 1; }
-echo "Fertig: $IMG ist geaendert, aber nicht geflasht. Der Stand ist noch auf keinem Geraet gelaufen."
+echo "Fertig: $IMG ist geaendert, aber nicht geflasht."

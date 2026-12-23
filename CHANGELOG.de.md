@@ -36,6 +36,8 @@
 - **Robuster:** Hinweis auf reine Ladekabel beim Warten auf das Telefon; `vdexExtractor` wird aus dem Quelltext gebaut, wenn er fehlt; die Probe-Installation wartet, bis das Telefon zur Ruhe kommt, und hat eine Zeitgrenze.
 - **Anleitung:** „Gelernt an einem zweiten MP02“ in ANLEITUNG-SYSTEM.md / SYSTEM-GUIDE.md.
 - **Neu (MP02, experimentell, nur auf ausdrückliche Wahl):** Voller Datenspeicher nach dem Zurücksetzen. Android 8.1 legt /data nach dem Löschen nur mit 1,6 GB statt 13 GB an. `speicher.sh bauen` lässt das Telefon mit seinem eigenen make_f2fs ein leeres Dateisystem in voller Größe erzeugen, `zurueck.sh` spielt es auf die Antwort VOLL hin auf. Auf einem MP02 von Hand gelungen; der Ablauf als Ganzes ist noch an keinem Gerät gelaufen. Ein Werksreset ist keine Abhilfe (ANLEITUNG-SYSTEM.md).
+- **Geändert – Zurück und Auflegen:** Zurück geht überall genau eine Ebene zurück, auch wenn man die Taste zu lange hält. Im Gespräch legt Zurück nicht mehr auf, es verlässt nur den Bildschirm; beim Klingeln schaltet es den Ton aus. Aus der Karte kommt man auch mit gewählter Verbindung wieder hinaus. In Nachrichten und Chat führt Zurück aus dem Verlauf zur Liste. Vom Startbildschirm öffnet Zurück die Wiedergabe erst nach kurzer Ruhe. Entwürfe und Schlummern überstehen das Auflegen.
+- **Neu (MP02, Systemabbild):** `sys/auflegen.sh` behebt, dass Punkts System beim Auflegen auch den Startbildschirm von kuckuck beendet.
 
 ## 2.2.1 – 22.12.2026
 - **Behoben (MP02, wichtig):** `zurueck.sh` löschte cache nur. Das MP02 legt cache nicht selbst an, der Start blieb danach beim ersten Punkt-Bild stehen. Jetzt wird cache als ext4 neu angelegt und zurückgelesen.
