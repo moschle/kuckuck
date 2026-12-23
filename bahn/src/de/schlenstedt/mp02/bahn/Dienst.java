@@ -7,6 +7,7 @@ import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.util.Log;
 import android.view.KeyEvent;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -48,12 +49,13 @@ public class Dienst extends AccessibilityService {
     final Runnable neu = () -> { faellig = 0; lesen(); };
     int was = -1;               // offener Auftrag, -1 = keiner
     static boolean kontrolle;   // Aufruf aus der Ticketkontrolle: danach zum Startbildschirm, Ersatz ist deren Ansicht
-    boolean karteGedrueckt, codeDa;   // D-Ticket, BahnCard: Karte geoeffnet, ihr Code war zu sehen
+    boolean karteGedrueckt, seiteDa, codeDa;   // D-Ticket, BahnCard: Karte gedrueckt, ihre Seite ist da, ihr Code war zu sehen
     boolean bildDa; int blatt, bildVersuche; long begonnen;
     boolean gesprungen;         // Reiter bzw. Verbindung schon angesteuert
     Ziel tippt;                 // Feld, fuer das gerade die Eingabeseite (Tippen) offen ist
     String feldName;            // seine Beschriftung: daran wird es wiedergefunden, denn wie viele Felder gerade da sind, wechselt beim Rollen
     int versuche;
+    boolean tippenDa, zurueck;   // die Eingabeseite war vorn; sie hat sich gemeldet (Text oder Abbruch)
     String einsetzen;           // fertig getippt, kommt ins Feld, sobald der DB Navigator wieder vorn ist
     boolean unterwegs, sucht;   // Punkt zeigen; Angebote werden gerade durchgegangen
     boolean bewegt;             // seit dem letzten Druck in der Liste gelaufen: dann die Auswahl beim Nachladen halten, sonst steht sie oben
@@ -70,7 +72,7 @@ public class Dienst extends AccessibilityService {
     WindowManager.LayoutParams lp;
 
     @Override protected void onServiceConnected() { da = this; lauschen(false); }
-    @Override public void onDestroy() { da = null; weg(); super.onDestroy(); }
+    @Override public void onDestroy() { da = null; weg(); hell(false); super.onDestroy(); }
     @Override public void onInterrupt() { }
 
     void lauschen(boolean an) {
@@ -81,15 +83,15 @@ public class Dienst extends AccessibilityService {
     }
 
     void auftrag(int w) {
-        was = w; karteGedrueckt = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
-        weg();
+        was = w; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
+        weg(); hell(false);
         lauschen(true);
         nachher(600);
     }
 
     void ende(String paket) {
         was = -1; fragtNach = null; h.removeCallbacks(neu); faellig = 0;
-        lauschen(false); weg();
+        lauschen(false); weg(); hell(false);
         if (paket == null) return;
         Intent i = getPackageManager().getLaunchIntentForPackage(paket);
         // SINGLE_TOP: Karten kommt so zurueck, wie es war, egal womit es geoeffnet wurde
@@ -107,6 +109,7 @@ public class Dienst extends AccessibilityService {
 
     void hin() {
         if (haengt) return;
+        zeilen = new ArrayList<>();   // die neue Liste ist leer: OK darf nichts von vorher druecken
         liste = new Punkt.Liste(this) {
             @Override public boolean onKeyDown(int c, KeyEvent e) { return taste(c, e) || super.onKeyDown(c, e); }
             final android.graphics.Paint pp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -206,23 +209,36 @@ public class Dienst extends AccessibilityService {
         if (paket.isEmpty() && haengt && ohne++ < 15) { nachher(400); return; }
         if (!paket.isEmpty()) ohne = 0;
         if (!MainActivity.DB.equals(paket)) {
-            if (tippt != null && paket.equals(getPackageName())) { weg(); return; }   // Eingabeseite offen
-            weg(); fragtNach = null; sucht = false; tippt = null; einsetzen = null;   // eine offene Rueckfrage gilt nur auf ihrer Seite
+            if (tippt != null && paket.equals(getPackageName())) { tippenDa = true; weg(); return; }   // Eingabeseite offen
+            weg(); if (!paket.isEmpty()) hell(false); fragtNach = null; sucht = false; tippt = null; einsetzen = null;   // eine offene Rueckfrage gilt nur auf ihrer Seite
             if (paket.equals(getPackageName()) || paket.contains(".mp02.") || paket.contains("launcher")) { if (android.os.SystemClock.uptimeMillis() - gedrueckt > 3000 && gedrueckt > 0) ende(null); }
             return;
         }
         if (tippt != null) {   // zurueck von der Eingabeseite
-            if (einsetzen != null && !setzen(w) && versuche++ < 12) { hin(); nachher(400); return; }   // die Seite baut sich nach dem Drehen erst auf
+            if (!zurueck && !tippenDa && android.os.SystemClock.uptimeMillis() - gedrueckt < 10000) { nachher(500); return; }   // sie startet noch
+            if (einsetzen != null && !setzen(w)) {
+                if (versuche++ < 12) { hin(); nachher(400); return; }   // die Seite baut sich nach dem Drehen erst auf
+                Punkt.toast(this, getString(R.string.nicht_eingesetzt));
+            }
             tippt = null; einsetzen = null; nachher(500);
         }
-        // Die Seite der Karte zeigt ihren Code selbst; stehen bleibt sie ohne Liste davor, auch solange sie laedt
-        if (code(w) || karteGedrueckt && suche(w, "TESTTAG_REISEN_LIST") == null) {
-            if (karteGedrueckt && !codeDa) { codeDa = true; if (BuildDebug.AN) Log.i("BAHN", "Code nach " + (android.os.SystemClock.uptimeMillis() - begonnen) + " ms"); }
-            weg(); if (codeDa && !bildDa) insBild(w); return;
-        }
-        if (codeDa) {   // Code weggerollt: stehen lassen. Zurueck unter „Reisen“: fertig
-            if (suche(w, "TESTTAG_REISEN_LIST") != null) { if (kontrolle) { ende(null); startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } else ende(getPackageName()); }
-            return;
+        if (code(w) && !karteGedrueckt) { weg(); return; }   // Ticket einer Fahrt
+        if (karteGedrueckt) {   // D-Ticket, BahnCard: ihre Seite zeigt den Code selbst
+            if (suche(w, "TESTTAG_REISEN_LIST") != null) {
+                if (seiteDa) { fertigGezeigt(); return; }   // wieder unter „Reisen“
+            } else {
+                seiteDa = true;
+                if (code(w) || suche(w, "ticketbarcode") != null) {
+                    if (!codeDa) { codeDa = true; hell(true); if (BuildDebug.AN) Log.i("BAHN", "Code nach " + (android.os.SystemClock.uptimeMillis() - begonnen) + " ms"); }
+                    weg(); if (!bildDa) insBild(w); return;
+                }
+                if (!codeDa) {   // laedt noch; ohne Liste davor, sonst baut sich die Seite nicht auf
+                    if (android.os.SystemClock.uptimeMillis() - begonnen > 20000) { ersatz(); return; }
+                    weg(); nachher(400); return;
+                }
+                if (!kaufseite(w)) { weg(); return; }   // Code weggerollt
+                karteGedrueckt = false; gesprungen = true; hell(false);   // von der Karte aus weitergegangen: wieder mit Liste und Rueckfrage
+            }
         }
         List<Ziel> z = new ArrayList<>();
         sammeln(w, z);
@@ -310,11 +326,38 @@ public class Dienst extends AccessibilityService {
     /** „Ganz zeigen“ und seitenweises Rollen treffen hier nicht (Webseite in einer rollenden Seite), darum langsam wischen. */
     void hochschieben() {
         android.graphics.Point g = new android.graphics.Point(); ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealSize(g);
-        if (!codeDa || vorn() == null || g.y > 400) return;   // grosser Bildschirm: passt ohnehin
+        if (!codeDa || !karteGedrueckt || vorn() == null || g.y > 400) return;   // grosser Bildschirm: passt ohnehin
         android.graphics.Path weg = new android.graphics.Path(); weg.moveTo(g.x / 2f, g.y * 0.8f); weg.lineTo(g.x / 2f, g.y * 0.55f);
         boolean ok = dispatchGesture(new android.accessibilityservice.GestureDescription.Builder()
             .addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(weg, 0, 600)).build(), null, null);
         if (BuildDebug.AN) Log.i("BAHN", "Code nach oben schieben: " + ok + " " + g);
+    }
+    void fertigGezeigt() {
+        if (!kontrolle) { ende(getPackageName()); return; }
+        ende(null);
+        startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+    /** Etwas zu kaufen auf der Seite? Nur Schaltflaechen und Kennungen zaehlen: im Text einer Fahrkarte stehen auch Preise. */
+    static boolean kaufseite(AccessibilityNodeInfo w) {
+        if (suche(w, "TESTTAG_PREISLASCHE") != null || suche(w, "angebote_") != null || suche(w, "gewaehltes_angebot") != null) return true;
+        List<Ziel> z = new ArrayList<>(); sammeln(w, z);
+        for (Ziel x : z) if (x.n != null && KAUFEN.matcher(x.alles).find()) return true;
+        return false;
+    }
+    View licht;
+    final Runnable dunkel = () -> hell(false);
+    /** Solange der Code zu sehen ist: volle Helligkeit, Schirm bleibt an. Lesegeraete brauchen Kontrast. */
+    void hell(boolean an) {
+        h.removeCallbacks(dunkel);
+        WindowManager m = (WindowManager) getSystemService(WINDOW_SERVICE);
+        if (!an) { if (licht != null) try { m.removeViewImmediate(licht); } catch (Exception ignored) { } licht = null; return; }
+        h.postDelayed(dunkel, 10 * 60000L);
+        if (licht != null) return;
+        WindowManager.LayoutParams l = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON, PixelFormat.TRANSLUCENT);
+        l.screenBrightness = 1f;
+        View v = new View(this);
+        try { m.addView(v, l); licht = v; } catch (Exception ignored) { }
     }
     void ersatz() {
         int w = was; ende(null);
@@ -555,20 +598,22 @@ public class Dienst extends AccessibilityService {
     void tippen(Ziel x) {
         String steht = s(x.n.getText()), name = x.alles.replaceFirst(LOESCHEN, "");
         if (name.startsWith(steht + " · ")) name = name.substring(steht.length() + 3); else steht = "";   // nur die Beschriftung
-        tippt = x; feldName = name; einsetzen = null; versuche = 0;
+        tippt = x; feldName = name; einsetzen = null; versuche = 0; tippenDa = false; zurueck = false;
         tastatur(true);
         startActivity(new Intent(this, Tippen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra("name", name).putExtra("text", x.n.isPassword() ? "" : steht).putExtra("geheim", x.n.isPassword()));
     }
     /** Von Tippen: null = abgebrochen. */
-    void getippt(String text) { einsetzen = text; nachher(300); }
+    void getippt(String text) { if (tippt == null) return; zurueck = true; einsetzen = text; nachher(300); }
     /** Der DB Navigator hat sich inzwischen gedreht, der Knoten kann neu sein: dasselbe Feld an der Beschriftung suchen. */
     boolean setzen(AccessibilityNodeInfo w) {
         List<AccessibilityNodeInfo> l = new ArrayList<>(); felder(w, l);
-        AccessibilityNodeInfo n = null;
-        for (AccessibilityNodeInfo f : l) { String a = alles(f).replaceFirst(LOESCHEN, ""); if (a.equals(feldName) || a.endsWith(" · " + feldName)) n = f; }
+        AccessibilityNodeInfo n = null; int treffer = 0;
+        for (AccessibilityNodeInfo f : l) { String a = alles(f).replaceFirst(LOESCHEN, ""); if (a.equals(feldName) || a.endsWith(" · " + feldName)) { n = f; treffer++; } }
+        if (treffer > 1) n = tippt.n.refresh() ? tippt.n : null;   // zwei Felder heissen gleich: nur das gedrueckte, sonst keins
+        if (treffer > 1 && n == null) return false;
         if (n == null) { rollen(w, versuche < 4 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD); return false; }   // gerade nicht im Bild
-        if (versuche > 0 && s(n.getText()).startsWith(s(einsetzen))) return true;   // steht drin
+        if (versuche > 0 && s(n.getText()).startsWith(s(einsetzen)) || versuche > 4 && !s(n.getText()).isEmpty()) return true;   // steht drin
         android.os.Bundle b = new android.os.Bundle();
         b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, einsetzen);
         n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);

@@ -27,4 +27,5 @@
     <string name="common_home">Home</string>
     <string name="kopie">Saved copy only</string>
     <string name="keine_karte">Not found in DB Navigator</string>
+    <string name="nicht_eingesetzt">Text not entered</string>
 </resources>

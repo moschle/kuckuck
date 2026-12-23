@@ -12,6 +12,12 @@ import java.util.List;
 public class Tippen extends de.schlenstedt.mp02.ui.Seite {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        neu();
+    }
+    /** Lebt die Seite noch von einem frueheren Feld (mit Auflegen verlassen), gilt trotzdem das neue. */
+    @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); setIntent(i); neu(); }
+
+    void neu() {
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN);
         Punkt.fenster(this);
         Punkt.Liste liste = new Punkt.Liste(this);
@@ -23,7 +29,7 @@ public class Tippen extends de.schlenstedt.mp02.ui.Seite {
         feld.setInputType(InputType.TYPE_CLASS_TEXT | (geheim ? InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS));
         String t = getIntent().getStringExtra("text");
         if (t != null) { feld.setText(t); feld.setSelection(t.length()); }
-        feld.setOnEditorActionListener((v, a, e) -> { fertig(feld.getText().toString().trim()); return true; });
+        feld.setOnEditorActionListener((v, a, e) -> { String x = feld.getText().toString(); fertig(geheim ? x : x.trim()); return true; });
         FrameLayout f = new FrameLayout(this);
         f.addView(liste, new FrameLayout.LayoutParams(-1, -1));
         f.addView(feld);
