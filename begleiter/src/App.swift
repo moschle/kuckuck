@@ -170,7 +170,7 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
     private func ablegen(_ datei: URL, _ name: String, _ t: Telefon) async -> String? {
         defer { try? FileManager.default.removeItem(at: datei) }
         do { try await t.senden(datei, nach: "/sdcard/Download/" + name, griff: Griff()) { _ in } } catch { return (error as? Fehler)?.text ?? tx("Nicht angekommen", "Did not arrive") }
-// frisch oeffnen: „Tickets“ sieht nur nach neuen Dateien, wenn es in den Vordergrund kommt, nicht wenn es dort schon ist oder das Telefon schlaeft
+        // frisch oeffnen: „Tickets“ sieht nur nach neuen Dateien, wenn es in den Vordergrund kommt, nicht wenn es dort schon ist oder das Telefon schlaeft
         if await t.sh("input keyevent 224; wm dismiss-keyguard; sleep 1; am start --activity-clear-task -n de.schlenstedt.mp02.tickets/.MainActivity 2>&1").text.contains("Error") { return tx("Die App „Tickets“ fehlt auf dem Telefon", "The Tickets app is missing on the phone") }
         // uebernommen ist die Datei erst, wenn sie aus Download verschwunden ist
         let weg = await t.sh("i=0; while [ -e \(q("/sdcard/Download/" + name)) ] && [ $i -lt 30 ]; do sleep 0.5; i=$((i+1)); done; [ ! -e \(q("/sdcard/Download/" + name)) ]").code == 0
