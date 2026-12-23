@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.telefon;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -28,18 +27,18 @@ import java.util.Map;
 
 /**
  * Anrufliste wie bei Punkt: oben „Alle löschen“ und „Verpasste Anrufe“, darunter die Anrufe (gleiche Nummer hintereinander
- * zusammengefasst). Punkt = Auswahl (Anrufen, Nachricht senden, Speichern/Kontakt anzeigen, Löschen, darunter die einzelnen
- * Anrufe mit Dauer). Anruftaste = sofort anrufen, Ziffern = Waehlfeld.
+ * zusammengefasst). Punkt = Auswahl (Anrufen, Nachricht senden, Speichern/Kontakt anzeigen, Löschen); Punkt auf dem Eintrag
+ * selbst zeigt die einzelnen Anrufe mit Art und Dauer (Punkts CallTimeListActivity). Anruftaste = sofort anrufen, Ziffern = Waehlfeld.
  * Besser als das Original: Namen ueber PhoneLookup (+49… = 0…), eine Abfrage je Nummer, im Hintergrund, Cursor geschlossen.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String[] RECHTE = {Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALL_LOG,
         Manifest.permission.WRITE_CALL_LOG, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE,
         Manifest.permission.ANSWER_PHONE_CALLS};
     // Feste Schluessel (Tags) der Menuezeilen; angezeigt wird text(…) aus den Ressourcen
     static final String ALLE_LOESCHEN = "Alle löschen", VERPASSTE = "Verpasste Anrufe", ALLE = "Alle Anrufe",
         STANDARD = "Als Telefon-App festlegen", ANRUFEN = "Anrufen", SMS = "Nachricht senden", SPEICHERN = "Nummer speichern",
-        ANZEIGEN = "Kontakt anzeigen", LOESCHEN = "Löschen", NEIN = "Nicht löschen", NEU = "Neuer Kontakt",
+        ANZEIGEN = "Kontakt anzeigen", LOESCHEN = "Löschen", NEIN = "Nein", ZEITEN = "Anrufzeiten", NEU = "Neuer Kontakt",
         VORHANDEN = "Zu Kontakt hinzufügen";
 
     static final class Eintrag {
@@ -49,7 +48,7 @@ public class MainActivity extends Activity {
         final List<long[]> anrufe = new ArrayList<>(); // id, typ, datum, dauer
     }
 
-    static final int LISTE = 0, OPTIONEN = 1, FRAGE = 2, SICHERN = 3;
+    static final int LISTE = 0, OPTIONEN = 1, FRAGE = 2, SICHERN = 3, ANRUFZEITEN = 4;
     Punkt.Liste liste;
     int modus, selListe = -1, laeuft;
     boolean nurVerpasst, frageAlle;
@@ -84,11 +83,16 @@ public class MainActivity extends Activity {
         laden();
     }
 
+    @Override protected void onPause() {
+        super.onPause();
+        if (modus == LISTE) selListe = liste.selected(); // nach einem Anruf an derselben Stelle weiter
+    }
+
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
         modus = LISTE; selListe = -1; offen = null;
-        if (i != null && i.hasExtra("filter")) nurVerpasst = "verpasst".equals(i.getStringExtra("filter"));
+        nurVerpasst = i != null && "verpasst".equals(i.getStringExtra("filter"));
         zumGespraech(i);
     }
 
@@ -151,7 +155,7 @@ public class MainActivity extends Activity {
             case SPEICHERN: return getString(R.string.save_number);
             case ANZEIGEN: return getString(R.string.show_contact);
             case LOESCHEN: return getString(R.string.delete);
-            case NEIN: return getString(R.string.dont_delete);
+            case NEIN: return getString(R.string.no);
             case NEU: return getString(R.string.new_contact);
             case VORHANDEN: return getString(R.string.add_to_contact);
             default: return tag;
@@ -206,9 +210,16 @@ public class MainActivity extends Activity {
                     getContentResolver().update(CallLog.Calls.CONTENT_URI, v, CallLog.Calls.TYPE + "=" + CallLog.Calls.MISSED_TYPE + " AND " + CallLog.Calls.NEW + "=1", null);
                 }
             } catch (Exception ignored) { }
-            runOnUiThread(() -> { if (ich == laeuft) { eintraege = l; if (modus == LISTE) zeige(LISTE); else if (offen != null) frisch(); } });
+            runOnUiThread(() -> { if (ich == laeuft) { Object vor = modus == LISTE && selListe >= 0 && liste.current() != null ? liste.current().tag : null; eintraege = l; if (vor instanceof Eintrag) wieder((Eintrag) vor); if (modus == LISTE) zeige(LISTE); else if (offen != null) { frisch(); if (modus == OPTIONEN) { int s = liste.selected(); zeige(OPTIONEN); while (s-- > 0) liste.move(1); } } } });
         }).start();
         try { ((TelecomManager) getSystemService(TELECOM_SERVICE)).cancelMissedCallsNotification(); } catch (Exception ignored) { }
+    }
+
+    /** Ein neuer Anruf schiebt die Liste: die Auswahl bleibt beim selben Eintrag, sonst stuende dort jemand anderes. */
+    void wieder(Eintrag vor) {
+        int kopf = (Standard.istStandard(this) ? 0 : 1) + (nurVerpasst ? 1 : 2);
+        for (int i = 0; i < eintraege.size(); i++) for (long[] a : eintraege.get(i).anrufe) if (a[0] == vor.anrufe.get(0)[0]) { selListe = kopf + i; return; }
+        selListe = -1;
     }
 
     /** Nach dem Neuladen den geoeffneten Eintrag wiederfinden. */
@@ -245,20 +256,26 @@ public class MainActivity extends Activity {
             int kopf = it.size();
             trennerListe = kopf;
             for (Eintrag e : eintraege) it.add(eintrag(e, e));
-            if (eintraege.isEmpty()) it.add(new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null));
+            if (eintraege.isEmpty()) { Punkt.Item leer = new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null); leer.still = true; it.add(leer); }
             sel = selListe >= 0 ? selListe : kopf; // wie im Original: Fokus auf dem neuesten Anruf, das Menue liegt darueber
             liste.hint = getString(R.string.hint_log);
         } else if (m == OPTIONEN) {
             boolean nr = !offen.nummer.isEmpty();
             // wie Punkt (Bogen 02_anrufliste, L3/L4): oben der Eintrag selbst, gewaehlt gross mit Zeitpunkt darueber,
             // darunter die Handlungen; geht die Auswahl weiter, steht er als Zeile mit Pfeil und Uhrzeit darueber
-            it.add(eintrag(offen, null));   // wie Punkt: OK auf dem Eintrag selbst tut nichts, Anrufen steht darunter
+            it.add(eintrag(offen, ZEITEN));   // wie Punkt: OK auf dem Eintrag selbst zeigt die einzelnen Anrufe
             if (nr) { it.add(new Punkt.Item(text(ANRUFEN), null, ANRUFEN)); it.add(new Punkt.Item(text(SMS), null, SMS)); }
             if (offen.kontakt != null) it.add(new Punkt.Item(text(ANZEIGEN), offen.name, ANZEIGEN));
             else if (nr) it.add(new Punkt.Item(text(SPEICHERN), null, SPEICHERN));
             it.add(new Punkt.Item(text(LOESCHEN), null, LOESCHEN));
-            for (long[] a : offen.anrufe) // die einzelnen Anrufe (im Original eigener Bildschirm „Anrufzeiten“)
-                it.add(new Punkt.Item(wann(a[2]), art((int) a[1]) + (a[3] > 0 ? ", " + dauer(a[3]) : ""), null));
+            liste.hint = "";
+        } else if (m == ANRUFZEITEN) {   // eigene Seite: der Zeitpunkt gross, Art und Dauer klein darueber
+            for (long[] a : offen.anrufe) {
+                Punkt.Item z = new Punkt.Item(wann(a[2]), null, null);
+                String art = art((int) a[1]);
+                z.ueber = art.substring(0, 1).toUpperCase(Locale.getDefault()) + art.substring(1) + (a[3] > 0 ? ", " + dauer(a[3]) : "");
+                it.add(z);
+            }
             liste.hint = "";
         } else if (m == FRAGE) {
             it.add(new Punkt.Item(getString(R.string.yes), null, LOESCHEN));   // wie bei Punkt: „Alle Anrufe löschen?“ mit Ja vorn
@@ -269,7 +286,7 @@ public class MainActivity extends Activity {
         }
         liste.set(it, sel);
         if (m == LISTE) liste.trenner = trennerListe;
-        if (m == FRAGE) liste.frage = getString(frageAlle ? R.string.delete_all_calls : R.string.delete_entry) + "?";
+        if (m == FRAGE) liste.frage = getString(frageAlle ? (nurVerpasst ? R.string.delete_missed : R.string.delete_all_calls) : R.string.delete_entry) + "?";
     }
 
     void loeschen() {
@@ -279,12 +296,12 @@ public class MainActivity extends Activity {
                 StringBuilder s = new StringBuilder();
                 for (long[] a : offen.anrufe) s.append(s.length() > 0 ? "," : "").append(a[0]);
                 getContentResolver().delete(CallLog.Calls.CONTENT_URI, CallLog.Calls._ID + " IN (" + s + ")", null);
-                Punkt.toast(this, getString(R.string.deleted_from_log));
             }
         } catch (Exception x) { Punkt.toast(this, getString(R.string.delete_not_allowed)); }
+        if (frageAlle) eintraege = new ArrayList<>(); else eintraege.remove(offen);
         offen = null;
         selListe = -1;
-        modus = LISTE;
+        zeige(LISTE);       // sofort: die Optionen des geloeschten Eintrags duerfen nicht stehen bleiben
         laden();
     }
 
@@ -299,7 +316,7 @@ public class MainActivity extends Activity {
             case KeyEvent.KEYCODE_BACK:
                 if (modus == LISTE && nurVerpasst) { punkt(VERPASSTE); return true; }
                 if (modus == LISTE) return super.onKeyDown(c, e);
-                zeige(modus == SICHERN || (modus == FRAGE && !frageAlle) ? OPTIONEN : LISTE);
+                zeige(modus == SICHERN || modus == ANRUFZEITEN || (modus == FRAGE && !frageAlle) ? OPTIONEN : LISTE);
                 return true;
             case KeyEvent.KEYCODE_CALL: {
                 String n = tag instanceof Eintrag ? ((Eintrag) tag).nummer : modus != LISTE && offen != null ? offen.nummer : null;
@@ -329,6 +346,7 @@ public class MainActivity extends Activity {
 
     void punkt(Object tag) {
         if (tag instanceof Eintrag) { offen = (Eintrag) tag; zeige(OPTIONEN); return; }
+        if (ZEITEN.equals(tag)) { if (offen != null) zeige(ANRUFZEITEN); return; }
         if (STANDARD.equals(tag)) startActivity(new Intent(this, Standard.class));
         else if (ALLE_LOESCHEN.equals(tag)) { if (!eintraege.isEmpty()) { frageAlle = true; zeige(FRAGE); } }
         else if (VERPASSTE.equals(tag)) { nurVerpasst = !nurVerpasst; selListe = -1; eintraege = new ArrayList<>(); zeige(LISTE); laden(); }

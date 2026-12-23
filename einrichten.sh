@@ -57,5 +57,8 @@ else
   echo "Hinweis: Start/Telefon/Nachrichten sind noch nicht Standard – dafuer STANDARD=1 bash einrichten.sh"
 fi
 
+echo "== Apps einmal oeffnen (sonst kommen nach einem Neustart keine Wecker, Termine und Chat-Meldungen)"
+einmal_oeffnen
+
 adb shell sync
 echo "FERTIG"

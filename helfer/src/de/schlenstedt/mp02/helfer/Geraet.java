@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.helfer;
 
-import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.content.Context;
 import android.content.Intent;
@@ -28,8 +27,9 @@ import java.util.List;
  * Was eine App nicht selbst schalten darf (Netze waehlen, Hotspot, Flugmodus, Uhr von Hand), oeffnet die Seite des Telefons.
  * Tasten: hoch/runter · Punkt-Taste schaltet oder oeffnet · links/rechts aendert die Lautstaerke · Zurueck.
  */
-public class Geraet extends Activity {
+public class Geraet extends de.schlenstedt.mp02.ui.Seite {
     Punkt.Liste liste;
+    de.schlenstedt.mp02.ui.Lautstaerke lautseite;   // Punkts Seite: nur die Zahl, hoch/runter stellt
     String seite = "netz";
     int tonArt;                       // beim Auswaehlen eines Tons: RingtoneManager.TYPE_…
     List<String[]> toene;             // Titel, Uri
@@ -47,6 +47,7 @@ public class Geraet extends Activity {
         liste = new Punkt.Liste(this);
         liste.grund = Punkt.SCHWARZ;   // wie Punkts Einstellungen
         setContentView(liste);
+        lautseite = de.schlenstedt.mp02.ui.Lautstaerke.ueber(this);
     }
 
     @Override protected void onResume() { super.onResume(); Punkt.fenster(this); fill(liste.selected()); }
@@ -149,13 +150,18 @@ public class Geraet extends Activity {
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         Punkt.Item it = liste.current();
         String k = it == null ? "" : (String) it.tag;
+        if (lautseite.zeigt()) {
+            if (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_DOWN) lautseite.seite(Integer.parseInt(k.substring(1)), c == KeyEvent.KEYCODE_DPAD_UP ? 1 : -1);
+            else if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { lautseite.weg(); fill(liste.selected()); }
+            else return super.onKeyDown(c, e);
+            return true;
+        }
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); anhoeren(); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); anhoeren(); return true;
             case KeyEvent.KEYCODE_DPAD_LEFT: case KeyEvent.KEYCODE_DPAD_RIGHT:
                 if (k.startsWith("l")) {
-                    int s = Integer.parseInt(k.substring(1));
-                    try { audio().adjustStreamVolume(s, c == KeyEvent.KEYCODE_DPAD_RIGHT ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0); } catch (Exception ex) { liste.status(t("Nicht erlaubt", "Not allowed")); }
+                    de.schlenstedt.mp02.ui.Lautstaerke.stelle(audio(), Integer.parseInt(k.substring(1)), c == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
                     fill(liste.selected());
                 }
                 return true;
@@ -173,7 +179,7 @@ public class Geraet extends Activity {
                         RingtoneManager.setActualDefaultRingtoneUri(this, tonArt, Uri.parse(toene.get(Integer.parseInt(k.substring(1)))[1]));
                         seite = "ton"; fill(merk); return true;
                     }
-                    else if (k.startsWith("l")) return true;
+                    else if (k.startsWith("l")) { lautseite.seite(Integer.parseInt(k.substring(1)), 0); return true; }
                 } catch (Exception ex) { liste.status(t("Nicht erlaubt – über den Assistenten einrichten", "Not allowed – set up with the assistant")); }
                 fill(liste.selected());
                 return true;

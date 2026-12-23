@@ -6,12 +6,11 @@
 # Meldungen auf Deutsch, wenn der Rechner auf Deutsch steht, sonst Englisch (tx in gemeinsam.sh).
 set -uo pipefail
 cd "$(dirname "$0")"
-G=$'\e[38;5;114m'; D=$'\e[2m'; A=$'\e[0m'
-schritt() { echo; echo "${G}● $1${A}"; }
 . ./gemeinsam.sh   # App-Liste (apps.txt), Berechtigungen, Einstellungen, Sprache (tx) – dieselben wie einrichten.sh im Repo
-frage() { read -r -p "  $1 $(tx "[j/n]" "[y/n]") " x; case "$x" in j|J|y|Y) return 0 ;; *) return 1 ;; esac; }
+. ./aussehen.sh    # Farben, Meldungen (ok, warn, stopp, frage), Warten auf das Telefon mit Kabelhinweis – wie entsperren.sh
+G=$C_G; D=$C_D; A=$C_0
+schritt() { zeile_leeren; echo; echo "${G}● $1${A}"; }   # eigene Fassung: „2/8  Text“ in einem Stueck
 weiter() { read -r -p "${D}  $(tx "Enter = weiter" "Enter = continue") ${A}" _; }
-stopp() { echo "  ✕ $1"; exit 1; }
 PAUSE=${PAUSE:-120}
 
 clear
@@ -49,16 +48,17 @@ if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
             Einstellungen › System › Entwickleroptionen › „USB-Debugging“ an
   Kabel direkt an den Rechner. Auf dem Telefon „Zulassen“ bestaetigen.
   Mac: Fragt er, ob das Zubehoer verbunden werden darf → „Erlauben“.
+  Laedt das Telefon, wird aber nicht gefunden? Dann ist es meist ein reines Ladekabel.
 TXT
 else cat <<'TXT'
   On the MP02:  Settings › About › tap “Build number” 7× → developer options on
                 Settings › System › Developer options › “USB debugging” on
   Cable straight into the computer. Confirm “Allow” on the phone.
   Mac: if it asks whether the accessory may connect → “Allow”.
+  Phone charges but is not found? Then it is usually a charge-only cable.
 TXT
 fi
-tx "  Warte auf das Telefon …" "  Waiting for the phone …"
-adb wait-for-device </dev/null
+telefon_warten 20   # erklaert unterwegs: „Zulassen“ am Telefon, Ladekabel ohne Daten, Zubehoer-Freigabe am Mac
 modell=$(adb shell getprop ro.product.model </dev/null | tr -d '\r')
 if ist_mp02; then echo "  ok: $modell"
 else
@@ -131,9 +131,8 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
     bootloader_vorbereiten
     fastboot flash system system.img || stopp "$(tx "Aufspielen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen, zurueck.sh starten." "Flashing failed. Do NOT restart the phone, keep the cable in, run zurueck.sh.")"
     fastboot reboot
-    tx "  Warte auf den Neustart …" "  Waiting for the restart …"; adb wait-for-device </dev/null
-    [ -n "$ohnebide" ] || adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' </dev/null
-    [ -z "$ohnebide" ] || ohnebide_pruefen system.img.mitbide   # mit Zeitgrenze; bei Problemen zurueck zum Abbild mit BIDE
+    if [ -z "$ohnebide" ]; then android_warten 0
+    else ohnebide_pruefen system.img.mitbide; fi   # ohne BIDE: mit Zeitgrenze, bei Problemen zurueck zum Abbild mit BIDE
   fi
 else
   tx "  Uebersprungen (kein system.img neben dem Assistenten). Siehe ANLEITUNG-SYSTEM.md." "  Skipped (no system.img next to the assistant). See SYSTEM-GUIDE.md."
@@ -244,6 +243,7 @@ if adb shell pm list packages "$P.chat" </dev/null | tr -d '\r' | grep -q "packa
   else tx "  ✕ nicht angekommen (nur https-Adressen)" "  ✕ did not arrive (https addresses only)"; fi
   unset cu ct
 fi
+einmal_oeffnen   # sonst kommen nach einem Neustart keine Wecker, Termine und Chat-Meldungen, bis jede App einmal offen war
 
 fi
 

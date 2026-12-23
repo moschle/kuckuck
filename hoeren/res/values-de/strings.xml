@@ -44,13 +44,9 @@
     <string name="loading_failed">Laden fehlgeschlagen</string>
     <string name="nothing_selected">Nichts ausgewählt</string>
     <string name="part_n">Teil %1$s</string>
-    <string name="playing">Läuft</string>
-    <string name="paused_cap">Pause</string>
     <string name="sleep_min">Schlaf %1$d min</string>
     <string name="playback_error">Wiedergabefehler (%1$d)</string>
     <string name="file_unreadable">Datei nicht lesbar</string>
     <string name="station_interrupted">Sender unterbrochen</string>
     <string name="channel_playback">Wiedergabe</string>
-    <string name="playing_speed">läuft · %1$s×</string>
-    <string name="paused">pausiert</string>
 </resources>

@@ -23,8 +23,9 @@ Den ganzen Weg hat **remowashere** herausgefunden und aufgeschrieben (MIT-Lizenz
    `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`
 3. Die Installationssperre in `services.jar` aufheben, wie in der Anleitung beschrieben.
 
-**Eingebaut (experimentell):** `entsperren.sh` (der Assistent bietet es an, wenn die Sperre aktiv ist) geht genau diese Schritte
-mit Prüfung nach jedem Schritt: OEM-Entsperrung prüfen → `fastboot flashing unlock` (löscht alle Daten) → Vollsicherung
+**Eingebaut (experimentell):** `entsperren.sh` (der Assistent bietet es an, wenn die Sperre aktiv ist; auf Englisch: `./unlock.sh`)
+geht genau diese Schritte mit Prüfung nach jedem Schritt: OEM-Entsperrung prüfen → **beide** Schlösser des Bootloaders öffnen,
+`fastboot flashing unlock` und `fastboot flashing unlock_critical` (jedes löscht alle Daten) → Vollsicherung
 per lk2nd (`sicherung/`: boot, recovery, system, vendor + Prüfsummen) → Sperre in der **Kopie** deines system patchen
 (remowasheres Skripte aus dem Fork `moschle/punkt-mp02-gen1-unlock`, Ordner `unlock/`) → aufspielen → Probe-Installation.
 Am Rechner nötig: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor` liegt für Macs mit Apple-Chip bei.
@@ -34,6 +35,25 @@ Sicherung, nur services.jar geändert (1 Byte Code), Akku ≥ 70 %, lk2nd-Prüfs
 oder Kabel aus oder startet Android nicht, gibt es beim MP02 keine bekannte Fastboot-Taste – nur den Notfallmodus über die Platine.
 
 Danach den Assistenten starten. Die folgenden Reparaturen (Stufe 2) sind weiterhin freiwillig.
+
+### Gelernt an einem zweiten MP02 (22.12.2026, Firmware EU.02.01.0091)
+
+remowasheres Anleitung geht davon aus, dass `fastboot boot` nach dem Entsperren geht. An diesem Telefon ging es nicht.
+Was passierte und was die Skripte jetzt tun:
+
+| Anzeichen | Ursache | Abhilfe |
+|---|---|---|
+| Telefon lädt, der Mac sieht gar kein Gerät (`system_profiler SPUSBDataType` zeigt kein Telefon) | Reines Ladekabel | Datenkabel nehmen. Die Skripte weisen nach 20 s Warten darauf hin. |
+| `lk2nd startete nicht`; von Hand: `fastboot boot lk2nd.img` → `FAILED (remote: 'unlock device to use this command')`, obwohl `fastboot getvar unlocked` `yes` sagt | Der Bootloader hat ein **zweites Schloss**. `fastboot oem device-info` zeigt `Device unlocked: true`, aber `Device critical unlocked: false`. An diesem Telefon brauchte `fastboot boot` beide; an anderen genügte Schloss 1. | `fastboot flashing unlock_critical` (löscht das Telefon noch einmal). `entsperren.sh` zeigt beide Schlösser, versucht zuerst lk2nd und öffnet Schloss 2 nur, wenn der Bootloader wirklich verweigert. |
+| `fastboot flashing unlock_critical` → `FAILED (remote: 'oem unlock is not allowed')`, `get_unlock_ability: 0` | „OEM-Entsperrung“ ist wieder aus: **jedes** Löschen (Schloss 1 oder 2) schaltet sie aus | Einstellungen › System › Entwickleroptionen › „OEM-Entsperrung“ an. Das Skript wartet, bis sie an ist. |
+| `tools/vdexExtractor` fehlt | Die mitgelieferte Datei war verschwunden (Ursache unbekannt) | `entsperren.sh` bietet an, es zu bauen. Von Hand: `git clone https://github.com/anestisb/vdexExtractor && git -C vdexExtractor checkout 78f283b60ab6991fa27eeaff7d7be16409401c08 && make -C vdexExtractor/src CC=clang CFLAGS="-std=gnu99 -O2 -Wno-error -Wno-everything -c"`, dann `vdexExtractor/bin/vdexExtractor` nach `tools/`. Das eigene `make.sh` scheitert an aktuellem clang (`-Werror`, `-Warray-parameter`). |
+| `adb install` hängt direkt nach dem ersten Start des gepatchten Systems ohne jede Meldung | Das Telefon ist nach dem ersten Start noch beschäftigt | Das Skript wartet, bis das Telefon 3 Minuten läuft, dann mit Zeitgrenze, bis zu dreimal. |
+
+Reihenfolge, die lief: Schloss 1 (`unlock`) → Telefon neu einrichten, OEM-Entsperrung an → Schloss 2 (`unlock_critical`) →
+neu einrichten, OEM-Entsperrung an → `fastboot boot lk2nd.img` → Sicherung → Patch → `fastboot flash system` → mit
+`fastboot fetch system` zurücklesen und Byte für Byte vergleichen (gleich) → Neustart (48 s). Ob sich Schloss 2 vor Schloss 1
+öffnen lässt (spart ein Löschen), ist nicht ausprobiert. Der Fenster-Assistent (`MP02 einrichten.app`) prüft jetzt vor dem
+Aufspielen ebenfalls, ob lk2nd wirklich läuft, nennt Schloss 2, wenn der Bootloader verweigert, und meldet dann „nichts aufgespielt“ statt „Aufspielen fehlgeschlagen“.
 
 ## Stufe 2: Reparaturen
 
@@ -110,6 +130,8 @@ Wer dieses Risiko nicht tragen will, lässt den Schritt aus.
 | Doze an | Tiefschlaf bei Ruhe (Punkt hatte ihn ganz abgeschaltet) | `overlay/system_build.sh` |
 | Akku-Warnung 20 %, dunkelste Helligkeit | | `overlay/system_build.sh` |
 | Sperrbildschirm-Uhr minütlich | statt jede Sekunde | `sys/dexwechsel.sh` (SystemUI) |
+| Sperrbildschirm meldet sich nur einmal beim Akkuzähler an | statt immer wieder von neuem, was mit der Zeit bremst. **Noch auf keinem Gerät gelaufen** | `sys/sperrbild.sh` (SystemUI) |
+| Auflegen führt zuverlässig zum Startbildschirm | Punkts System beendet dabei alle Anwendungen und nahm den Startbildschirm von kuckuck mit. Gelaufen auf einem MP02 der 1. Generation | `sys/auflegen.sh` (services.jar) |
 | Startbild von kuckuck: Eule und Schriftzug, der Kuckucksruf beginnt mit dem ersten Bild | liegt dem Paket bei; der Assistent setzt es vor dem Aufspielen ins `system.img`. Ton: Punkts „Koko“, aus dem eigenen Abbild gelesen (braucht ffmpeg, sonst bleibt es stumm) | `sys/startbild.sh` |
 | BIDE entfernen (BlackBerry-Prüfdienst, nur die App; experimentell, an einem MP02 erprobt) | sein Schnappschuss beim Einschalten verklemmt oft KeyChain, das Telefon schläft dann nie (gemessen: CPU 100 % wach, 1,8 %/h bei dunklem Bildschirm; ohne die App 0,9 % wach). Kern-Teil und Systemdienst bleiben: ohne sie startet Android nicht. Der Assistent fragt in Schritt 4, legt `system.img.mitbide` an (dasselbe System mit BIDE, der Rückweg, behält die Daten) und beobachtet Android nach dem Aufspielen 3 Minuten; ist es nicht stabil, bietet er an, das zurückzuspielen. BIDE nie bei laufendem Android abschalten (`pm disable`): das hat ein MP02 abstürzen lassen | `sys/ohnebide.sh` |
 | Ruhemodus schaltet mobile Daten ab | braucht Systemrecht für den Helfer | `patch/system_apps.sh` |

@@ -39,14 +39,23 @@ final class Gw {
         File f = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), DATEI);
         if (f.isFile()) {
             try (FileInputStream in = new FileInputStream(f)) {
-                SharedPreferences.Editor e = p.edit();
-                for (String z : new String(lesen(in), "UTF-8").split("\n")) {
+                java.util.Map<String, String> neu = new java.util.HashMap<>();
+                for (String z : new String(lesen(in), "UTF-8").replace("\uFEFF", "").split("\n")) {
                     int i = z.indexOf('=');
                     if (i <= 0) continue;
                     String k = z.substring(0, i).trim(), v = z.substring(i + 1).trim();
-                    if (k.equals("url") || k.equals("token") || k.equals("cf_id") || k.equals("cf_secret")) e.putString(k, v);
+                    if (k.equals("url") || k.equals("token") || k.equals("cf_id") || k.equals("cf_secret")) neu.put(k, v);
                 }
-                e.commit();
+                // Eine andere Adresse gilt nur zusammen mit ihrem eigenen Schluessel: Sonst koennte eine fremde Datei in Download
+                // den alten Schluessel und die SMS-Kopie an einen anderen Server lenken. Alte Zusatzangaben gehen nie dorthin mit.
+                String u = neu.get("url"), alt = p.getString("url", "");
+                boolean andere = u != null && !u.equals(alt) && !alt.isEmpty();
+                if ((u == null || u.startsWith("https://")) && !(andere && !neu.containsKey("token"))) {
+                    SharedPreferences.Editor e = p.edit();
+                    if (andere) e.remove("cf_id").remove("cf_secret");
+                    for (java.util.Map.Entry<String, String> x : neu.entrySet()) e.putString(x.getKey(), x.getValue());
+                    e.commit();
+                }
             } catch (Exception ignored) { }
             if (!f.delete()) f.deleteOnExit();
         }

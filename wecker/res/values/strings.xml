@@ -30,12 +30,6 @@
         <item>Saturday</item>
         <item>Sunday</item>
     </string-array>
-    <string-array name="sound_folders">
-        <item>Alarm</item>
-        <item>Ringtone</item>
-        <item>Notification</item>
-        <item>System</item>
-    </string-array>
     <string name="tomorrow">Tomorrow</string>
     <string name="today">Today</string>
     <string name="in_h_min">in %1$d h %2$d min</string>
@@ -43,32 +37,22 @@
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="alarm">Alarm</string>
-    <string name="no_alarm_on">No alarm on</string>
     <string name="timer">Timer</string>
-    <string name="running_until">running until %1$s</string>
     <string name="stopwatch">Stopwatch</string>
-    <string name="running">running</string>
     <string name="bedtime">Bedtime</string>
-    <string name="bedtime_on_weekdays">on · Mon–Fri %1$s–%2$s</string>
-    <string name="off">off</string>
-    <string name="on">on</string>
+    <string name="off">Off</string>
+    <string name="on">On</string>
     <string name="settings">Settings</string>
-    <string name="settings_sub">Swell, pre-alarm, snooze</string>
     <string name="delete_all">Delete all</string>
     <string name="new_alarm">New</string>
-    <string name="suffix_off">\u0020· off</string>
-    <string name="on_rings">on · rings %1$s</string>
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="turn_off">Turn off</string>
     <string name="turn_on">Turn on</string>
-    <string name="delete_alarm_q">Delete alarm?</string>
     <string name="alarm_time">Alarm time: %1$s</string>
-    <string name="switched_off">Switched off</string>
     <string name="set_time">Set</string>
-    <string name="change_repeat">Change repeat</string>
     <string name="alarm_sound">Alarm sound</string>
-    <string name="as_default">as default</string>
+    <string name="as_default">Default</string>
     <string-array name="option_names">
         <item>Swell</item>
         <item>Pre-alarm</item>
@@ -76,81 +60,57 @@
         <item>Snooze at most</item>
         <item>Vibration</item>
     </string-array>
-    <string name="swell_off">off · loud right away</string>
-    <string name="over_s">over %1$d s</string>
-    <string name="over_min">over %1$d min</string>
-    <string name="gong_before">soft gong %1$d min before</string>
+    <string name="swell_off">Loud right away</string>
+    <string name="over_s">%1$d sec</string>
+    <string name="over_min">%1$d min</string>
+    <string name="gong_before">%1$d min before</string>
     <string name="n_min">%1$d min</string>
-    <string name="unlimited">unlimited</string>
-    <string name="as_default_value">as default (%1$s)</string>
-    <string name="as_default_cap">As default</string>
-    <string name="system_alarm_sound">System alarm sound</string>
+    <string name="unlimited">Unlimited</string>
+    <string name="system_alarm_sound">System sound</string>
     <string name="good_morning">Good morning</string>
-    <string name="good_morning_on">on · weather and events after the alarm</string>
-    <string name="for_all_alarms">For all alarms</string>
-    <string name="bedtime_on">on · Do not disturb at night</string>
     <string name="mon_fri">Mon–Fri</string>
     <string name="sat_sun">Sat–Sun</string>
-    <string name="bed_wake">Bed %1$s · Wake up %2$s</string>
-    <string name="alarm_at_wake">Alarm at wake-up time</string>
-    <string name="alarm_at_wake_on">on · with the default settings</string>
-    <string name="alarm_at_wake_off">off · only Do not disturb ends</string>
     <string name="reminder">Reminder</string>
-    <string name="reminder_on">on · 30 min before going to bed</string>
-    <string name="wifi_data_off">Wi-Fi and data off</string>
-    <string name="wifi_data_off_on">on · via the Helper\'s quiet mode</string>
-    <string name="screen_dark_warm">Screen dark, warm</string>
-    <string name="screen_dark_warm_on">on · via the Helper</string>
+    <string name="wifi_data_off">Internet off</string>
+    <string name="screen_dark_warm">Dark, warm</string>
     <string-array name="fall_asleep_names">
-        <item>nothing</item>
+        <item>Nothing</item>
         <item>Soundscape</item>
         <item>Audiobook</item>
     </string-array>
-    <string name="fall_asleep_with">Fall asleep with …</string>
-    <string name="dont_offer">don\'t offer</string>
-    <string name="fall_asleep_value">%1$s · off after %2$d min</string>
-    <string name="sleep_timer">Sleep timer</string>
-    <string name="bedtime_from">Bedtime from %1$s</string>
+    <string name="fall_asleep_with">Fall asleep with</string>
     <string name="dnd_not_allowed">Do not disturb is not allowed (set up on the computer)</string>
-    <string name="go_to_bed">Bedtime</string>
+    <string name="go_to_bed">Go to bed</string>
     <string name="wake_up">Wake up</string>
     <string name="choose_days">Choose days</string>
-    <string name="standard">Default</string>
-    <string name="as_in_settings">as in Settings</string>
     <string name="unit_h">Hrs</string>
     <string name="unit_min">Min</string>
     <string name="unit_s">Sec</string>
-    <string name="hint_set_time">up/down or digits · Dot next</string>
     <string name="reset">Reset</string>
     <string name="cancel">Cancel</string>
-    <string name="dot_stop">Dot: stop</string>
-    <string name="dot_start_0_reset">Dot: start · 0: reset</string>
-    <string name="dot_reset">Dot: reset</string>
     <string name="stop">Stop</string>
     <string name="snooze">Snooze</string>
     <string name="once_more">Once more</string>
     <string name="timer_done">Timer finished</string>
     <string name="hint_0_back_off">0 or Back: off</string>
-    <string name="soundscape">Soundscape</string>
-    <string name="soundscape_sub">from Focus · off after %1$d min</string>
-    <string name="audiobook">Audiobook</string>
-    <string name="audiobook_sub">keep listening · off after %1$d min</string>
-    <string name="nothing">Nothing</string>
-    <string name="just_sleep">just sleep</string>
-    <string name="bedtime_fall_asleep_with">Bedtime · Fall asleep with …</string>
     <string name="focus_not_installed">Focus not installed</string>
     <string name="listen_not_installed">Listen not installed</string>
-    <string name="rain_percent">Rain %1$s %%</string>
-    <string name="now_value">now %1$s</string>
-    <string name="all_day">all day</string>
+    <string name="all_day">All day</string>
     <string name="good_day">Good afternoon</string>
     <string name="good_evening">Good evening</string>
     <string name="long_date_pattern">EEEE, MMMM d</string>
-    <string name="battery_percent">Battery %1$d %%</string>
-    <string name="weather_no_data">Weather: no data yet</string>
     <string name="no_events_today">No events today</string>
     <string name="bedtime_soon">Bedtime soon</string>
     <string name="bedtime_soon_text">At %1$s · time to wind down</string>
     <string name="delete_all_alarms_q">Delete all alarms?</string>
     <string name="world_clock">World clock</string>
+    <string name="time">Time</string>
+    <string name="repeat">Repeat</string>
+    <string name="ringing">Alarm</string>
+    <string name="off_after">Off after</string>
+    <string name="at_night">At night</string>
+    <string name="rain">Rain</string>
+    <string name="from_to">%1$s to %2$s°</string>
+    <string name="ringing_page">Ringing</string>
+    <string name="morning_day_short">up to %1$s, %2$s</string>
 </resources>

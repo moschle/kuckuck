@@ -15,7 +15,7 @@ import android.view.accessibility.AccessibilityEvent;
 
 /**
  * Systemweite Helfer ohne eigene Rechenarbeit: Android ruft den Dienst nur bei Tastendruck, Fensterwechsel
- * und Akku-Aenderungen auf. Tasten sieht er nur beim Klingeln und im Gespraech (Annehmen-Taste, Lautstaerke);
+ * und Akku-Aenderungen auf. Tasten sieht er nur beim Klingeln, im Gespraech (Annehmen-Taste, Lautstaerke) und auf der Sperre (Schnell);
  * auf dem Startbildschirm gehen alle Tasten direkt an Punkt (keine Kuerzel mit # oder * lang mehr).
  * Telefonieren: Bildschirm aus am Ohr, an beim Herunternehmen (Bewegungssensor, nur waehrend des Gespraechs).
  * Laden: bei 80 % einmal kurz vibrieren und Hinweis zeigen, damit der Akku geschont wird.
@@ -59,6 +59,22 @@ public class Tasten extends AccessibilityService {
         @Override public void onReceive(Context c, Intent i) { Hell.auto(c); if (Warm.modus(c) == 2) Warm.auto(c); }
     };
 
+    /** MP02: Anzeige bleibt im Hochformat. Schaltet etwas das Mitdrehen ein, geht es sofort wieder aus. */
+    private final android.database.ContentObserver drehung = new android.database.ContentObserver(new android.os.Handler()) {
+        @Override public void onChange(boolean selbst) { hochformat(); }
+    };
+    private void hochformat() {
+        if (!de.schlenstedt.mp02.ui.Punkt.MP02) return;
+        try {
+            android.content.ContentResolver r = getContentResolver();
+            if (android.provider.Settings.System.getInt(r, android.provider.Settings.System.ACCELEROMETER_ROTATION, 0) != 0)
+                android.provider.Settings.System.putInt(r, android.provider.Settings.System.ACCELEROMETER_ROTATION, 0);
+            if (android.provider.Settings.System.getInt(r, android.provider.Settings.System.USER_ROTATION, 0) != 0)
+                android.provider.Settings.System.putInt(r, android.provider.Settings.System.USER_ROTATION, 0);
+        } catch (Exception ignored) { } // Recht zum Aendern fehlt
+    }
+
+    private Schnell schnell;
     private Ohr ohr;
     private Annehmen heben;
     private volatile boolean ringing, offhook;
@@ -90,21 +106,25 @@ public class Tasten extends AccessibilityService {
         Uhrzeit.start(this);
         registerReceiver(akku, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         registerReceiver(an, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        for (String s : new String[]{android.provider.Settings.System.ACCELEROMETER_ROTATION, android.provider.Settings.System.USER_ROTATION})
+            getContentResolver().registerContentObserver(android.provider.Settings.System.getUriFor(s), false, drehung);
+        hochformat();
         ohr = new Ohr(this);
         heben = new Annehmen(this);
         Vorwecker.plan(this);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_CALL_STATE); } catch (Exception ignored) { }
+        schnell = new Schnell(this, this::filtern);
         filtern();
     }
 
     /**
-     * Tasten laufen nur dann ueber den Helfer, wenn er sie braucht (Anruf, Gespraech).
+     * Tasten laufen nur dann ueber den Helfer, wenn er sie braucht (Anruf, Gespraech, Sperre: siehe Schnell).
      * Sonst gehen sie direkt an die App: kein Umweg, keine Verzoegerung, und der Sperrbildschirm bekommt den
      * ersten Druck auf die Punkt-Taste selbst (vorher erst beim zweiten).
      */
     private boolean filtert = true;
     private void filtern() {
-        boolean soll = ringing || offhook || callHeld; // Startbildschirm nicht: dort verschluckte der Umweg den ersten Druck
+        boolean soll = ringing || offhook || callHeld || (schnell != null && schnell.noetig()); // Startbildschirm nicht: dort verschluckte der Umweg den ersten Druck
         if (soll == filtert) return;
         android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
         if (info == null) return;
@@ -117,32 +137,66 @@ public class Tasten extends AccessibilityService {
     @Override public void onDestroy() {
         try { unregisterReceiver(akku); } catch (Exception ignored) { }
         try { unregisterReceiver(an); } catch (Exception ignored) { }
+        getContentResolver().unregisterContentObserver(drehung);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_NONE); } catch (Exception ignored) { }
+        uhr.removeCallbacks(lautWeg); lautWeg();
+        if (schnell != null) schnell.ende();
         if (ohr != null) ohr.stop();
         if (heben != null) heben.aus(); // Bewegungssensor nicht weiterlaufen lassen
         super.onDestroy();
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) filtern();
+        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { if (schnell != null) schnell.fenster(e.getPackageName()); filtern(); }
     }
 
     @Override public void onInterrupt() { }
 
     @Override protected boolean onKeyEvent(KeyEvent e) {
         if (ohr != null && ohr.atEar()) { ohr.off(); return true; } // Wange am Ohr: Taste schlucken, Bildschirm gleich wieder aus
+        if (schnell != null && schnell.taste(e, ringing || offhook)) return true;
         int k = e.getKeyCode();
+        if (offhook && !ringing && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) {   // Tasten am Kopfhoerer
+            if (e.getAction() == KeyEvent.ACTION_DOWN) laut(k == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);
+            return true;
+        }
         if (eigenesTelefon && !callHeld) return false; // eigene Telefon-App: Tasten gehoeren ihr
         if (k == KeyEvent.KEYCODE_CALL && (ringing || callHeld)) return annehmTaste(e); // Annehmen-Taste: kurz = annehmen, lang = laut annehmen
         if (offhook && (k == KeyEvent.KEYCODE_DPAD_UP || k == KeyEvent.KEYCODE_DPAD_DOWN) && Einstellungen.get(this, Einstellungen.LAUT_PFEILE)) {
             // Im Gespraech: hoch/runter = Gespraechslautstaerke direkt (Punkt: erst zweimal hoch)
             if (e.getAction() == KeyEvent.ACTION_DOWN)
-                ((AudioManager) getSystemService(AUDIO_SERVICE)).adjustStreamVolume(AudioManager.STREAM_VOICE_CALL,
-                    k == KeyEvent.KEYCODE_DPAD_UP ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+                laut(k == KeyEvent.KEYCODE_DPAD_UP ? 1 : -1);
             return true;
         }
         return false;
     }
+
+    /** Punkts Lautstaerkebildschirm ueber einer fremden Telefon-App oder waehrend man im Gespraech woanders ist. */
+    private de.schlenstedt.mp02.ui.Lautstaerke lautBild;
+    private final Runnable lautWeg = this::lautWeg;
+    private void lautWeg() {
+        if (lautBild == null) return;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(lautBild); } catch (Exception ignored) { }
+        lautBild = null;
+    }
+    private void laut(int richtung) {
+        AudioManager a = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (lautBild == null) {
+            de.schlenstedt.mp02.ui.Lautstaerke l = new de.schlenstedt.mp02.ui.Lautstaerke(this);
+            android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                    | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                android.graphics.PixelFormat.OPAQUE);
+            try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).addView(l, lp); lautBild = l; }
+            catch (Exception ex) { de.schlenstedt.mp02.ui.Lautstaerke.stelle(a, de.schlenstedt.mp02.ui.Lautstaerke.gespraech(a), richtung); return; }
+        }
+        lautBild.kurz(de.schlenstedt.mp02.ui.Lautstaerke.gespraech(a), richtung);
+        uhr.removeCallbacks(lautWeg);
+        uhr.postDelayed(lautWeg, 2000);
+    }
+    private final android.os.Handler uhr = new android.os.Handler();
 
     /** Beim Klingeln gehoert die Annehmen-Taste dem Helfer: lang = annehmen mit Lautsprecher, kurz (beim Loslassen) = normal annehmen. */
     private boolean annehmTaste(KeyEvent e) {

@@ -46,7 +46,7 @@
     </string-array>
     <string name="new_template">New template</string>
     <string name="hint_0_delete_template">0 = delete template</string>
-    <string name="delete_template_q">Delete template?</string>
+    <string name="delete_template_q">Delete this template?</string>
     <string name="mms_received">MMS received</string>
     <string name="mms_not_shown">Picture or group message – cannot be shown here.</string>
     <string name="unknown">Unknown</string>
@@ -55,4 +55,7 @@
     <string name="search">Search</string>
     <string name="save">Save</string>
     <string name="not_sent">Message not sent</string>
+    <string name="use_content">Use content</string>
+    <string name="retry_q">Send message again?</string>
+    <string name="no_app">No app for this</string>
 </resources>

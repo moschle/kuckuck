@@ -39,7 +39,9 @@ final class Agenda {
     /** Ein Kalender, in den die App schreiben darf. */
     static final class Kal {
         final long id; final String name, konto, typ;
-        Kal(long id, String name, String konto, String typ) { this.id = id; this.name = name; this.konto = konto; this.typ = typ; }
+        final String url;   // nur bei eigener iCloud-Anmeldung (Sync): Adresse des Kalenders, id ist dann -1
+        Kal(long id, String name, String konto, String typ) { this.id = id; this.name = name; this.konto = konto; this.typ = typ; this.url = ""; }
+        Kal(String url, String name) { this.id = -1; this.name = name; this.konto = ""; this.typ = ""; this.url = url; }
     }
 
     /**
@@ -92,7 +94,7 @@ final class Agenda {
         ContentUris.appendId(u, now + FUTURE);
         String[] proj = {Instances.EVENT_ID, Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.TITLE,
             Instances.EVENT_LOCATION, Instances.CALENDAR_DISPLAY_NAME, Instances.CALENDAR_ID, Instances.RRULE,
-            Instances.ORIGINAL_ID, Instances.CALENDAR_ACCESS_LEVEL, Instances.HAS_ALARM};
+            Instances.ORIGINAL_ID, Instances.CALENDAR_ACCESS_LEVEL, Instances.HAS_ALARM, Instances.DESCRIPTION};
         Set<Long> mitAlarm = new HashSet<>();
         try (Cursor k = c.getContentResolver().query(u.build(), proj, Instances.VISIBLE + "=1", null, Instances.BEGIN)) {
             while (k != null && k.moveToNext()) {
@@ -107,6 +109,7 @@ final class Agenda {
                 e.calId = k.getLong(7);
                 e.serie = k.getString(8) != null || !k.isNull(9);
                 e.schreibbar = k.getInt(10) >= Calendars.CAL_ACCESS_CONTRIBUTOR;
+                e.note = Ev.notiz(k.getString(12));
                 e.uid = e.id + "@" + e.start;
                 if (k.getInt(11) != 0) mitAlarm.add(e.id);
                 out.add(e);
@@ -114,7 +117,7 @@ final class Agenda {
         } catch (Exception ignored) { }
         if (!mitAlarm.isEmpty()) {
             Map<Long, Integer> min = erinnerungen(c);
-            for (Ev e : out) { Integer m = min.get(e.id); if (m != null) e.rem = m; }
+            for (Ev e : out) { Integer m = min.get(e.id); if (m != null) { e.rem = m; e.rems = new int[]{m}; } }
         }
         Collections.sort(out);
         return out;

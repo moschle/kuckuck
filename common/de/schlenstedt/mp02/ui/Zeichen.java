@@ -30,12 +30,32 @@ public final class Zeichen {
         p.setStyle(st); p.setStrokeWidth(sw); p.setStrokeCap(cap);
     }
 
-    /** Auswahlkreis rechts in der Zeile, Mitte bei x = w - 20 und mitte: LEER = Ring, AN = gefuellt.
+    /** Breite von wiedergabe() fuer eine Zeile der Schriftgroesse size (beide Zeichen gleich breit, der Text daneben springt nicht). */
+    public static float wiedergabeBreite(float size) { return size * 0.58f; }
+
+    /** Zustand der Wiedergabe: Dreieck = laeuft, zwei Balken = Pause. Gefuellt, so hoch wie die Ziffern der Zeile, Unterkante auf der Grundlinie. */
+    public static void wiedergabe(Canvas c, Paint p, float x, float grund, float size, boolean laeuft) {
+        Paint.Style st = p.getStyle(); p.setStyle(Paint.Style.FILL);
+        float h = size * 0.7f, b = wiedergabeBreite(size), o = grund - h;
+        if (laeuft) {
+            Path d = new Path();
+            d.moveTo(x, o); d.lineTo(x + b, o + h / 2); d.lineTo(x, grund); d.close();
+            c.drawPath(d, p);
+        } else {
+            float s = b * 0.34f;
+            c.drawRect(x, o, x + s, grund, p);
+            c.drawRect(x + b - s, o, x + b, grund, p);
+        }
+        p.setStyle(st);
+    }
+
+    /** Auswahlkreis rechts in der Zeile, Mitte bei x = w - 21 und mitte: LEER = Ring, AN = gefuellt; immer weiss, auch in grauen Zeilen.
      *  Wie bei Punkt, an dessen Bildern normal_checkbox/checked_checkbox gemessen: Durchmesser 14 im Feld 16 x 16, Strich 2.
      *  (Die Dateien heissen dort „checkbox“, zeigen aber Kreise; ein Kaestchen mit Haken gibt es bei Punkt nicht.) */
     public static void haken(Canvas c, Paint p, float w, float mitte, int art, float k) {
         Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth();
-        float cx = w - 20 * k, r = 7 * k;
+        int farbe = p.getColor(); p.setColor(Punkt.FG);
+        float cx = w - 21 * k, r = 7 * k;
         if (art == AN) {
             p.setStyle(Paint.Style.FILL);
             c.drawCircle(cx, mitte, r, p);
@@ -43,7 +63,7 @@ public final class Zeichen {
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2 * k);
             c.drawCircle(cx, mitte, r - k, p);
         }
-        p.setStyle(st); p.setStrokeWidth(sw);
+        p.setStyle(st); p.setStrokeWidth(sw); p.setColor(farbe);
     }
 
     /** Breite, die kreis() fuer n belegt (ohne Abstand davor). */

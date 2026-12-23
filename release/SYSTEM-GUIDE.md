@@ -23,8 +23,9 @@ The whole way was found and written up by **remowashere** (MIT licence) – many
    `2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7`
 3. Remove the install gate in `services.jar` as described in the guide.
 
-**Built in (experimental):** `entsperren.sh` (the assistant offers it when the gate is active) runs exactly these steps, checked one
-by one: check OEM unlocking → `fastboot flashing unlock` (erases all data) → full backup via lk2nd (`sicherung/`: boot,
+**Built in (experimental):** `entsperren.sh` (the assistant offers it when the gate is active; in English: `./unlock.sh`,
+`./unlock.sh --help` explains the run) runs exactly these steps, checked one by one: check OEM unlocking → open **both**
+bootloader locks, `fastboot flashing unlock` and `fastboot flashing unlock_critical` (each erases all data) → full backup via lk2nd (`sicherung/`: boot,
 recovery, system, vendor + checksums) → patch the gate in the **copy** of your system (remowashere's scripts from the fork
 `moschle/punkt-mp02-gen1-unlock`, folder `unlock/`) → flash → test install.
 Needed on the computer: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor` is bundled for Apple-silicon Macs.
@@ -34,6 +35,25 @@ services.jar changed (1 byte of code), battery ≥ 70 %, lk2nd checksum. If powe
 flashed, or Android does not start, there is no known fastboot key on the MP02 – only emergency mode via the board.
 
 Then start the assistant. The following repairs (level 2) remain optional.
+
+### Learnt on a second MP02 (22 Dec 2026, firmware EU.02.01.0091)
+
+remowashere's guide assumes `fastboot boot` works once the bootloader is unlocked. On this phone it did not. What
+happened, and what the scripts now do about it:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Phone charges, but the Mac sees no device at all (`system_profiler SPUSBDataType` lists no phone) | Charge-only USB cable | Use a data cable. The scripts point this out after 20 s of waiting. |
+| `lk2nd did not start`; by hand: `fastboot boot lk2nd.img` → `FAILED (remote: 'unlock device to use this command')`, although `fastboot getvar unlocked` says `yes` | The bootloader has a **second lock**. `fastboot oem device-info` shows `Device unlocked: true` but `Device critical unlocked: false`. On this phone `fastboot boot` needed both; on others lock 1 has been enough. | `fastboot flashing unlock_critical` (erases the phone once more). `entsperren.sh` shows both locks, tries lk2nd first and only opens lock 2 if the bootloader really refuses. |
+| `fastboot flashing unlock_critical` → `FAILED (remote: 'oem unlock is not allowed')`, `get_unlock_ability: 0` | "OEM unlocking" is off again: **every** erase (lock 1 or lock 2) switches it off | Settings › System › Developer options › "OEM unlocking" on. The script waits until it is on. |
+| `tools/vdexExtractor` missing | The bundled file had disappeared (cause unknown) | `entsperren.sh` offers to build it. By hand: `git clone https://github.com/anestisb/vdexExtractor && git -C vdexExtractor checkout 78f283b60ab6991fa27eeaff7d7be16409401c08 && make -C vdexExtractor/src CC=clang CFLAGS="-std=gnu99 -O2 -Wno-error -Wno-everything -c"`, then copy `vdexExtractor/bin/vdexExtractor` into `tools/`. Its own `make.sh` fails on current clang (`-Werror`, `-Warray-parameter`). |
+| `adb install` hangs without any message right after the first start of the patched system | The phone is still busy after its first start | The script waits until the phone has been up for 3 minutes, then tries with a time limit, up to three times. |
+
+Order that worked: lock 1 (`unlock`) → set the phone up again, OEM unlocking on → lock 2 (`unlock_critical`) → set up again,
+OEM unlocking on → `fastboot boot lk2nd.img` → backup → patch → `fastboot flash system` → read back with `fastboot fetch system`
+and compare byte for byte (identical) → reboot (48 s). Whether lock 2 can be opened before lock 1, saving one erase,
+has not been tried. The window assistant (`MP02 einrichten.app`) now also checks that lk2nd really runs
+before flashing, names lock 2 if the bootloader refuses it, and says "nothing was flashed" instead of "flashing failed" when it stops there.
 
 ## Level 2: repairs
 
@@ -109,6 +129,8 @@ Then, in the bootloader, run `zurueck.sh` without `FULL`. If you do not want to 
 | Doze on | deep sleep when idle (Punkt had switched it off entirely) | `overlay/system_build.sh` |
 | Battery warning 20 %, darkest brightness | | `overlay/system_build.sh` |
 | Lock screen clock every minute | instead of every second | `sys/dexwechsel.sh` (SystemUI) |
+| Lock screen registers with the battery meter only once | instead of again and again, which slows the phone down over time. **Not yet run on any device** | `sys/sperrbild.sh` (SystemUI) |
+| The hang-up key reliably leads to the home screen | Punkt's system closes all apps on hang-up and took the kuckuck home screen with it. Has run on one first-generation MP02 | `sys/auflegen.sh` (services.jar) |
 | kuckuck start screen: owl and lettering, the cuckoo call starts with the first frame | included in the package; the assistant puts it into `system.img` before flashing. Sound: Punkt's "Koko", read from your own image (needs ffmpeg, otherwise silent) | `sys/startbild.sh` |
 | Remove BIDE (BlackBerry check service, app only; experimental, tried on one MP02) | its snapshot at power-on often jams KeyChain, and the phone then never sleeps (measured: CPU 100 % awake, 1.8 %/h with the screen off; without the app 0.9 % awake). Kernel part and system service stay: Android does not start without them. The assistant asks in step 4, keeps `system.img.mitbide` (same system with BIDE, the way back, keeps data) and watches Android for 3 minutes after the flash; if it is not stable it offers to flash that back. Never switch BIDE off while Android runs (`pm disable`): that crashed an MP02 | `sys/ohnebide.sh` |
 | Quiet mode switches off mobile data | needs system rights for the Helper | `patch/system_apps.sh` |

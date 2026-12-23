@@ -11,7 +11,6 @@
     <string name="recording">Aufnahme</string>
     <string name="recording_running">Aufnahme läuft</string>
     <string name="new_recording">Neue Aufnahme</string>
-    <string name="dot_starts">Punkt startet</string>
     <string name="date_time_pattern">EEE d. MMM, HH:mm</string>
     <string name="hint_0_twice_delete">0 zweimal = löschen</string>
     <string name="again_0_delete">0 nochmal = löschen</string>

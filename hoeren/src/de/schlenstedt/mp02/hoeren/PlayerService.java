@@ -14,6 +14,7 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.media.MediaMetadata;
 import android.media.PlaybackParams;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -31,7 +32,7 @@ import java.util.Locale;
  * der Hauptprozessor schlaeft (Ausnahme MP02/msm8909, siehe blockerStart: dort bleibt er beim Abspielen wach). Geweckt wird nur gezielt per Wecker: kurz vor Ende einer Datei (Kapitelwechsel)
  * und zum Schlaf-Timer. Nur beim Streamen bleiben Prozessor und WLAN wach, sonst stockt der Empfang.
  * Lebenszyklus (Android 8): Die App bindet den Dienst, solange sie sichtbar ist. Beim Abspielen startet er sich selbst
- * als Vordergrunddienst; nach einer Pause des Nutzers ist er wieder ein gewoehnlicher Dienst, den Android im
+ * als Vordergrunddienst; zehn Minuten nach einer Pause des Nutzers ist er wieder ein gewoehnlicher Dienst, den Android im
  * Hintergrund beenden darf – die Stelle ist dann gespeichert, "Weiterhoeren" setzt dort fort.
  * Kurze Unterbrechung (Anruf, Navigationsansage): nur anhalten, Vordergrund und Audiofokus behalten, danach weiter.
  */
@@ -41,8 +42,10 @@ public class PlayerService extends Service {
 
     private MediaPlayer mp;
     private MediaPlayer blocker; // silent, always-on offload track: keeps the single offload output occupied (see blockerStart)
+    private boolean halter, blockerLaeuft; // halter: this phone needs the holder at all
     private boolean prepared, wantPlay, focus;
     Lib.Track track;
+    String interpret = ""; // Interpret bzw. Autor der laufenden Datei, "" = unbekannt
     int idx;
     float speed = 1f;
     int sleepStep;
@@ -99,14 +102,19 @@ public class PlayerService extends Service {
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { play(); }
             @Override public void onPause() { pause(); }
-            @Override public void onSkipToNext() { seek(30000); }
-            @Override public void onSkipToPrevious() { seek(-30000); }
+            @Override public void onSkipToNext() { springen(1); }
+            @Override public void onSkipToPrevious() { springen(-1); }
             @Override public void onFastForward() { seek(30000); }
             @Override public void onRewind() { seek(-30000); }
+            // Startbildschirm, lange Taste 4 / 6: wie 4 / 6 im Player
+            @Override public void onCustomAction(String was, android.os.Bundle b) {
+                if ("titel_vor".equals(was)) chapter(1); else if ("titel_zurueck".equals(was)) chapter(-1);
+            }
         });
+        session.setSessionActivity(zumPlayer());
         wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL, "hoeren");
         wifi.setReferenceCounted(false);
-        if (einOffload()) blockerStart();
+        halter = einOffload();
         h.postDelayed(tick, 10000);
     }
 
@@ -123,8 +131,18 @@ public class PlayerService extends Service {
      * is not closed). A silent, permanently playing offload track keeps that one output occupied, so the
      * actual playback takes the deep-buffer/PCM route, whose output survives the track change.
      * Cost: local playback no longer runs power-efficiently via offload (the CPU stays awake while playing).
+     * It only runs around playback: started before the first file is opened, released a while after a pause.
+     * Every file gets a fresh holder: a call, a recording or a headset can make Android move the old one to PCM, and
+     * the next file would then take the offload output itself. Reopening it is harmless for silence.
+     * dann = what has to wait until the holder has taken the output (opening the actual file).
      */
-    private void blockerStart() {
+    private void blockerStart(Runnable dann) {
+        h.removeCallbacks(blockerStop);
+        h.removeCallbacks(blockerNotfalls);
+        nachBlocker = dann;
+        if (blockerLaeuft) { blockerBereit(); return; }
+        h.postDelayed(blockerNotfalls, 1500); // never let the holder keep the actual playback from starting
+        if (blocker != null) return; // still preparing
         try {
             blocker = new MediaPlayer();
             blocker.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
@@ -133,9 +151,26 @@ public class PlayerService extends Service {
             afd.close();
             blocker.setLooping(true);
             blocker.setVolume(0f, 0f);
-            blocker.setOnPreparedListener(m -> { try { m.start(); } catch (Exception ignored) { } });
+            blocker.setOnPreparedListener(m -> { if (m != blocker) return; try { m.start(); blockerLaeuft = true; } catch (Exception ignored) { } h.postDelayed(() -> { if (m == blocker) blockerBereit(); }, 150); });
             blocker.prepareAsync();
-        } catch (Exception ignored) { }
+        } catch (Exception e) { blockerBereit(); }
+    }
+
+    private Runnable nachBlocker;
+    private final Runnable blockerNotfalls = this::blockerBereit;
+    private void blockerBereit() {
+        h.removeCallbacks(blockerNotfalls);
+        Runnable r = nachBlocker;
+        nachBlocker = null;
+        if (r != null) r.run();
+    }
+
+    /** Release the holder unless something is playing or about to play. */
+    private final Runnable blockerStop = () -> { if (!playing() && !wantPlay && !this.resumeOnGain) blockerWeg(); };
+    private void blockerWeg() {
+        if (blocker != null) { try { blocker.release(); } catch (Exception ignored) { } }
+        blocker = null;
+        blockerLaeuft = false;
     }
 
     private boolean resumeOnGain;
@@ -155,7 +190,7 @@ public class PlayerService extends Service {
         if (noisyRegistered) unregisterReceiver(noisy);
         noisyRegistered = false;
         stopForeground(true); // Anzeige "pausiert" waere ohne Dienst nur noch ein Rest
-        if (blocker != null) { try { blocker.release(); } catch (Exception ignored) { } blocker = null; }
+        blockerWeg();
         S = null;
         super.onDestroy();
     }
@@ -165,8 +200,11 @@ public class PlayerService extends Service {
     void open(Lib.Track t) { open(t, false); }
 
     /** weiter = "Weiterhoeren" oder Schlafenszeit: auch ein Musikalbum setzt an der gespeicherten Stelle fort. */
-    void open(Lib.Track t, boolean weiter) {
-        if (track != null && track.key.equals(t.key)) { if (!playing()) play(); return; }
+    void open(Lib.Track t, boolean weiter) { open(t, weiter, true); }
+
+    /** spielen = false: nur an der gespeicherten Stelle bereitlegen (Startbildschirm und Sperre, Zurueck lang). */
+    void open(Lib.Track t, boolean weiter, boolean spielen) {
+        if (track != null && track.key.equals(t.key)) { if (spielen && !playing()) play(); return; }
         save();
         track = t;
         // Music albums (key "m:") start fresh from track 1 when chosen from the list - resuming mid-track is unexpected for music.
@@ -177,19 +215,22 @@ public class PlayerService extends Service {
         try { i = Integer.parseInt(p[0]); ms = Long.parseLong(p[1]); } catch (Exception ignored) { }
         if (i < 0 || i >= t.uris.length) { i = 0; ms = 0; }
         pos.edit().putString("_last", t.key).putString("_lastTitle", t.title).apply();
-        load(i, ms, true);
+        load(i, ms, spielen);
     }
 
     private void load(int i, long startMs, boolean autoplay) {
+        // Titelwechsel bei dunklem Bildschirm: zwischen altem und neuem Player haelt sonst niemand den Prozessor wach
+        if (autoplay) ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "hoeren:wechsel").acquire(10000);
         release();
         idx = i;
         prepared = false;
         wantPlay = autoplay;
         error = "";
+        interpretLesen(track, i);
         mp = new MediaPlayer();
         boolean stream = track.uris[i].startsWith("http");
         // With the holder (blockerStart(), msm8909 only) local files run via PCM, so the CPU must stay awake for them too.
-        if (stream || blocker != null) mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
+        if (stream || halter) mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         final long seekTo = startMs;
         mp.setOnPreparedListener(m -> {
@@ -205,11 +246,24 @@ public class PlayerService extends Service {
             String u = track.uris[idx];
             mp.setDataSource(u);
             if (u.startsWith("http") && autoplay) wifi.acquire(); // nur wenn gleich gespielt wird
-            mp.prepareAsync();
+            final MediaPlayer m = mp;
+            Runnable los = () -> { if (mp == m) try { m.prepareAsync(); } catch (Exception e) { error = getString(R.string.file_unreadable); update(); } };
+            if (halter && !stream) { blockerWeg(); blockerStart(los); if (!autoplay) h.postDelayed(blockerStop, 30000); } else los.run();
         } catch (Exception e) {
             error = getString(R.string.file_unreadable);
         }
         update();
+    }
+
+    /** Erst der Ordnername (Musik/Interpret/Album), dann, sobald gelesen, was in der Datei steht. Folgen und Sender nennen sich schon in der ersten Zeile. */
+    private void interpretLesen(Lib.Track t, int i) {
+        boolean musik = t.key.startsWith("m:"), buch = t.key.startsWith("b:");
+        interpret = musik && t.sub != null ? t.sub : "";
+        if (!musik && !buch) return;
+        new Thread(() -> {
+            String s = Lib.interpret(t.uris[i], buch);
+            if (!s.isEmpty()) h.post(() -> { if (track == t && idx == i) { interpret = s; update(); } });
+        }, "interpret").start();
     }
 
     static final long VOM_ENDE = -1; // Startstelle: kurz vor Dateiende
@@ -233,7 +287,23 @@ public class PlayerService extends Service {
         update();
     }
 
+    /** Wie lange nach einer Pause der Dienst im Vordergrund bleibt: solange beendet Android ihn nicht, und vom Startbildschirm geht es sofort weiter. */
+    static final long NACHLAUF_MS = 10 * 60000L;
+    private final Runnable vordergrundWeg = () -> { if (!playing()) stopForeground(false); };
+
+    /** Etwas laeuft oder ist nur angehalten (nicht am Ende, kein Fehler). */
+    boolean aktiv() { return track != null && error.isEmpty() && session.isActive(); }
+
+    /** Was gerade zu hoeren ist: bei Musik das Stueck, sonst Buch, Folge oder Sender. */
+    String titel() { return track == null ? "" : track.key.startsWith("m:") ? track.names[idx] : track.title; }
+    String vonWem() { return track == null ? "" : !interpret.isEmpty() ? interpret : track.sub == null ? "" : track.sub; }
+
+    private PendingIntent zumPlayer() {
+        return PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).putExtra("player", true), PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     void play() {
+        h.removeCallbacks(vordergrundWeg);
         if (mp == null) { if (track != null) load(idx, Lib.live(track) ? 0 : gespeichert(), true); return; } // z. B. Sender nach Pause
         wantPlay = true;
         if (!prepared) return;
@@ -242,6 +312,7 @@ public class PlayerService extends Service {
         // Nur bei geaendertem Tempo setzen: sonst bleibt die stromsparende Wiedergabe ueber den Audiochip aktiv
         if (speed != 1f) try { mp.setPlaybackParams(new PlaybackParams().setSpeed(speed)); } catch (Exception ignored) { }
         if (track.uris[idx].startsWith("http")) wifi.acquire();
+        if (halter && !track.uris[idx].startsWith("http")) blockerStart(null);
         mp.start();
         planEnd();
         if (!noisyRegistered) { registerReceiver(noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); noisyRegistered = true; }
@@ -267,7 +338,7 @@ public class PlayerService extends Service {
         am.abandonAudioFocusRequest(afr);
         if (track != null && Lib.live(track)) release(); // Sender: Verbindung nicht im Hintergrund weiter puffern lassen
         if (wifi.isHeld()) wifi.release();
-        stopFg();
+        angehalten();
         update();
     }
 
@@ -293,6 +364,11 @@ public class PlayerService extends Service {
         save();
         planEnd();
         update();
+    }
+
+    /** „Nächster“ / „Voriger Titel“ am Kopfhörer: bei Musik das Stück wechseln, bei Hörbuch, Podcast und Radio 30 s springen. */
+    private void springen(int d) {
+        if (track != null && track.key.startsWith("m:")) chapter(d); else seek(d * 30000L);
     }
 
     void chapter(int d) {
@@ -355,13 +431,31 @@ public class PlayerService extends Service {
         if (wifi.isHeld()) wifi.release();
     }
 
+    /** Nach einer Pause: Ausgabe freigeben, aber noch eine Weile im Vordergrund bleiben (kein Wachhalter, kostet nichts). */
+    private void angehalten() {
+        h.removeCallbacks(blockerStop);
+        h.postDelayed(blockerStop, 30000);
+        h.removeCallbacks(vordergrundWeg);
+        h.postDelayed(vordergrundWeg, NACHLAUF_MS);
+        if (track != null) ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, note());
+    }
+
     private void stopFg() {
+        h.removeCallbacks(vordergrundWeg);
+        h.removeCallbacks(blockerStop);
+        h.postDelayed(blockerStop, 30000);
         stopForeground(false);
         if (wifi.isHeld() && !playing()) wifi.release();
         if (track != null) ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, note());
     }
 
+    private String gemeldet = "";
     private void update() {
+        String neu = titel() + "\n" + vonWem();
+        if (!neu.equals(gemeldet)) {
+            gemeldet = neu;
+            session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, titel()).putString(MediaMetadata.METADATA_KEY_ARTIST, vonWem()).build());
+        }
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
             .setState(playing() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position(), speed).build());
@@ -374,13 +468,12 @@ public class PlayerService extends Service {
             ch.setShowBadge(false);
             nm.createNotificationChannel(ch);
         }
-        PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class).putExtra("player", true), PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(this, "hoeren")
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(playing() ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause)
             .setCategory(Notification.CATEGORY_TRANSPORT) // Startbildschirm: Wiedergabe ist keine wartende Benachrichtigung
             .setContentTitle(track == null ? "" : track.title)
-            .setContentText(playing() ? getString(R.string.playing_speed, String.format(Locale.getDefault(), "%.1f", speed)) : getString(R.string.paused))
-            .setContentIntent(pi)
+            .setContentText(speed == 1f ? null : String.format(Locale.getDefault(), "%.1f×", speed))
+            .setContentIntent(zumPlayer())
             .setOngoing(playing())
             .build();
     }

@@ -26,32 +26,34 @@
         <item>So</item>
     </string-array>
     <string name="day_pattern">EEE, d. MMMM</string>
+    <string name="day_short">d. MMM</string>
+    <string name="dur_h">%1$d Std.</string>
+    <string name="dur_min">%1$d Min.</string>
+    <string name="dur_days">%1$d Tage</string>
     <string name="departures_not_installed">Karten nicht installiert</string>
     <string name="maps_not_installed">Karte nicht installiert</string>
     <string name="all_day">Ganztägig</string>
+    <string name="from">ab %1$s</string>
     <string name="until">bis %1$s</string>
     <string name="no_events">Keine Termine</string>
     <string name="untitled">(ohne Titel)</string>
-    <string name="hint_event_place"># Verbindung dorthin · 5 Karte</string>
     <string name="connect_icloud">iCloud-Kalender verbinden</string>
     <string name="apple_id">Apple-ID</string>
     <string name="app_password">App-Passwort</string>
     <string name="save">Speichern</string>
-    <!-- Bearbeiten im Kalenderspeicher (Agenda) -->
+    <!-- Bearbeiten (Agenda, Schreiben) -->
     <string name="ed_new_event">+ Neuer Termin</string>
-    <string name="ed_new_header">Neuer Termin</string>
-    <string name="ed_edit_header">Termin bearbeiten</string>
     <string name="ed_edit">Bearbeiten</string>
     <string name="ed_delete">Löschen</string>
     <string name="ed_no">Nein</string>
     <string name="ed_yes_delete">Ja, löschen</string>
     <string name="ed_f_title">Titel</string>
-    <string name="ed_f_date">Datum (TT.MM.JJJJ)</string>
-    <string name="ed_f_start">Beginn (HH:MM, leer = ganztägig)</string>
-    <string name="ed_f_end">Ende (HH:MM)</string>
+    <string name="ed_f_date">Datum</string>
+    <string name="ed_f_start">Beginn</string>
+    <string name="ed_f_end">Ende</string>
     <string name="ed_f_location">Ort</string>
-    <string name="ed_f_reminder">Erinnerung (Minuten vorher)</string>
-    <string name="ed_f_calendar">Kalender: %1$s</string>
+    <string name="ed_f_reminder">Erinnerung</string>
+    <string name="ed_f_calendar">Kalender</string>
     <string name="ed_save">Speichern</string>
     <string name="ed_saved">Gespeichert</string>
     <string name="ed_deleted">Gelöscht</string>
@@ -59,6 +61,28 @@
     <string name="ed_bad_date">Ungültiges Datum</string>
     <string name="ed_bad_time">Ungültige Uhrzeit</string>
     <string name="ed_end_before">Ende liegt vor dem Beginn</string>
-    <string name="ed_series">Serientermin: bitte am Computer ändern</string>
+    <string name="ed_series">Serientermin: bitte am iPhone ändern</string>
     <string name="ed_read_only">Dieser Kalender ist schreibgeschützt</string>
+    <string name="ed_f_last">Letzter Tag</string>
+    <string name="ed_all_day">ganztägig</string>
+    <string name="ed_same_day">derselbe</string>
+    <string name="ed_yes">Ja</string>
+    <string name="ed_delete_question">Termin löschen?</string>
+    <string name="ed_discard">Änderungen verwerfen?</string>
+    <string name="ed_rem_none">keine</string>
+    <string name="ed_rem_start">zu Beginn</string>
+    <string name="ed_rem_min">%1$d Min. vorher</string>
+    <string name="ed_rem_h">%1$d Std. vorher</string>
+    <string name="ed_rem_day1">1 Tag vorher</string>
+    <string name="ed_rem_days">%1$d Tage vorher</string>
+    <string name="ed_rem_after">%1$d Min. danach</string>
+    <string name="ed_rem_day">am Tag %1$s</string>
+    <string name="ed_rem_eve">Vortag %1$s</string>
+    <string name="ed_rem_days_at">%1$d Tage vorher %2$s</string>
+    <string name="ed_saving">Speichern …</string>
+    <string name="ed_deleting">Löschen …</string>
+    <string name="ed_no_title">Titel fehlt</string>
+    <string name="ed_guests">Mit Gästen: bitte am iPhone ändern</string>
+    <string name="ed_conflict">Inzwischen woanders geändert</string>
+    <string name="ed_gone">Termin wurde woanders gelöscht</string>
 </resources>

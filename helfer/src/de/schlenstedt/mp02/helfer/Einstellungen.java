@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.helfer;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -26,7 +25,7 @@ import java.util.List;
  * Bauteile aus common/: Wertzeilen (Item.zusammen), Punktskala (Item.punkte und Fortschritt), grosse Zahl (Uhrzeit),
  * Menuetitel und Auswahlkreis in Auswahllisten, Rueckfrage (Liste.fragen), Farbpunkte (Item.farbpunkt).
  */
-public class Einstellungen extends Activity {
+public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
     static final String RUHE_FAV = "ruhe_nur_favoriten", OHR = "ohr", LADEN = "ladehinweis", HELL_AUTO = "hell_auto", LAUT_PFEILE = "laut_pfeile";
 
     static SharedPreferences p(Context c) { return c.getSharedPreferences("einst", Context.MODE_PRIVATE); }
@@ -102,7 +101,7 @@ public class Einstellungen extends Activity {
         } else if (seite == ANZEIGE) {
             boolean auto = get(this, HELL_AUTO);
             int wm = Warm.modus(this);
-            Punkt.Item h = wert(getString(R.string.brightness), getString(auto ? R.string.brightness_of_10_night : R.string.brightness_of_10, hell()), "hell");
+            Punkt.Item h = wert(getString(R.string.brightness), getString(R.string.brightness_of_10, hell()), "hell");
             h.punkte = hell(); h.punkteMax = Hell.STUFE.length;
             it.add(h);
             it.add(wert(getString(R.string.brightness_by_time), an(auto), HELL_AUTO));
@@ -127,16 +126,17 @@ public class Einstellungen extends Activity {
             it.add(farbig);
             it.add(wert(getString(R.string.charge_hint), an(get(this, LADEN)), LADEN));
             if (!Punkt.MP02) it.add(wert(getString(R.string.idle_screen), getResources().getStringArray(R.array.idle_modes)[Math.max(0, Math.min(3, Punkt.ruheHinweise(this)))], Punkt.RUHE_HINWEISE));
-        } else if (seite == TOENE) {
-            it.add(wert(getString(R.string.quiet_mode), Ruhe.on(this) ? getString(R.string.quiet_mode_on) : getString(R.string.off), "ruhe"));
+        } else if (seite == TOENE) {   // wie in allen Seiten: erst Punkts Eintraege, darunter unsere
+            it.add(new Punkt.Item(getString(R.string.og_sounds), null, "og:Settings$SoundSettingsActivity"));
+            it.add(wert(getString(R.string.quiet_mode), Ruhe.on(this) ? getString(R.string.on) : getString(R.string.off), "ruhe"));
             it.add(new Punkt.Item(getString(R.string.alarms), null, "s:" + WECKER));
             it.add(wert(getString(R.string.silent_in_status_menu), getString(sys("vibrate_when_ringing", 0) == 1 ? R.string.with_vibration : R.string.fully_silent), "lautlos"));
-            it.add(wert(getString(R.string.menu_sounds), sys("sound_effects_enabled", 1) == 1 ? getString(R.string.menu_sounds_on) : getString(R.string.off), "menuton"));
-            it.add(wert(getString(R.string.lock_sounds), an(sys("lockscreen_sounds_enabled", 1) == 1), "sperrton"));
-            it.add(wert(getString(R.string.noise_filter), Punkt.rauschfilter(this) ? getString(R.string.noise_filter_on) : getString(R.string.off), Punkt.RAUSCHFILTER));
+            it.add(wert(getString(R.string.menu_sounds), sys("sound_effects_enabled", 1) == 1 ? getString(R.string.on) : getString(R.string.off), "menuton"));
+            if (!Punkt.MP02) // Apps duerfen den Wert nicht aendern, und Punkts Tonseite hat keinen Schalter dafuer
+                it.add(wert(getString(R.string.lock_sounds), an(sys("lockscreen_sounds_enabled", 1) == 1), "sperrton"));
+            it.add(wert(getString(R.string.noise_filter), Punkt.rauschfilter(this) ? getString(R.string.on) : getString(R.string.off), Punkt.RAUSCHFILTER));
             if (chatDa())
                 it.add(wert(getString(R.string.chat_instant), glob(LEITUNG, 1) == 1 ? getString(R.string.chat_instant_on) : getString(R.string.chat_instant_off), LEITUNG));
-            it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$SoundSettingsActivity"));
         } else if (seite == WECKER) {
             it.add(new Punkt.Item(getString(R.string.gentle_wake), null, "wecker_einst"));
             it.add(new Punkt.Item(getString(R.string.bedtime), null, "wecker_schlaf"));
@@ -145,15 +145,17 @@ public class Einstellungen extends Activity {
             if (punktUhr && next.getTriggerTime() - System.currentTimeMillis() < 24 * 3600000L)
                 it.add(wert(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat("EEEE, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
         } else if (seite == EINGABE) {
+            it.add(new Punkt.Item(getString(Punkt.MP02 ? R.string.og_preferences : R.string.og_phone_settings), null, "og:Settings$PreferencesDashboardActivity"));
             it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
-            it.add(new Punkt.Item(getString(R.string.backup_sms), getString(R.string.backup_sms_sub), "sms"));
-            it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$PreferencesDashboardActivity"));
+            it.add(new Punkt.Item(getString(R.string.backup_sms), null, "sms"));
+            if (chatDa()) it.add(wert(getString(R.string.sms_server), getString(glob(SMS_SERVER, 0) == 1 ? R.string.on : R.string.off), SMS_SERVER));
+            if (chatDa()) it.add(wert(getString(R.string.report_home), zuhause().isEmpty() ? getString(R.string.off) : zuhause(), ZUHAUSE));
         } else if (seite == TELEFON) {
+            it.add(new Punkt.Item(getString(Punkt.MP02 ? R.string.og_calls : R.string.og_phone_settings), null, "og:Settings$CallsDashboardActivity"));
             it.add(wert(getString(R.string.ring_in_quiet_mode), getString(get(this, RUHE_FAV) ? R.string.only_favorites_repeaters : R.string.all_calls_sms), RUHE_FAV));
-            it.add(wert(getString(R.string.lift_to_answer), get(this, Annehmen.HEBEN) ? getString(R.string.lift_to_answer_on) : getString(R.string.off), Annehmen.HEBEN));
+            it.add(wert(getString(R.string.lift_to_answer), get(this, Annehmen.HEBEN) ? getString(R.string.on) : getString(R.string.off), Annehmen.HEBEN));
             it.add(wert(getString(R.string.updown_in_call), getString(get(this, LAUT_PFEILE) ? R.string.volume : R.string.like_punkt), LAUT_PFEILE));
-            it.add(wert(getString(R.string.screen_at_ear), get(this, OHR) ? getString(R.string.screen_at_ear_on) : getString(R.string.off), OHR));
-            it.add(new Punkt.Item(getString(R.string.og_more), null, "og:Settings$CallsDashboardActivity"));
+            it.add(wert(getString(R.string.screen_at_ear), get(this, OHR) ? getString(R.string.on) : getString(R.string.off), OHR));
         } else if (seite == APPS) {
             if (apps == null) apps = appsLaden();
             for (String[] a : apps) {
@@ -271,7 +273,22 @@ public class Einstellungen extends Activity {
 
     int zeit() { return sys(Settings.System.SCREEN_OFF_TIMEOUT, 30000); }
 
+    static final String SMS_SERVER = "mp02_sms_server"; // Nachrichten: SMS auf dem eigenen Server ablegen (Sicherung.SCHALTER)
     static final String LEITUNG = "mp02_chat_leitung"; // Chat: offene Leitung (Leitung.SCHALTER)
+
+    static final String ZUHAUSE = "mp02_zuhause"; // Chat: Name des WLANs zu Hause, leer = nicht melden (Zuhause.SCHALTER)
+
+    String zuhause() { String s = Settings.Global.getString(getContentResolver(), ZUHAUSE); return s == null ? "" : s; }
+
+    /** Einschalten macht das WLAN, mit dem das Telefon gerade verbunden ist, zum Zuhause. */
+    void zuhauseUmschalten() {
+        String neu = zuhause().isEmpty() ? de.schlenstedt.mp02.ui.WlanName.jetzt(this) : "";
+        if (neu == null) { liste.status(getString(R.string.report_home_connect)); return; }
+        try { Settings.Global.putString(getContentResolver(), ZUHAUSE, neu); }
+        catch (Exception e) { liste.status(getString(R.string.no_permission)); return; }
+        try { sendBroadcast(new Intent().setClassName("de.schlenstedt.mp02.chat", "de.schlenstedt.mp02.chat.Zuhause$Wach")); } catch (Exception ignored) { }
+        fill(liste.selected());
+    }
 
     boolean chatDa() {
         try { getPackageManager().getPackageInfo("de.schlenstedt.mp02.chat", 0); return true; } catch (Exception e) { return false; }
@@ -356,6 +373,8 @@ public class Einstellungen extends Activity {
         if (wahl(k, it)) return;
         if (k.equals("hell") || k.equals("waerme")) { skalaZeigen(k); return; }
         if (k.equals(Hell.TAG_AB) || k.equals(Hell.NACHT_AB)) { uhrZeigen(k, it.ueber); return; }
+        if (k.equals("sperrton") && !Punkt.MP02) { try { startActivity(new Intent(Settings.ACTION_SOUND_SETTINGS)); } catch (Exception ex) { liste.status(getString(R.string.common_no_access)); } return; }
+        if (k.equals("sperrton")) k = "og:Settings$SoundSettingsActivity";
         if (k.startsWith("og:") && !Punkt.MP02) { fremd(k.substring(3)); return; }   // andere Telefone: eigene Seiten im Punkt-Stil
         if (k.startsWith("og:")) {   // fehlt Punkts Seite (geaendertes System), dann unsere
             try { startActivity(new Intent().setClassName("com.android.settings", "com.android.settings." + k.substring(3))); } catch (Exception ignored) { fremd(k.substring(3)); }
@@ -391,11 +410,15 @@ public class Einstellungen extends Activity {
             } catch (Exception ex) { liste.status(getString(R.string.alarms_not_installed)); }
             return;
         }
-        if (k.equals("sperrton")) putSys("lockscreen_sounds_enabled", sys("lockscreen_sounds_enabled", 1) == 1 ? 0 : 1);
-        else if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
+        if (k.equals(ZUHAUSE)) { zuhauseUmschalten(); return; }
+        if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
         else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
         else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 4);
+        else if (k.equals(SMS_SERVER)) {
+            putGlob(k, glob(k, 0) == 1 ? 0 : 1);
+            try { sendBroadcast(new Intent().setClassName("de.schlenstedt.mp02.nachrichten", "de.schlenstedt.mp02.nachrichten.Sicherung$Wach")); } catch (Exception ignored) { }
+        }
         else if (k.equals(LEITUNG)) {
             putGlob(k, glob(k, 1) == 1 ? 0 : 1);
             try { sendBroadcast(new Intent().setClassName("de.schlenstedt.mp02.chat", "de.schlenstedt.mp02.chat.Leitung$Wach")); } catch (Exception ignored) { } // sofort an-/abschalten

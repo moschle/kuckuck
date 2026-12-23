@@ -1,13 +1,19 @@
 package de.schlenstedt.mp02.ui;
 
+import android.app.Instrumentation;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import java.util.ArrayDeque;
 
 /** Eingabezeile im Punkt-Stil (wie Punkts Suchfeld und „Notiz schreiben“): weisse Schrift, keine Linie, Hinweis blass, Tastatur TT9. */
 public final class Eingabe extends EditText {
@@ -77,6 +83,75 @@ public final class Eingabe extends EditText {
         c.save(); c.translate(getScrollX(), 0);   // das Feld rollt waagrecht mit, der Wert bleibt rechts stehen
         c.drawText(modus, getWidth() - 6 * k - mp.measureText(modus), grund, mp);
         c.restore();
+    }
+
+    // ---------- Zu fruehe Tasten ----------
+    // Bekommt das Feld den Fokus, meldet es sich erst bei der Tastatur an (am MP02 bis zu einer Sekunde). Solange kommen
+    // Zifferntasten roh hier an und staenden als Ziffer im Text. Darum: nicht schreiben, sondern der Tastatur nachreichen.
+    // Kommt nur das Druecken roh an und das Loslassen nicht, hat die Tastatur die Taste schon.
+    private static final long ANMELDUNG = 1500, AUFGEBEN = 2500, ANLAUF = 250;   // ANLAUF: so lange braucht die Tastatur nach dem Verbinden noch
+    private long seit, verbunden;
+    private final java.util.HashSet<Integer> gehalten = new java.util.HashSet<>();   // mehrere: schnell getippt ueberlappen sie
+    private final ArrayDeque<Integer> frueh = new ArrayDeque<>();
+    private boolean unterwegs, zurueckgekommen;
+
+    @Override protected void onFocusChanged(boolean an, int richtung, Rect r) {
+        super.onFocusChanged(an, richtung, r);
+        seit = an ? SystemClock.uptimeMillis() : 0;
+        if (!an && frueh != null) frueh.clear();
+    }
+
+    @Override public InputConnection onCreateInputConnection(EditorInfo a) {
+        verbunden = SystemClock.uptimeMillis();
+        if (frueh == null || frueh.isEmpty()) seit = verbunden;
+        return super.onCreateInputConnection(a);
+    }
+
+    private boolean zuFrueh(int c) {
+        return ((c >= KeyEvent.KEYCODE_0 && c <= KeyEvent.KEYCODE_9) || c == KeyEvent.KEYCODE_STAR || c == KeyEvent.KEYCODE_POUND)
+            && (getInputType() & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT
+            && (!frueh.isEmpty() || SystemClock.uptimeMillis() - seit < ANMELDUNG);
+    }
+
+    @Override public boolean onKeyDown(int c, KeyEvent e) {
+        if (zuFrueh(c)) { gehalten.add(c); return true; }
+        return super.onKeyDown(c, e);
+    }
+
+    @Override public boolean onKeyUp(int c, KeyEvent e) {
+        if (!gehalten.remove(c)) return super.onKeyUp(c, e);
+        if (unterwegs && !frueh.isEmpty() && frueh.peek() == c) { zurueckgekommen = true; return true; }   // die nachgereichte: noch nicht so weit
+        frueh.add(c);
+        if (frueh.size() == 1) postDelayed(this::nachreichen, 100);
+        return true;
+    }
+
+    private void nachreichen() {
+        if (unterwegs || frueh.isEmpty()) return;
+        if (SystemClock.uptimeMillis() - seit > AUFGEBEN) { roh(); return; }   // keine Tastatur, die Ziffern nimmt
+        long warten = verbunden + ANLAUF - SystemClock.uptimeMillis();
+        if (warten > 0) { postDelayed(this::nachreichen, warten); return; }
+        final int c = frueh.peek();
+        unterwegs = true; zurueckgekommen = false;
+        new Thread(() -> {
+            boolean ging = true;
+            try { new Instrumentation().sendKeyDownUpSync(c); } catch (Exception e) { ging = false; }   // geht nur ins eigene Fenster
+            final boolean ok = ging;
+            post(() -> {
+                unterwegs = false;
+                if (!ok) { roh(); return; }
+                if (!zurueckgekommen) frueh.poll();
+                postDelayed(this::nachreichen, zurueckgekommen ? 100 : 0);
+            });
+        }).start();
+    }
+
+    private void roh() {
+        while (!frueh.isEmpty()) {
+            int c = frueh.poll();
+            getText().replace(Math.max(0, getSelectionStart()), Math.max(0, getSelectionEnd()),
+                c == KeyEvent.KEYCODE_STAR ? "*" : c == KeyEvent.KEYCODE_POUND ? "#" : String.valueOf(c - KeyEvent.KEYCODE_0));
+        }
     }
 
     public void hideKeyboard() {

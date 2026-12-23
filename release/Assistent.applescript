@@ -190,13 +190,38 @@ on systemSchritt()
 			end if
 		end try
 	end if
+	-- Bootloader und lk2nd vor dem Aufspielen pruefen. Gelernt (22.12.2026): Das MP02 hat zwei Schloesser. Ist das zweite
+	-- („critical“) zu, verweigert es womoeglich „fastboot boot“ mit „unlock device to use this command“ – dann ist NICHTS aufgespielt,
+	-- und die Meldung „Aufspielen fehlgeschlagen, Sicherung zurueckspielen“ waere falsch.
+	set vorFehler to ""
 	try
 		set progress additional description to my tx("Telefon startet in den Bootloader …", "Phone is starting into the bootloader …")
 		sh("ta reboot bootloader", 90)
 		delay 8
+		-- Einfach versuchen: „critical unlocked: false“ allein heisst noch nicht, dass lk2nd verweigert wird.
 		set progress additional description to my tx("Hilfsstarter wird geladen …", "Loading the helper bootloader …")
-		sh("t 120 \"$F\" boot " & quoted form of (paketOrdner & "/lk2nd.img"), 150)
-		delay 12
+		set antwort to do shell script (vorspann() & "t 120 \"$F\" boot " & quoted form of (paketOrdner & "/lk2nd.img") & " 2>&1 || true")
+		if antwort contains "unlock device to use this command" then
+			set vorFehler to my tx("Das zweite Schloss des Bootloaders („critical“) ist noch zu. Ohne es startet dieses Telefon lk2nd nicht.", "The bootloader's second lock (“critical”) is still closed. This phone does not start lk2nd without it.") & linefeed & linefeed & my tx("Öffnen: „OEM-Entsperrung“ einschalten, dann im Terminal entsperren.sh (englisch: unlock.sh) starten. Es löscht das Telefon einmal.", "To open it: turn on “OEM unlocking”, then run unlock.sh in the Terminal. It erases the phone once.")
+		else
+			try
+				do shell script (vorspann() & "for i in $(seq 1 40); do t 5 \"$F\" getvar product 2>&1 | grep -q lk2nd && exit 0; sleep 1; done; exit 1")
+			on error
+				set vorFehler to my tx("lk2nd ist nicht gestartet.", "lk2nd did not start.") & linefeed & linefeed & my tx("Antwort des Bootloaders:", "What the bootloader said:") & linefeed & antwort
+			end try
+		end if
+	on error meldung
+		set vorFehler to meldung
+	end try
+	if vorFehler is not "" then
+		try
+			do shell script (vorspann() & "t 60 \"$F\" reboot >/dev/null 2>&1 || true")
+		end try
+		activate
+		display dialog vorFehler & linefeed & linefeed & my tx("Es wurde nichts aufgespielt. Das Telefon startet wieder normal.", "Nothing was flashed. The phone starts normally again.") buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon stop
+		error number -128
+	end if
+	try
 		set progress additional description to my tx("System wird aufgespielt – das dauert einige Minuten. Kabel nicht abziehen.", "Flashing the system – this takes a few minutes. Do not unplug the cable.")
 		sh("t 1500 \"$F\" flash system " & quoted form of (paketOrdner & "/system.img"), 1530)
 		sh("t 60 \"$F\" reboot", 90)

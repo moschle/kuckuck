@@ -22,7 +22,7 @@ public class Empfang extends BroadcastReceiver {
                 String von = m[0].getDisplayOriginatingAddress();
                 if (von == null) von = "";
                 long faden = Telephony.Threads.getOrCreateThreadId(a, von);
-                boolean sieht = Sms.offen == faden;
+                boolean sieht = Sms.offen == faden || (Sms.offen >= 0 && Sms.dienst(von) && von.equalsIgnoreCase(Sms.offenNr));
                 ContentValues v = new ContentValues();
                 v.put(Telephony.Sms.ADDRESS, von);
                 v.put(Telephony.Sms.BODY, b.toString());
@@ -36,9 +36,10 @@ public class Empfang extends BroadcastReceiver {
                 if (m[0].getServiceCenterAddress() != null) v.put(Telephony.Sms.SERVICE_CENTER, m[0].getServiceCenterAddress());
                 if (sub >= 0) v.put(Telephony.Sms.SUBSCRIPTION_ID, sub);
                 a.getContentResolver().insert(Telephony.Sms.Inbox.CONTENT_URI, v);
+                Sms.vergessen();   // der Prozess kann lange leben; der Kontakt heisst inzwischen vielleicht anders
                 if (!sieht) Sms.melden(a, faden, Sms.name(a, von), b.toString());
             } catch (Exception ignored) {
-            } finally { pr.finish(); }
+            } finally { Sicherung.planen(a); pr.finish(); }
         }).start();
     }
 }

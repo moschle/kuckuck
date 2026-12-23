@@ -6,6 +6,7 @@
     <string name="no_access">Geen toegang (token)</string>
     <string name="blocked_by_access">Geblokkeerd door Cloudflare Access</string>
     <string name="no_connection">Geen verbinding</string>
+    <string name="archive">Archief</string>
     <string name="no_chats">Geen gesprekken</string>
     <string name="voice_message">Spraakbericht</string>
     <string name="photo">Foto</string>
@@ -21,11 +22,12 @@
     <string name="refreshing">Vernieuwen…</string>
     <string name="please_enter_message">Typ eerst een bericht</string>
     <string name="sending">Versturen…</string>
+    <string name="voice_not_sent">Niet verstuurd. OK: opnieuw versturen</string>
+    <string name="resend_voice">Spraakbericht opnieuw versturen</string>
     <string name="not_sent">Niet verstuurd, concept bewaard</string>
     <string name="mic_unavailable">Microfoon niet beschikbaar</string>
     <string name="too_short">Te kort, niet verstuurd</string>
     <string name="playing">Speelt af… (Terug: stop)</string>
-    <string name="stopped">Gestopt</string>
     <string name="not_playable">Kan niet afspelen</string>
     <string name="not_viewable">Kan niet tonen</string>
     <string name="discarded">Weggegooid</string>

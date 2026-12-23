@@ -13,20 +13,24 @@ import java.util.List;
 public class Dienst extends InCallService {
     static Dienst ich;
     static final List<Call> anrufe = new ArrayList<>();
+    static Call letzter;   // der zuletzt beendete Anruf: Name, Grund und „Erneut anrufen“
+    static Call wartet; static String warteToene;   // Nummer mit Wartezeichen: erst fragen, dann weitere Toene senden
     static Runnable horcher; // der Gespraechsbildschirm, solange er offen ist
 
     private final Call.Callback cb = new Call.Callback() {
         @Override public void onStateChanged(Call c, int state) {
             if (state == Call.STATE_SELECT_PHONE_ACCOUNT) konto(c);
+            if (state == Call.STATE_DISCONNECTED) letzter = c;
             melden();
         }
+        @Override public void onPostDialWait(Call c, String rest) { wartet = c; warteToene = rest; melden(); }
         @Override public void onDetailsChanged(Call c, Call.Details d) { melden(); }
     };
 
     static void melden() { if (horcher != null) horcher.run(); }
 
     @Override public void onCreate() { super.onCreate(); ich = this; }
-    @Override public void onDestroy() { ich = null; anrufe.clear(); melden(); super.onDestroy(); }
+    @Override public void onDestroy() { ich = null; anrufe.clear(); wartet = null; melden(); super.onDestroy(); }
 
     @Override public void onCallAdded(Call c) {
         anrufe.add(c);
@@ -39,6 +43,8 @@ public class Dienst extends InCallService {
     @Override public void onCallRemoved(Call c) {
         c.unregisterCallback(cb);
         anrufe.remove(c);
+        letzter = c;
+        if (wartet == c) wartet = null;
         melden();
     }
 

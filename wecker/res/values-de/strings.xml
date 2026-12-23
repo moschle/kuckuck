@@ -30,12 +30,6 @@
         <item>Samstag</item>
         <item>Sonntag</item>
     </string-array>
-    <string-array name="sound_folders">
-        <item>Wecker</item>
-        <item>Klingelton</item>
-        <item>Mitteilung</item>
-        <item>System</item>
-    </string-array>
     <string name="tomorrow">Morgen</string>
     <string name="today">Heute</string>
     <string name="in_h_min">in %1$d Std. %2$d Min.</string>
@@ -43,32 +37,22 @@
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
     <string name="alarm">Alarm</string>
-    <string name="no_alarm_on">Kein Wecker an</string>
     <string name="timer">Timer</string>
-    <string name="running_until">läuft bis %1$s</string>
     <string name="stopwatch">Stoppuhr</string>
-    <string name="running">läuft</string>
     <string name="bedtime">Schlafenszeit</string>
-    <string name="bedtime_on_weekdays">an · Mo–Fr %1$s–%2$s</string>
-    <string name="off">aus</string>
-    <string name="on">an</string>
+    <string name="off">Aus</string>
+    <string name="on">An</string>
     <string name="settings">Einstellungen</string>
-    <string name="settings_sub">Anschwellen, Vorwecken, Schlummern</string>
     <string name="delete_all">Alles löschen</string>
     <string name="new_alarm">Neu</string>
-    <string name="suffix_off">\u0020· aus</string>
-    <string name="on_rings">an · klingelt %1$s</string>
     <string name="edit">Bearbeiten</string>
     <string name="delete">Löschen</string>
     <string name="turn_off">Ausschalten</string>
     <string name="turn_on">Anschalten</string>
-    <string name="delete_alarm_q">Wecker löschen?</string>
     <string name="alarm_time">Weckzeit: %1$s</string>
-    <string name="switched_off">Ausgeschaltet</string>
     <string name="set_time">Einstellen</string>
-    <string name="change_repeat">Wiederholungen ändern</string>
     <string name="alarm_sound">Weckton</string>
-    <string name="as_default">wie Standard</string>
+    <string name="as_default">Standard</string>
     <string-array name="option_names">
         <item>Anschwellen</item>
         <item>Vorwecken</item>
@@ -76,81 +60,57 @@
         <item>Schlummern höchstens</item>
         <item>Vibration</item>
     </string-array>
-    <string name="swell_off">aus · sofort laut</string>
-    <string name="over_s">über %1$d s</string>
-    <string name="over_min">über %1$d Min.</string>
-    <string name="gong_before">leiser Gong %1$d Min. vorher</string>
+    <string name="swell_off">Sofort laut</string>
+    <string name="over_s">%1$d Sek.</string>
+    <string name="over_min">%1$d Min.</string>
+    <string name="gong_before">%1$d Min. vorher</string>
     <string name="n_min">%1$d Min.</string>
-    <string name="unlimited">unbegrenzt</string>
-    <string name="as_default_value">wie Standard (%1$s)</string>
-    <string name="as_default_cap">Wie Standard</string>
-    <string name="system_alarm_sound">Weckton des Systems</string>
+    <string name="unlimited">Unbegrenzt</string>
+    <string name="system_alarm_sound">Vom System</string>
     <string name="good_morning">Guten Morgen</string>
-    <string name="good_morning_on">an · Wetter und Termine nach dem Wecker</string>
-    <string name="for_all_alarms">Für alle Wecker</string>
-    <string name="bedtime_on">an · Nicht stören in der Nacht</string>
     <string name="mon_fri">Mo–Fr</string>
     <string name="sat_sun">Sa–So</string>
-    <string name="bed_wake">Bett %1$s · Aufwachen %2$s</string>
-    <string name="alarm_at_wake">Wecker zur Aufwachzeit</string>
-    <string name="alarm_at_wake_on">an · mit den Standard-Einstellungen</string>
-    <string name="alarm_at_wake_off">aus · nur Nicht stören endet</string>
     <string name="reminder">Erinnerung</string>
-    <string name="reminder_on">an · 30 Min. vor dem Zubettgehen</string>
-    <string name="wifi_data_off">WLAN und Daten aus</string>
-    <string name="wifi_data_off_on">an · über den Ruhemodus des Helfers</string>
-    <string name="screen_dark_warm">Bildschirm dunkel, warm</string>
-    <string name="screen_dark_warm_on">an · über den Helfer</string>
+    <string name="wifi_data_off">Internet aus</string>
+    <string name="screen_dark_warm">Dunkel, warm</string>
     <string-array name="fall_asleep_names">
-        <item>nichts</item>
+        <item>Nichts</item>
         <item>Klangraum</item>
         <item>Hörbuch</item>
     </string-array>
-    <string name="fall_asleep_with">Einschlafen mit …</string>
-    <string name="dont_offer">nicht anbieten</string>
-    <string name="fall_asleep_value">%1$s · aus nach %2$d Min.</string>
-    <string name="sleep_timer">Einschlaf-Timer</string>
-    <string name="bedtime_from">Schlafenszeit ab %1$s</string>
+    <string name="fall_asleep_with">Einschlafen mit</string>
     <string name="dnd_not_allowed">Nicht stören ist nicht erlaubt (Einrichtung am Rechner)</string>
     <string name="go_to_bed">Zubettgehen</string>
     <string name="wake_up">Aufwachen</string>
     <string name="choose_days">Tage bestimmen</string>
-    <string name="standard">Standard</string>
-    <string name="as_in_settings">wie in den Einstellungen</string>
     <string name="unit_h">Std.</string>
     <string name="unit_min">Min.</string>
     <string name="unit_s">Sek.</string>
-    <string name="hint_set_time">hoch/runter oder Ziffern · Punkt weiter</string>
     <string name="reset">Zurücksetzen</string>
     <string name="cancel">Abbrechen</string>
-    <string name="dot_stop">Punkt: Anhalten</string>
-    <string name="dot_start_0_reset">Punkt: Starten · 0: Zurücksetzen</string>
-    <string name="dot_reset">Punkt: Zurücksetzen</string>
     <string name="stop">Stopp</string>
     <string name="snooze">Schlummern</string>
     <string name="once_more">Noch einmal</string>
     <string name="timer_done">Timer abgelaufen</string>
     <string name="hint_0_back_off">0 oder Zurück: aus</string>
-    <string name="soundscape">Klangraum</string>
-    <string name="soundscape_sub">aus Fokus · aus nach %1$d Min.</string>
-    <string name="audiobook">Hörbuch</string>
-    <string name="audiobook_sub">weiterhören · aus nach %1$d Min.</string>
-    <string name="nothing">Nichts</string>
-    <string name="just_sleep">einfach schlafen</string>
-    <string name="bedtime_fall_asleep_with">Schlafenszeit · Einschlafen mit …</string>
     <string name="focus_not_installed">Fokus nicht installiert</string>
     <string name="listen_not_installed">Hören nicht installiert</string>
-    <string name="rain_percent">Regen %1$s %%</string>
-    <string name="now_value">jetzt %1$s</string>
-    <string name="all_day">ganztags</string>
+    <string name="all_day">Ganztags</string>
     <string name="good_day">Guten Tag</string>
     <string name="good_evening">Guten Abend</string>
     <string name="long_date_pattern">EEEE, d. MMMM</string>
-    <string name="battery_percent">Akku %1$d %%</string>
-    <string name="weather_no_data">Wetter: noch keine Daten</string>
     <string name="no_events_today">Heute keine Termine</string>
     <string name="bedtime_soon">Bald Schlafenszeit</string>
     <string name="bedtime_soon_text">Um %1$s · Zeit, zur Ruhe zu kommen</string>
     <string name="delete_all_alarms_q">Alle Alarme löschen?</string>
     <string name="world_clock">Weltuhr</string>
+    <string name="time">Zeit</string>
+    <string name="repeat">Wiederholung</string>
+    <string name="ringing">Wecker</string>
+    <string name="off_after">Aus nach</string>
+    <string name="at_night">In der Nacht</string>
+    <string name="rain">Regen</string>
+    <string name="from_to">%1$s bis %2$s°</string>
+    <string name="ringing_page">Klingeln</string>
+    <string name="morning_day_short">bis %1$s, %2$s</string>
 </resources>

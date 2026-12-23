@@ -20,9 +20,9 @@ public class Zugang extends BroadcastReceiver {
         if (user.isEmpty() || pass.isEmpty()) { setResultCode(2); setResultData("leer"); return; }
         android.content.SharedPreferences.Editor e = Sync.prefs(c).edit().putString("user", user).putString("pass", pass);
         url = url == null ? "" : url.trim();
-        if (url.startsWith("https://")) e.putString("url", url);
+        if (url.startsWith("https://") || url.startsWith("http://127.0.0.1:")) e.putString("url", url);
         else if (url.isEmpty()) e.remove("url");
-        else { setResultCode(3); setResultData("url"); return; } // nur https
+        else { setResultCode(3); setResultData("url"); return; } // nur https (Ausnahme: das Geraet selbst, zum Testen ueber adb reverse)
         e.commit();
         setResultCode(1);
         setResultData("ok");

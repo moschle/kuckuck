@@ -56,18 +56,16 @@
     <string name="all_calls">All calls</string>
     <string name="show_contact">Show contact</string>
     <string name="delete">Delete</string>
-    <string name="dont_delete">Don\'t delete</string>
     <string name="today_at">Today at %1$s</string>
     <string name="yesterday_at">Yesterday at %1$s</string>
     <string name="date_time_pattern">M/d HH:mm</string>
     <string name="only_once">needed only once</string>
     <string name="no_missed_calls">No missed calls</string>
-    <string name="call_log_empty">No calls</string>
+    <string name="call_log_empty">Your call log is empty</string>
     <string name="hint_log">Dot = choose  Call key = call</string>
     <string name="delete_missed">Delete missed</string>
     <string name="delete_all_calls">Delete all calls</string>
     <string name="delete_entry">Delete entry</string>
-    <string name="deleted_from_log">Deleted from call log</string>
     <string name="delete_not_allowed">Deleting not allowed</string>
     <string name="yes">Yes</string>
     <string name="save">Save</string>
@@ -78,8 +76,20 @@
     <string name="volume">Volume</string>
     <string name="remind_later">Remind me later</string>
     <string name="block_number">Block number</string>
-    <string name="number_blocked">Number blocked</string>
-    <string name="call_reminder">Call: %1$s</string>
+    <string name="call_reminder">Call %1$s</string>
     <string name="silent">Silent</string>
     <string name="bluetooth">Bluetooth</string>
+    <string name="call_again">Call again</string>
+    <string name="call_ended">Call ended</string>
+    <string name="number_busy">Number busy</string>
+    <string name="no_answer">No answer</string>
+    <string name="call_failed">Call not possible</string>
+    <string name="hold_question">Hold current call?</string>
+    <string name="block_question">Block number?</string>
+    <string name="no">No</string>
+    <string name="new_message">New message</string>
+    <string name="send_tones">Send tones %1$s?</string>
+    <string name="in_10_minutes">In 10 minutes</string>
+    <string name="in_30_minutes">In 30 minutes</string>
+    <string name="in_1_hour">In one hour</string>
 </resources>
