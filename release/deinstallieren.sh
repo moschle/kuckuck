@@ -34,6 +34,7 @@ fi
 if [ "$(adb shell settings get global mp02_netz_vorher </dev/null | tr -d '\r')" = 1 ]; then   # Netzsperre wie vorher (siehe netzsperre_pruefen)
   adb shell settings put global restricted_networking_mode 1; adb shell settings delete global mp02_netz_vorher
 fi
+ist_mp02 && wlancall_ausschalten                             # WLAN-Call: Schalter zurueck (die Zeilen im Systemabbild nimmt zurueck.sh)
 adb shell settings put global low_power 0                    # falls der Ruhemodus des Helfers noch an war
 adb shell settings put global zen_mode 0                     # falls die Schlafenszeit des Weckers gerade „Nicht stören“ hielt
 W=5; ist_mp02 || W=1   # andere Telefone: Startbildschirm, Telefon und SMS fallen beim Entfernen von selbst auf die Apps des Telefons zurueck

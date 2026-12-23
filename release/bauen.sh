@@ -17,6 +17,7 @@ cp apks/tt9-punkt.apk "$D/apps/0_tt9.apk"   # Traditional T9 (Apache-2.0) im Pun
 awk '/^[[:space:]]*#/ || NF<5 || $5=="release"' apps.txt > "$D/apps.txt"
 cp release/installer.sh release/deinstallieren.sh release/zurueck.sh release/retten.sh release/entsperren.sh release/unlock.sh release/sicher.sh release/aussehen.sh release/gemeinsam.sh release/ANLEITUNG-SYSTEM.md release/SYSTEM-GUIDE.md ANLEITUNG.md GUIDE.md "$D/"
 echo "$V" > "$D/VERSION"   # der Assistent schreibt sie ins Telefon, damit es neue Versionen erkennt
+cp sys/wlancall.sh "$D/"   # WLAN-Call: drei Zeilen in die build.prop des eigenen Systemabbilds, fuer Schritt 4
 cp sys/speicher.sh "$D/"   # voller Datenspeicher (experimentell), fuer zurueck.sh
 cp sys/startbild.sh extern/boot/bootanimation.zip "$D/"   # Startbild von kuckuck (eigene Arbeit), fuer Schritt 4
 mkdir -p "$D/unlock/scripts" && cp release/unlock/LICENSE release/unlock/README.md "$D/unlock/" && cp release/unlock/scripts/*.py release/unlock/scripts/*.sh "$D/unlock/scripts/"   # Fork moschle/punkt-mp02-gen1-unlock (MIT, remowashere)
