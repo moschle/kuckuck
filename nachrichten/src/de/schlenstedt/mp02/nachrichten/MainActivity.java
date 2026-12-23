@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.nachrichten;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -55,7 +54,7 @@ import java.util.concurrent.Executors;
  * (Senden an …, Als Entwurf speichern, …), oben weiter = zurueck zu den Nachrichten, Zurueck = Entwurf.
  * Verbesserungen: eine Mitteilung je Nachricht (ein Ton), Datenbank nur im Hintergrund, kein Abfragen im Takt.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     int vorlageNr = -1; // bearbeitete Vorlage (-1 = neue)
     static final int LISTE = 0, FADEN = 1, SCHREIBEN = 2, NUMMER = 3, VORLAGE_NEU = 4, MENUE = 5, KONTAKTE = 6, VORLAGEN = 7, LESEN = 8;
     static final String TRENN = "\u001e";
@@ -389,8 +388,9 @@ public class MainActivity extends Activity {
 
     void entwurf(String s) {
         if (faden < 0) return;
-        if (s == null || s.trim().isEmpty()) prefs.edit().remove("t" + faden).apply();
-        else prefs.edit().putString("t" + faden, s).apply();
+        // commit statt apply: Auflegen beendet die Anwendung sofort (Punkts System), ein spaeteres Schreiben ginge verloren
+        if (s == null || s.trim().isEmpty()) prefs.edit().remove("t" + faden).commit();
+        else prefs.edit().putString("t" + faden, s).commit();
     }
 
     /** Nachrichten im Hintergrund lesen; ungelesenZuerst: bei der ersten ungelesenen anfangen, sonst bei der letzten. */
@@ -816,6 +816,7 @@ public class MainActivity extends Activity {
     final de.schlenstedt.mp02.ui.Druck druck = new de.schlenstedt.mp02.ui.Druck();
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
         if (druck.alt(e)) return true;
         if (e.getKeyCode() == KeyEvent.KEYCODE_CALL && e.getRepeatCount() > 0) return true;   // gehalten: nicht senden und gleich danach anrufen
         if (modus == KONTAKTE && feld.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
@@ -876,7 +877,7 @@ public class MainActivity extends Activity {
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: lesen(); return true;
                     case KeyEvent.KEYCODE_POUND: schreiben(); return true;
                     case KeyEvent.KEYCODE_CALL: anrufen(nr); return true;
-                    case KeyEvent.KEYCODE_BACK: schreiben(); return true;   // wie Punkt: erst zurueck ins Feld, von dort zur Liste
+                    case KeyEvent.KEYCODE_BACK: schliessen(); return true;   // eine Ebene zurueck: zur Liste (Punkt geht erst ins Schreibfeld)
                     default: return super.onKeyDown(c, e);
                 }
             case LESEN: {

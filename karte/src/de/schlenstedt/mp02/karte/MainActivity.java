@@ -74,7 +74,7 @@ import org.json.JSONObject;
  * vor diesem Zeitpunkt (Kalender: Ort und Beginn eines Termins). Extra „zuhause“ (true, Ersteinrichtung im Helfer):
  * gleich die Suche oeffnen; 0 auf einem Treffer speichert ihn als Zuhause und kehrt zurueck.
  */
-public class MainActivity extends Activity implements LocationListener {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements LocationListener {
     static final String UA = "MP02Rebirth/0.2 (+https://moritzschlenstedt.de)";
     static final String ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/%s/MapServer/tile/%d/%d/%d";
     static final String API = "https://api.transitous.org/api/";
@@ -1248,6 +1248,7 @@ public class MainActivity extends Activity implements LocationListener {
 
     // Das Suchfeld schluckt die Mitteltaste: dort sucht sie, wie Enter
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
         if (modus == SUCHE && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) { if (e.getAction() == KeyEvent.ACTION_DOWN) suchen(); return true; }
         return super.dispatchKeyEvent(e);
     }
@@ -1273,7 +1274,11 @@ public class MainActivity extends Activity implements LocationListener {
             switch (c) {
                 case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); merkeAuswahl(); return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); merkeAuswahl(); return true;
-                case KeyEvent.KEYCODE_BACK: zeige(modus == MENUE ? TREFFER : modus == TREFFER ? trefferZurueck : KARTE); return true;
+                case KeyEvent.KEYCODE_BACK:
+                    // Von der Verbindung auf der Karte fuehrt Zurueck hierher. Ohne das Vergessen der gewaehlten Fahrt ginge es im
+                    // Kreis (Karte, Verbindungen, Karte ...) und nie hinaus. Die Liste bleibt, Punkt auf der Karte oeffnet sie wieder.
+                    if (modus == FAHRTEN) fahrt = null;
+                    zeige(modus == MENUE ? TREFFER : modus == TREFFER ? trefferZurueck : KARTE); return true;
                 case KeyEvent.KEYCODE_POUND: zeige(SUCHE); return true;
             }
             if (punkt) { zeileGewaehlt(); return true; }

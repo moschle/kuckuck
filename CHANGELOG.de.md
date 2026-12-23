@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Geändert – Tastatur:** TT9 hat jetzt die Tasten von Punkts eigener Tastatur. Sternchen öffnet die Tafel mit Sonderzeichen, lang die Emojis, auch in Passwortfeldern. Raute schaltet beim Schreiben groß und klein, sonst zwischen Worterkennung, abc und 123; lang wechselt sie die Sprache. 0 ist nur noch das Leerzeichen, zweimal schnell nach einem Wort wird daraus Punkt und Leerzeichen. 1 geht die Satzzeichen durch, Zurück lang löscht den ganzen Text, hoch und runter wählen Vorschläge. Geladene Wörterbücher bleiben beim Update erhalten.
 - **Neu – Kontakte mit iCloud:** Abgleich über CardDAV um 0 und 12 Uhr, mit der Anmeldung aus dem Kalender. Schreiben nach iCloud ist ab Werk aus und sichert vorher beide Seiten; am Telefon Zusammengeführtes wird auch dort eine Karte. Suche nach Androids Kontaktsuche.
 - **Neu – Kalender:** Termine anlegen, ändern und löschen (CalDAV). Notizen stehen im Termin.
 - **Neu – Telefon:** Gespräch wie bei Punkt (Name, darunter die Handlungen), Ablehnen mit Vorlage, „Später erinnern“, Nummer blockieren, Grund am Ende mit „Erneut anrufen“, eigene Seite für die Anrufzeiten.
@@ -29,6 +30,7 @@
 - **Geändert – Hören:** 4/6 wechselt Titel oder Kapitel, 1/3 springt 30 s (bisher umgekehrt).
 - **Geändert:** Lautstärke überall nur als große Zahl; Einstellungen, Wetter, Chat, Notizen, Wecker und Schlafenszeit näher an Punkts Gestaltung; „Guten Morgen“ zeigt Uhr, Gruß und Wetter, Termine mit runter. Ein einzelner Wecker wird wie bei Punkt ohne Rückfrage gelöscht.
 - **Durchsicht:** Der Wecker hält Musik und Klangraum an und bleibt bei einem Anruf still; ein von Apple abgelehntes Passwort wird am Startbildschirm gemeldet statt still zu scheitern; ein Ticket ohne lesbaren Code hält die anderen nicht mehr auf und wird wieder versucht; Chat übernimmt eine neue Serveradresse nur mit eigenem Schlüssel; die Einrichtung öffnet jede App mit Hintergrundarbeit einmal, damit Wecker, Termine und Chat nach einem Neustart ankommen; SMS-Kopie beginnt nach Aus und Ein von vorn.
+- **Neu – Schnellzugriff:** * lang zeigt sofort den Code für die Fahrkartenkontrolle, Zurück lang das zuletzt Gehörte. Beides und Zurück zur laufenden Wiedergabe gehen auch bei gesperrtem Telefon.
 - **Neu – Chat:** Archiv als eigene Liste, Hinweis bei fehlender Verbindung.
 - **Behoben:** Stille beim Titelwechsel auf dem MP02; Bildschirm geht beim Wecken wieder an; ein Druck auf die Mitteltaste löst nur noch einmal aus; zu früh getippte Tasten landen nicht mehr als Ziffer im Text; das MP02 bleibt hochkant.
 - **Behoben – „Nicht stören“ am MP02:** Ruhemodus („nur Favoriten“) und Schlafenszeit schalten jetzt wirklich stumm. Android verwirft die Freigabe dafür auf dem MP02; das Umschalten übernimmt der Startbildschirm. Nach einer Neueinrichtung einmal neu starten.
@@ -39,6 +41,10 @@
 - **Geändert – Anki:** Die Liste zeigt nur die obersten Stapel; ein Stapel mit Unterstapeln öffnet seine eigene Seite, dort lernt „Alle zusammen“ alles darin. Archivstapel sind ausgeblendet.
 - **Neu (MP02, experimentell, nur auf ausdrückliche Wahl):** Voller Datenspeicher nach dem Zurücksetzen. Android 8.1 legt /data nach dem Löschen nur mit 1,6 GB statt 13 GB an. `speicher.sh bauen` lässt das Telefon mit seinem eigenen make_f2fs ein leeres Dateisystem in voller Größe erzeugen, `zurueck.sh` spielt es auf die Antwort VOLL hin auf. Auf einem MP02 von Hand gelungen; der Ablauf als Ganzes ist noch an keinem Gerät gelaufen. Ein Werksreset ist keine Abhilfe (ANLEITUNG-SYSTEM.md).
 - **Geändert (MP02, Akku):** Der Assistent (Schritt Einstellungen) schaltet drei Dienste von Punkt aus, die nur Akku kosten: den Updater SystemFota (`com.dtinfo.tools`, weckte das Telefon etwa alle 67 Minuten, und ein Update würde das entsperrte System überschreiben), ANT und den Zähler für Punkts alten Startbildschirm. Außerdem schreibt er weniger Protokoll (`persist.log.tag I`). `deinstallieren.sh` schaltet alles wieder ein. An einem MP02 gemessen: der Wecker des Updaters ist danach weg.
+- **Geändert – Zurück und Auflegen:** Zurück geht überall genau eine Ebene zurück, auch wenn man die Taste zu lange hält. Im Gespräch legt Zurück nicht mehr auf, es verlässt nur den Bildschirm; beim Klingeln schaltet es den Ton aus. Aus der Karte kommt man auch mit gewählter Verbindung wieder hinaus. In Nachrichten und Chat führt Zurück aus dem Verlauf zur Liste. Vom Startbildschirm öffnet Zurück die Wiedergabe erst nach kurzer Ruhe. Entwürfe und Schlummern überstehen das Auflegen.
+- **Neu (MP02, Systemabbild):** `sys/auflegen.sh` behebt, dass Punkts System beim Auflegen auch den Startbildschirm von kuckuck beendet.
+- **Behoben – andere Telefone:** Der Atemkreis in Fokus ist auf hohen Bildschirmen nicht mehr abgeschnitten; „Guten Morgen“ zeigt auch Termine mit langem Titel, nicht nur deren Uhrzeit.
+- **Doku:** README und Website überarbeitet: aktuelle Bildschirmfotos für das MP02 und für 480×640, 640×960 und 720×1280, deutsch und englisch, alle Apps und Funktionen beschrieben.
 
 ## 2.2.1 – 22.12.2026
 - **Behoben (MP02, wichtig):** `zurueck.sh` löschte cache nur. Das MP02 legt cache nicht selbst an, der Start blieb danach beim ersten Punkt-Bild stehen. Jetzt wird cache als ext4 neu angelegt und zurückgelesen.

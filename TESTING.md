@@ -25,6 +25,11 @@ machen“ im Assistenten.
 - [ ] Verpasster Anruf: Zähler am Startbildschirm, verschwindet nach dem Öffnen der Anrufliste
 - [ ] Notruf: 112 im Wählfeld eingeben – „Anrufen“ wird angeboten. **Nicht wirklich anrufen** (Notrufe nie zum Testen auslösen).
 - [ ] Helfer: Bildschirm am Ohr (Vorhang) funktioniert auch mit unserem Gesprächsbildschirm
+### Tastatur (TT9)
+- [ ] Sternchen öffnet die Tafel, auch in Passwortfeldern und in AnkiDroid; jede Taste schreibt ihr Zeichen, Sternchen blättert, Zurück schließt nur die Tafel
+- [ ] Raute im Wort: groß, ganz groß, klein; danach geht es normal weiter; ohne Wort: Worterkennung, abc, 123; lang: Sprache wechselt
+- [ ] 0 zweimal schnell nach einem Wort: Punkt und Leerzeichen, das nächste Wort beginnt groß; Zurück lang löscht alles
+- [ ] Nach dem Update sind Deutsch und Englisch ohne neues Laden da
 ### Nachrichten
 - [ ] Als Standard setzen; SMS empfangen bei geschlossenem App-Prozess (nach Neustart): gespeichert, **ein** Ton, Zähler am Startbildschirm
 - [ ] SMS senden: „Wird gesendet …“ wird zu gesendet; im Flugmodus „Nachricht nicht gesendet“ und „Erneut versuchen“
@@ -101,6 +106,9 @@ machen“ im Assistenten.
 ## Weitere Prüfpunkte
 - [ ] Karten (Bus und Bahn): „Mein Standort“ einmal draußen testen (wie lange braucht die erste Ortung ohne Google-Dienste?)
 - [ ] Helfer-App: Ruhemodus „nur Favoriten“ testen (Anruf von Nicht-Favorit bleibt still, zweiter Anruf binnen 15 min klingelt)
+- [ ] Schnellzugriff auf Punkts Sperre (bisher nur im Emulator mit Androids Sperre geprüft): Punkt lang entsperrt weiter beim ersten Mal, Ziffern öffnen weiter das Notruf-Wählfeld
+- [ ] Schnellzugriff, gesperrt, mit und ohne PIN: Zurück = laufende Wiedergabe, Zurück lang = zuletzt Gehörtes, * lang = Code; Zurück führt jeweils zur Sperre
+- [ ] Fahrkartenkontrolle: Code an einem echten Lesegerät, Helligkeit reicht
 - [ ] Helfer: „Warmes Licht“ einschalten – wird der Bildschirm gelblich? (sonst schaltet Punkt das Nachtlicht im Vendor-Teil ab)
 - [ ] Gespräch mit digitalem USB-C-Headset: Bildschirm darf nicht schwarz werden
 - [ ] Hören: Hörbuch mit mehreren Dateien bei ausgeschaltetem Bildschirm über ein Dateiende laufen lassen (Kapitelwechsel muss klappen); Schlaf-Timer 15 min testen

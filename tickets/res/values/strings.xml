@@ -38,4 +38,5 @@
     <string name="expired_on">expired on %1$s</string>
     <string name="call_db">Call Deutsche Bahn</string>
     <string name="no_phone_app">No phone app</string>
+    <string name="no_ticket_now">No ticket for now</string>
 </resources>

@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.wecker;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -37,7 +36,7 @@ import java.util.Locale;
  * Dazu wie bei Mudita je Wecker oder als Standard: Anschwellen, Vorwecken, Schlummern (mit Hoechstzahl), Vibration;
  * und die Schlafenszeit (Zubettgehen/Aufwachen fuer Mo–Fr und Sa–So, Nicht stoeren, Einschlafen mit …).
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int HAUPT = 0, WECKER = 1, MENUE = 2, STELLEN = 3, TON = 4, GROSS = 5;
     // Wochentage lang: R.array.days_long; ORDNER: Punkts Tonordner
     static final String[] ORDNER = {"alarms", "ringtones", "notifications", "ui"};

@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.notizen;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.MediaScannerConnection;
@@ -52,7 +51,7 @@ import java.util.concurrent.Executors;
  * Schreiben: hoch/runter bewegt den Cursor zeilenweise (im Original nur zeichenweise), unten weiter oder Punkt = Menue
  * (Speichern, Löschen), oben im Menue = zurueck ins Feld; Zurueck speichert.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final File DIR = new File(Environment.getExternalStorageDirectory(), "Notizen");
     static final int LISTE = 0, LESEN = 1, SCHREIBEN = 2, MENUE = 3;
 
@@ -318,6 +317,7 @@ public class MainActivity extends Activity {
     // ---------- Tasten ----------
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             boolean leer = feld.getText().toString().trim().isEmpty();   // leeres Blatt: kein Menue, wie bei Punkt

@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.helfer;
 
-import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.content.Context;
 import android.content.Intent;
@@ -28,7 +27,7 @@ import java.util.List;
  * Was eine App nicht selbst schalten darf (Netze waehlen, Hotspot, Flugmodus, Uhr von Hand), oeffnet die Seite des Telefons.
  * Tasten: hoch/runter · Punkt-Taste schaltet oder oeffnet · links/rechts aendert die Lautstaerke · Zurueck.
  */
-public class Geraet extends Activity {
+public class Geraet extends de.schlenstedt.mp02.ui.Seite {
     Punkt.Liste liste;
     de.schlenstedt.mp02.ui.Lautstaerke lautseite;   // Punkts Seite: nur die Zahl, hoch/runter stellt
     String seite = "netz";
