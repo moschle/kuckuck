@@ -30,6 +30,46 @@ public final class Zeichen {
         p.setStyle(st); p.setStrokeWidth(sw); p.setStrokeCap(cap);
     }
 
+    /** Richtungen eines Wegs (Karten): geradeaus, abbiegen, umkehren; START = Punkt (hier bin ich), ZIEL = Ring (wie auf der Karte). */
+    public static final int GERADE = 1, LINKS = 2, RECHTS = 3, HALBLINKS = 4, HALBRECHTS = 5, SCHARF_LINKS = 6, SCHARF_RECHTS = 7,
+        UMKEHREN = 8, START = 9, ZIEL = 10, KREISEL = 11;
+    // Linienzuege im Kasten 1 x 1 (x nach rechts, y nach unten), jeweils fuer „links“; „rechts“ ist gespiegelt
+    private static final float[] R_GERADE = {0.5f, 1f, 0.5f, 0.04f}, R_AB = {0.8f, 1f, 0.8f, 0.3f, 0.06f, 0.3f},
+        R_HALB = {0.68f, 1f, 0.68f, 0.56f, 0.2f, 0.08f}, R_SCHARF = {0.76f, 1f, 0.76f, 0.16f, 0.2f, 0.72f},
+        R_UM = {0.8f, 1f, 0.8f, 0.14f, 0.26f, 0.14f, 0.26f, 0.82f};
+
+    /** Richtungspfeil im Kasten s x s, Unterkante = Grundlinie: ein Strich vom Standpunkt unten in die neue Richtung, Spitze am Ende.
+     *  Strich wie pfeil() (1,7), bei grossen Zeichen staerker. */
+    public static void richtung(Canvas c, Paint p, float x, float grund, float s, float k, int art) {
+        if (art <= 0) return;
+        Paint.Style st = p.getStyle(); float sw = p.getStrokeWidth(); Paint.Cap cap = p.getStrokeCap(); Paint.Join jn = p.getStrokeJoin();
+        float w = Math.max(1.7f * k, s * 0.1f), o = grund - s;
+        p.setStrokeWidth(w); p.setStrokeCap(Paint.Cap.SQUARE); p.setStrokeJoin(Paint.Join.MITER);
+        if (art == START) { p.setStyle(Paint.Style.FILL); c.drawCircle(x + s / 2, grund - s * 0.36f, s * 0.26f, p); }
+        else if (art == ZIEL) { p.setStyle(Paint.Style.STROKE); c.drawCircle(x + s / 2, grund - s * 0.36f, s * 0.3f, p); }
+        else {
+            p.setStyle(Paint.Style.STROKE);
+            boolean rechts = art == RECHTS || art == HALBRECHTS || art == SCHARF_RECHTS;
+            float[] f = art == GERADE || art == KREISEL ? R_GERADE : art == LINKS || art == RECHTS ? R_AB
+                : art == HALBLINKS || art == HALBRECHTS ? R_HALB : art == UMKEHREN ? R_UM : R_SCHARF;
+            int n = f.length / 2;
+            Path d = new Path();
+            float ax = 0, ay = 0, bx = 0, by = 0;
+            for (int i = 0; i < n; i++) {
+                float px = x + (rechts ? 1 - f[i * 2] : f[i * 2]) * s, py = o + f[i * 2 + 1] * s;
+                if (art == KREISEL && i == 0) py = o + 0.62f * s;   // der Strich beginnt am Kreis
+                if (i == 0) d.moveTo(px, py); else d.lineTo(px, py);
+                ax = bx; ay = by; bx = px; by = py;
+            }
+            c.drawPath(d, p);
+            // Spitze: zwei Schenkel vom Ende zurueck, je 40 Grad zur Seite
+            double a = Math.atan2(ay - by, ax - bx); float l = s * 0.34f;
+            for (int i = -1; i <= 1; i += 2) c.drawLine(bx, by, bx + (float) Math.cos(a + i * 0.7) * l, by + (float) Math.sin(a + i * 0.7) * l, p);
+            if (art == KREISEL) c.drawCircle(x + s / 2, o + 0.8f * s, s * 0.18f, p);
+        }
+        p.setStyle(st); p.setStrokeWidth(sw); p.setStrokeCap(cap); p.setStrokeJoin(jn);
+    }
+
     /** Breite von wiedergabe() fuer eine Zeile der Schriftgroesse size (beide Zeichen gleich breit, der Text daneben springt nicht). */
     public static float wiedergabeBreite(float size) { return size * 0.58f; }
 
