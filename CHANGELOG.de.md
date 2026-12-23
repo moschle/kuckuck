@@ -20,6 +20,8 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Geändert – Abstände:** Player, Atemkreis, Wetter und Fahrkartenkontrolle haben eine linke Kante, gleichmäßige Abstände und höchstens zwei Größen für den Text; der Atemkreis berührt die Zeile darüber nicht mehr, der Code zur Kontrolle steht mittig. Auf hohen Bildschirmen strecken sich Kalender und Wetter nicht mehr: Unter dem Monat stehen die Termine des gewählten Tags, unter der Kurve die nächsten Tage.
+- **Behoben – Nachrichten, Chat:** Die Uhrzeit im Verlauf folgt der Einstellung für 12 oder 24 Stunden.
 - **Geändert – Tastatur:** TT9 hat jetzt die Tasten von Punkts eigener Tastatur. Sternchen öffnet die Tafel mit Sonderzeichen, lang die Emojis, auch in Passwortfeldern. Raute schaltet beim Schreiben groß und klein, sonst zwischen Worterkennung, abc und 123; lang wechselt sie die Sprache. 0 ist nur noch das Leerzeichen, zweimal schnell nach einem Wort wird daraus Punkt und Leerzeichen. 1 geht die Satzzeichen durch, Zurück lang löscht den ganzen Text, hoch und runter wählen Vorschläge. Geladene Wörterbücher bleiben beim Update erhalten.
 - **Neu – Kontakte mit iCloud:** Abgleich über CardDAV um 0 und 12 Uhr, mit der Anmeldung aus dem Kalender. Schreiben nach iCloud ist ab Werk aus und sichert vorher beide Seiten; am Telefon Zusammengeführtes wird auch dort eine Karte. Suche nach Androids Kontaktsuche.
 - **Neu – Kalender:** Termine anlegen, ändern und löschen (CalDAV). Notizen stehen im Termin.
