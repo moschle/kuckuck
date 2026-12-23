@@ -49,7 +49,7 @@ public class Dienst extends AccessibilityService {
     int was = -1;               // offener Auftrag, -1 = keiner
     static boolean kontrolle;   // Aufruf aus der Ticketkontrolle: danach zum Startbildschirm, Ersatz ist deren Ansicht
     boolean karteGedrueckt, codeDa;   // D-Ticket, BahnCard: Karte geoeffnet, ihr Code war zu sehen
-    int blatt; long begonnen;
+    boolean bildDa; int blatt, bildVersuche; long begonnen;
     boolean gesprungen;         // Reiter bzw. Verbindung schon angesteuert
     Ziel tippt;                 // Feld, fuer das gerade die Eingabeseite (Tippen) offen ist
     String feldName;            // seine Beschriftung: daran wird es wiedergefunden, denn wie viele Felder gerade da sind, wechselt beim Rollen
@@ -81,7 +81,7 @@ public class Dienst extends AccessibilityService {
     }
 
     void auftrag(int w) {
-        was = w; karteGedrueckt = false; codeDa = false; blatt = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
+        was = w; karteGedrueckt = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
         weg();
         lauschen(true);
         nachher(600);
@@ -218,7 +218,7 @@ public class Dienst extends AccessibilityService {
         // Die Seite der Karte zeigt ihren Code selbst; stehen bleibt sie ohne Liste davor, auch solange sie laedt
         if (code(w) || karteGedrueckt && suche(w, "TESTTAG_REISEN_LIST") == null) {
             if (karteGedrueckt && !codeDa) { codeDa = true; if (BuildDebug.AN) Log.i("BAHN", "Code nach " + (android.os.SystemClock.uptimeMillis() - begonnen) + " ms"); }
-            weg(); return;
+            weg(); if (codeDa && !bildDa) insBild(w); return;
         }
         if (codeDa) {   // Code weggerollt: stehen lassen. Zurueck unter „Reisen“: fertig
             if (suche(w, "TESTTAG_REISEN_LIST") != null) { if (kontrolle) { ende(null); startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } else ende(getPackageName()); }
@@ -299,6 +299,22 @@ public class Dienst extends AccessibilityService {
         } else if (!liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) && ++blatt == 6)   // ganz oben, aber keine Karten: vielleicht zugeklappt
             for (Ziel x : z) if (x.n != null && x.alles.startsWith("BahnCards, Zeitkarten")) vonSelbst(x.n);
         return true;
+    }
+    /** Der Code steht im DB Navigator anfangs halb unter dem Rand: einmal so weit rollen, dass er ganz zu sehen ist. */
+    void insBild(AccessibilityNodeInfo w) {
+        AccessibilityNodeInfo c = suche(w, "ticketbarcode");
+        if (c == null) { if (++bildVersuche < 20) nachher(300); return; }   // laedt noch
+        bildDa = true;
+        h.postDelayed(this::hochschieben, 900);   // der Bildschirm dreht sich gerade noch
+    }
+    /** „Ganz zeigen“ und seitenweises Rollen treffen hier nicht (Webseite in einer rollenden Seite), darum langsam wischen. */
+    void hochschieben() {
+        android.graphics.Point g = new android.graphics.Point(); ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealSize(g);
+        if (!codeDa || vorn() == null || g.y > 400) return;   // grosser Bildschirm: passt ohnehin
+        android.graphics.Path weg = new android.graphics.Path(); weg.moveTo(g.x / 2f, g.y * 0.8f); weg.lineTo(g.x / 2f, g.y * 0.55f);
+        boolean ok = dispatchGesture(new android.accessibilityservice.GestureDescription.Builder()
+            .addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(weg, 0, 600)).build(), null, null);
+        if (BuildDebug.AN) Log.i("BAHN", "Code nach oben schieben: " + ok + " " + g);
     }
     void ersatz() {
         int w = was; ende(null);
