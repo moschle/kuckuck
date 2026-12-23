@@ -1334,10 +1334,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     Trip gemerkt; // steht so in der Datei
 
-    /** Gezeigte Verbindung merken, bis sie geloescht wird. */
+    /** Gezeigte Verbindung merken, bis sie geloescht wird. Oeffnet eine andere App Karten mit einer Suche, ist hier keine geladen: dann bleibt die Datei. */
     void merkeFahrt() {
         File f = new File(getFilesDir(), "fahrt.json");
-        if (fahrt == null || von == null || nach == null) { gemerkt = null; f.delete(); return; }
+        if (fahrt == null || von == null || nach == null) { if (gemerkt != null) f.delete(); gemerkt = null; return; }
         if (gemerkt == fahrt) return;
         try {
             schreibe(f, new JSONObject().put("fahrt", fahrt.roh).put("von", ort(von)).put("nach", ort(nach)).toString().getBytes("UTF-8"));
