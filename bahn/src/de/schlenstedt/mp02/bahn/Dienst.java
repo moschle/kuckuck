@@ -1360,5 +1360,14 @@ public class Dienst extends AccessibilityService {
         if (reiter >= 2) { ende(vonKarten ? "de.schlenstedt.mp02.karte" : getPackageName()); return; }
         // Die Zurueck-Taste geht an das Fenster mit dem Fokus: unsere Liste gibt ihn kurz ab.
         zurueckTaste(); nachher(1000);
+        String vorher = stand(z); int auftrag = was;
+        h.removeCallbacks(zurueckPruefen); zurueckPruefen = () -> {   // Formulare (Rechnung) schlucken die Taste: dann den Pfeil der Seite druecken
+            if (was != auftrag || huelle == null || huelle.zeigtCode) return;
+            List<Ziel> j = ziele(); if (!stand(j).equals(vorher)) return;
+            for (Ziel x : j) if (x.n != null && x.alles.matches("Zurück|Schließen|Back|Close|Navigate up|Nach oben")) { if (BuildDebug.AN) Log.i("BAHN", "Pfeil " + x.alles); x.n.performAction(AccessibilityNodeInfo.ACTION_CLICK); nachher(800); return; }
+        };
+        h.postDelayed(zurueckPruefen, 2200);
     }
+    Runnable zurueckPruefen = () -> { };
+    static String stand(List<Ziel> z) { StringBuilder b = new StringBuilder(); for (Ziel x : z) b.append(x.alles).append('|'); return b.toString(); }
 }
