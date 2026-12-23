@@ -13,9 +13,9 @@
     <string name="imported">%1$d imported</string>
     <string name="error">Error</string>
     <string name="no_codes">No codes</string>
-    <string name="no_codes_sub">Create Download/codes.txt</string>
+    <string name="no_codes_sub">Put codes.txt in Download</string>
     <string name="removed">Removed</string>
-    <string name="remove_q">Remove %1$s?</string>
+    <string name="remove_q">Remove code?</string>
     <plurals name="lines_unknown">
         <item quantity="one">%1$d line not readable, codes.txt kept</item>
         <item quantity="other">%1$d lines not readable, codes.txt kept</item>

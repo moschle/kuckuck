@@ -20,6 +20,10 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **Fixed – navigation, all apps:** A held key only goes one level further and no longer answers a question by itself. Back goes one level up, to the entry you came from, also between two apps. The selection stays put when a list reloads. A message disappears with the next key press. Lists, Codes, Tickets, Voice notes and Focus ask once with No and Yes before deleting or ending, instead of requiring a second 0.
+- **Fixed – Messages, Chat:** A text message that was not sent shows as a notification on the home screen. A voice recording in Chat is never sent by itself and survives an interruption.
+- **Fixed – Alarms:** A snoozing alarm is visible in the list and can be turned off there.
+- **Fixed – Calendar, Music, Ask:** When signing in to the calendar, OK skipped the password. Radio without a network says "No connection" at once. A question asked without a network stays in the field.
 - **New – Emojis:** 81 newer emojis (🙂 🤣 🤔 🥰 🤷 🤝 🧡 …), drawn in one colour in the manner of Punkt's emojis, in all kuckuck apps and in the keyboard's table. Skin tones are left out. In other apps on the MP02 they are still missing.
 - **Changed – Maps:** Below the map there is a field with two lines instead of the ticker: large what comes next (distance with a direction arrow, departure and line, stops until you get off), below it where to. Connections read like a timetable: every line starts with the time, above the selected one stands where it leaves, below it direction and exit. In the list of connections the minutes until departure stand above the times. Walking steps carry arrows, the street is set large. On the map walks are dotted, rides solid, boarding and exit a ring.
 - **Changed – Maps:** The departures of a stop are a list like all others, with two type sizes: large when and what, above it the stop, below it direction, delay and platform; the other lines show line and direction, the minutes at the right end.

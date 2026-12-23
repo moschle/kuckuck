@@ -127,7 +127,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (zuviel(e)) return true;
         if (box.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int k = e.getKeyCode();
-            if (k == KeyEvent.KEYCODE_DPAD_CENTER) { senden(); return true; }
+            if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) { senden(); return true; }   // die Tastatur schickt OK als Eingabetaste weiter
             if (k == KeyEvent.KEYCODE_BACK && !antwort.empty()) { eingabe.hideKeyboard(); box.setVisibility(View.GONE); antwort.requestFocus(); return true; }
         }
         return super.dispatchKeyEvent(e);

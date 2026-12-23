@@ -41,5 +41,5 @@
     <string name="call_db">Call Deutsche Bahn</string>
     <string name="no_phone_app">No phone app</string>
     <string name="no_ticket_now">No ticket for now</string>
-    <string name="remove_q">Remove %1$s?</string>
+    <string name="remove_q">Remove ticket?</string>
 </resources>

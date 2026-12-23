@@ -241,6 +241,7 @@ public class PlayerService extends Service {
         kapitelLesen(track, i);
         mp = new MediaPlayer();
         boolean stream = track.uris[i].startsWith("http");
+        if (stream && !netz()) { mp = null; error = getString(R.string.no_network); wantPlay = false; ende(); return; }   // sonst stuende da lange „Lädt“
         // With the holder (blockerStart(), msm8909 only) local files run via PCM, so the CPU must stay awake for them too.
         if (stream || halter) mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
@@ -268,6 +269,13 @@ public class PlayerService extends Service {
             release();
         }
         update();
+    }
+
+    private boolean netz() {
+        try {
+            android.net.NetworkInfo n = ((android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
+            return n != null && n.isConnected();
+        } catch (Exception e) { return true; }   // unbekannt: versuchen
     }
 
     /** Erst der Ordnername (Musik/Interpret/Album), dann, sobald gelesen, was in der Datei steht. Folgen und Sender nennen sich schon in der ersten Zeile. */

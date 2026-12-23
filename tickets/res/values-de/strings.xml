@@ -41,5 +41,5 @@
     <string name="call_db">Bahn anrufen</string>
     <string name="no_phone_app">Keine Telefon-App</string>
     <string name="no_ticket_now">Gerade kein Ticket</string>
-    <string name="remove_q">%1$s entfernen?</string>
+    <string name="remove_q">Ticket entfernen?</string>
 </resources>

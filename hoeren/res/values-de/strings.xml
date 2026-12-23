@@ -62,4 +62,5 @@
     <string name="no_stations">Keine Sender</string>
     <string name="no_episodes">Keine Folgen</string>
     <string name="loading_next">Wird danach geladen</string>
+    <string name="no_network">Keine Verbindung</string>
 </resources>

@@ -62,4 +62,5 @@
     <string name="no_stations">No stations</string>
     <string name="no_episodes">No episodes</string>
     <string name="loading_next">Will load next</string>
+    <string name="no_network">No connection</string>
 </resources>

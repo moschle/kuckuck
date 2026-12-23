@@ -360,7 +360,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (gewaehlt() == null) return true;
                 stelle = liste.selected();
                 frage = gewaehlt();
-                liste.fragen(getString(R.string.remove_q, frage.title), null, null);
+                liste.fragen(getString(R.string.remove_q), null, null);
                 return true;
             case KeyEvent.KEYCODE_BACK:
                 if (!aeltere) return super.onKeyDown(c, e);

@@ -15,7 +15,7 @@
     <string name="no_codes">Keine Codes</string>
     <string name="no_codes_sub">Download/codes.txt anlegen</string>
     <string name="removed">Entfernt</string>
-    <string name="remove_q">%1$s entfernen?</string>
+    <string name="remove_q">Code entfernen?</string>
     <plurals name="lines_unknown">
         <item quantity="one">%1$d Zeile nicht lesbar, codes.txt bleibt</item>
         <item quantity="other">%1$d Zeilen nicht lesbar, codes.txt bleibt</item>

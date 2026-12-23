@@ -1067,10 +1067,20 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         speichern.setOnFocusChangeListener((v, f) -> zeile(speichern, f));
         zeile(speichern, false);
         l.addView(user); l.addView(pass); l.addView(speichern);
+        final long[] sprung = {0};   // die Tastatur meldet OK als „Weiter“ und als Taste: nur eine Zeile weiter, sonst waere das Passwort uebersprungen
+        final java.util.function.Consumer<View> weiter = v -> {
+            long jetzt = android.os.SystemClock.uptimeMillis();
+            if (jetzt - sprung[0] < 200) return;
+            sprung[0] = jetzt;
+            (v == user ? pass : speichern).requestFocus();   // Punkt: weiter zur naechsten Zeile
+        };
+        TextView.OnEditorActionListener fertig = (v, a, ev) -> { weiter.accept(v); return true; };
+        user.setOnEditorActionListener(fertig); pass.setOnEditorActionListener(fertig);
         View.OnKeyListener save = new View.OnKeyListener() {
             @Override public boolean onKey(View v, int c, KeyEvent e) {
                 if (e.getAction() != KeyEvent.ACTION_DOWN || (c != KeyEvent.KEYCODE_DPAD_CENTER && c != KeyEvent.KEYCODE_ENTER)) return false;
-                if (v != speichern) { View n = v == user ? pass : speichern; n.requestFocus(); return true; }   // Punkt: weiter zur naechsten Zeile
+                if (v != speichern) { weiter.accept(v); return true; }
+                if (android.os.SystemClock.uptimeMillis() - sprung[0] < 200) return true;
                 if (user.getText().toString().trim().isEmpty()) { user.requestFocus(); return true; }
                 if (pass.getText().toString().trim().isEmpty()) { pass.requestFocus(); return true; }
                 Sync.prefs(MainActivity.this).edit().putString("user", user.getText().toString().trim())
