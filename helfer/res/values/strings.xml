@@ -46,6 +46,10 @@
     <string name="gentle_wake">Gentle wake</string>
     <string name="bedtime">Bedtime</string>
     <string name="charge_hint">Charging hint</string>
+    <string name="battery_log">Battery log</string>
+    <string name="charging">Charging</string>
+    <string name="charge_full_now">Fully charge now</string>
+    <string-array name="charging_modes"><item>Gentle</item><item>Full</item></string-array>
     <string name="menu_sounds">Menu sounds</string>
     <string name="lock_sounds">Lock sounds</string>
     <string name="backup_sms">Back up SMS</string>
@@ -441,7 +445,7 @@
     <string name="og_developer">Developer options</string>
     <string name="og_about">About</string>
     <string name="og_reset">Reset</string>
-    <string name="signal_color">Signal colour</string>
+    <string name="signal_color">Signal color</string>
     <string-array name="akzent_namen">
         <item>White</item>
         <item>Amber</item>

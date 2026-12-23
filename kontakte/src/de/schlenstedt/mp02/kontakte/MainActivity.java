@@ -385,6 +385,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
         liste.set(it, sel);
         suchfeldZeigen();
+        if (kopf.getVisibility() == View.VISIBLE) liste.obenFrei = 34;   // Zeilen laufen nicht unter den Namen
         if (m == LISTE) liste.trenner = trennerListe;
         if (m == FRAGE) liste.frage = frage;
         liste.requestFocus();
