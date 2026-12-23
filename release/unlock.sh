@@ -54,4 +54,4 @@ TXT
     exit 0 ;;
 esac
 
-MP02_SPRACHE=en exec bash ./entsperren.sh "$@"
+MP02_SPRACHE=en SKRIPT=unlock.sh exec bash ./entsperren.sh "$@"
