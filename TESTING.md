@@ -107,6 +107,7 @@ machen“ im Assistenten.
 - [ ] Helfer: „Warmes Licht“ einschalten – wird der Bildschirm gelblich? (sonst schaltet Punkt das Nachtlicht im Vendor-Teil ab)
 - [ ] Gespräch mit digitalem USB-C-Headset: Bildschirm darf nicht schwarz werden
 - [ ] Hören: Hörbuch mit mehreren Dateien bei ausgeschaltetem Bildschirm über ein Dateiende laufen lassen (Kapitelwechsel muss klappen); Schlaf-Timer 15 min testen
+- [ ] Hören: lange M4B mit Kapiteln (bisher nur im Emulator geprüft): 4/6 springt ohne Stille zum Kapitel, Stelle bleibt nach Auflegen, Musik, Anruf und Neustart
 - [ ] Sensor Startbildschirm: nach Neustart adb shell dumpsys sensorservice → Modus RESTRICTED, Beschleunigung nicht aktiv; Ohr-Erkennung im Gespräch geht trotzdem
 - [ ] Anruf: Annehmen-Taste lang → Lautsprecher? kurz → normal? Im Gespräch hoch auf dem Namen = Lautstärke? Handlungen darunter erreichbar? Hochheben einmal einschalten und testen
 - [ ] Helfer › Anzeige: Helligkeit und Wärme auf der Punktskala wirken sofort; „Tag und Nacht: feste Zeiten“ schaltet zur eingestellten Zeit um
