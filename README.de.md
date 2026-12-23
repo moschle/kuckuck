@@ -150,6 +150,7 @@ Schon in `main`, aber noch in keinem Release-Paket: Wer es jetzt will, baut selb
 - **Anki:** Unterstapel auf eigener Seite, „Alle zusammen“ lernt alles darin.
 - **kuckuck für den Mac:** Musik, Hörbücher, Podcasts, Karten und Zugänge per Kabel aufs Telefon ([begleiter/](begleiter/README.md)).
 - **Zuhause melden:** sagt Home Assistant auf Wunsch, ob du zu Hause bist (eigener Server nötig, ab Werk aus).
+- **Tastatur:** TT9 hat die Tasten von Punkts eigener Tastatur: * öffnet die Sonderzeichen, # schaltet groß und klein, # lang wechselt die Sprache.
 - **Zurück und Auflegen:** Zurück geht überall genau eine Ebene zurück und legt nicht mehr auf.
 
 ## Beispieltelefone

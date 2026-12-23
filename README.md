@@ -152,6 +152,7 @@ Already in `main`, but not in a release package yet: to use it now, build it you
 - **Anki:** subdecks on their own page, "All together" learns everything in it.
 - **kuckuck for Mac:** music, audiobooks, podcasts, cards and logins to the phone by cable ([begleiter/](begleiter/README.md)).
 - **Report being home:** tells Home Assistant whether you are home, if you want (needs your own server, off by default).
+- **Keyboard:** TT9 has the keys of Punkt's own keyboard: * opens the symbols, # switches upper and lower case, long # changes the language.
 - **Back and hang-up key:** Back goes exactly one level back everywhere and no longer hangs up.
 
 ## Example phones
