@@ -26,6 +26,7 @@ public class Tippen extends de.schlenstedt.mp02.ui.Seite {
         liste.setFocusable(false);
         Eingabe feld = new Eingabe(this, "").gross();
         boolean geheim = getIntent().getBooleanExtra("geheim", false);
+        feld.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         feld.setInputType(InputType.TYPE_CLASS_TEXT | (geheim ? InputType.TYPE_TEXT_VARIATION_PASSWORD : InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS));
         String t = getIntent().getStringExtra("text");
         if (t != null) { feld.setText(t); feld.setSelection(t.length()); }
