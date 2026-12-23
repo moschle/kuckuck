@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Trains</string>
+    <string name="trips">Trips</string>
+    <string name="d_ticket">D-Ticket</string>
+    <string name="bahncard">BahnCard</string>
+    <string name="checkin">Comfort check-in</string>
+    <string name="kein_navigator">DB Navigator is missing</string>
+    <string name="kein_dienst">Trains is not switched on yet</string>
+    <string name="kein_checkin">No check-in right now</string>
+    <string name="kaufen_frage">Buy ticket for %1$s?</string>
+    <string name="kaufen_ohne">Buy ticket?</string>
+    <string name="kaufen_unklar">Buy ticket?</string>
+    <string name="nein">No</string>
+    <string name="ja">Yes</string>
+    <string name="um">%1$s at %2$s</string>
+    <string name="direkt">Direct</string>
+    <string name="umstieg">%1$s changes</string>
+    <string name="nur_dort">Not possible here</string>
+    <string name="zahlung">Pay</string>
+    <string name="anmelden">Sign in</string>
+    <string name="common_no_access">No access</string>
+    <string name="common_no_gps">No GPS</string>
+    <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
+    <string name="common_not_mapped">This place is not mapped</string>
+    <string name="common_locating_unreachable">Location service unreachable</string>
+    <string name="common_no_connection">No connection</string>
+    <string name="common_home">Home</string>
+</resources>

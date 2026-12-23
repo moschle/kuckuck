@@ -101,7 +101,10 @@ rechte_vergeben() {
   adb shell appops set "$P.helfer" WRITE_SETTINGS allow </dev/null >/dev/null 2>&1
   #    Der Tastendienst ist auf die Tasten des MP02 zugeschnitten: auf anderen Telefonen bleibt er aus.
   if ist_mp02; then
-    adb shell settings put secure enabled_accessibility_services "$P.helfer/.Tasten" </dev/null
+    #  Bahn liest den DB Navigator ueber eine eigene Bedienungshilfe; sie kommt dazu, der Tastendienst bleibt.
+    hilfen="$P.helfer/.Tasten"
+    adb shell pm list packages "$P.bahn" </dev/null | tr -d '\r' | grep -qx "package:$P.bahn" && hilfen="$hilfen:$P.bahn/.Dienst"
+    adb shell settings put secure enabled_accessibility_services "$hilfen" </dev/null
     adb shell settings put secure accessibility_enabled 1 </dev/null
   fi
   #    Wecker: darf klingelnd auf den Bildschirm, auch wenn das Telefon schlaeft (ab Android 10 sonst gesperrt)

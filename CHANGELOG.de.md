@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Neu – Bahn:** Fahrten, D-Ticket, BahnCard und Komfort Check-in als Listen, gelesen aus dem unveränderten DB Navigator (muss installiert sein). In Karten steht bei Verbindungen „Ticket kaufen“. Vor jedem Kauf fragt die App nach. Nicht im Paket, nur über `einrichten.sh`.
 - **Neu – Kontakte mit iCloud:** Abgleich über CardDAV um 0 und 12 Uhr, mit der Anmeldung aus dem Kalender. Schreiben nach iCloud ist ab Werk aus und sichert vorher beide Seiten; am Telefon Zusammengeführtes wird auch dort eine Karte. Suche nach Androids Kontaktsuche.
 - **Neu – Kalender:** Termine anlegen, ändern und löschen (CalDAV). Notizen stehen im Termin.
 - **Neu – Telefon:** Gespräch wie bei Punkt (Name, darunter die Handlungen), Ablehnen mit Vorlage, „Später erinnern“, Nummer blockieren, Grund am Ende mit „Erneut anrufen“, eigene Seite für die Anrufzeiten.

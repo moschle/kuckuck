@@ -62,7 +62,25 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); holen(false); Ablauf.planen(this);
-        if (code.getVisibility() == View.VISIBLE) { if (gewaehlt() == null) show(false); else code.make(gezeigt); } }
+        if (code.getVisibility() == View.VISIBLE) { if (gewaehlt() == null) show(false); else code.make(gezeigt); }
+        zeigeGewuenscht(); }
+
+    /** Aufruf aus Bahn (Extra „zeige“ = Wort im Titel): gleich den Code zeigen, Zurueck fuehrt wieder nach Bahn.
+     *  Keine gueltige Karte dieser Art: mit CANCELED zurueck, dann sieht Bahn im DB Navigator nach. */
+    boolean vonBahn;
+    void zeigeGewuenscht() {
+        String wort = getIntent().getStringExtra("zeige");
+        if (wort == null || vonBahn) return;
+        vonBahn = true;
+        while (liste.move(-1)) { }
+        do {
+            Pass p = gewaehlt();   // Karten ohne Reisetag: eine Fahrkarte „mit BahnCard“ ist nicht gemeint
+            if (p == null || p.expired() || !p.tag.isEmpty() || !p.title.toLowerCase(java.util.Locale.ROOT).matches("(?s).*(" + wort + ").*")) continue;
+            show(true); setResult(RESULT_OK);
+            return;
+        } while (liste.move(1));
+        setResult(RESULT_CANCELED); finish();
+    }
 
     File dir() { return PdfImport.dir(this); }
 
@@ -277,6 +295,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (code.getVisibility() == View.VISIBLE) {
+            if (vonBahn && (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER)) { finish(); return true; }
             Pass t = gewaehlt();
             boolean fahrkarte = t != null && t.ausPdf && gezeigt == t;
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { // Kontrolle: erst die Fahrkarte, dann die BahnCard
