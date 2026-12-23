@@ -21,6 +21,7 @@
 
 ## Unveröffentlicht
 - **Behoben – Bedienung, alle Apps:** Eine gehaltene Taste führt nur noch eine Ebene weiter und beantwortet keine Rückfrage mehr von selbst. Zurück führt eine Ebene zurück, auf den Eintrag, von dem man kam, auch zwischen zwei Apps. Die Auswahl bleibt stehen, wenn eine Liste neu lädt. Eine Meldung verschwindet mit dem nächsten Druck. Listen, Codes, Tickets, Diktat und Fokus fragen vor dem Löschen oder Beenden einmal mit Nein und Ja, statt ein zweites 0 zu verlangen.
+- **Behoben – Berechtigungen:** Wer eine Abfrage ablehnt, wird nicht mehr bei jedem Öffnen von Android gefragt; in Diktat kam die Abfrage endlos wieder. Braucht eine App den Zugriff, fragt sie selbst mit Nein und Ja. Telefon, Kontakte und Nachrichten zeigen ohne Zugriff „Zugriff erlauben“ statt einer leeren Liste.
 - **Behoben – Nachrichten, Chat:** Eine nicht gesendete SMS steht als Mitteilung am Startbildschirm. Eine Sprachaufnahme im Chat wird nie von selbst gesendet und übersteht eine Unterbrechung.
 - **Behoben – Wecker:** Ein schlummernder Wecker ist in der Liste zu sehen und lässt sich dort ausschalten.
 - **Behoben – Kalender, Hören, Frage:** Bei der Anmeldung im Kalender übersprang OK das Passwort. Radio ohne Netz sagt sofort „Keine Verbindung“. Eine Frage ohne Netz bleibt im Feld stehen.

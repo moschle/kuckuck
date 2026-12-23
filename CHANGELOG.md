@@ -21,6 +21,7 @@
 
 ## Unreleased
 - **Fixed – navigation, all apps:** A held key only goes one level further and no longer answers a question by itself. Back goes one level up, to the entry you came from, also between two apps. The selection stays put when a list reloads. A message disappears with the next key press. Lists, Codes, Tickets, Voice notes and Focus ask once with No and Yes before deleting or ending, instead of requiring a second 0.
+- **Fixed – permissions:** If you decline a request, Android no longer asks again every time you open the app; in Dictation the request came back endlessly. If an app needs the access, it asks itself with No and Yes. Phone, Contacts and Messages show "Allow access" without permission instead of an empty list.
 - **Fixed – Messages, Chat:** A text message that was not sent shows as a notification on the home screen. A voice recording in Chat is never sent by itself and survives an interruption.
 - **Fixed – Alarms:** A snoozing alarm is visible in the list and can be turned off there.
 - **Fixed – Calendar, Music, Ask:** When signing in to the calendar, OK skipped the password. Radio without a network says "No connection" at once. A question asked without a network stays in the field.
