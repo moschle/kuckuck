@@ -30,6 +30,15 @@ final class Seiten {
 
     static String erstes(String m, String t) { Matcher x = Pattern.compile(m, Pattern.CASE_INSENSITIVE).matcher(t); return x.find() ? x.group(1) : null; }
 
+    /** Mit BahnCard nennt die Bahn zwei Preise, der durchgestrichene steht vorn: es gilt der neue. */
+    static String preis(String t) { return erstes("(?:Neuer Preis|New price) (\\d[\\d.]*,\\d{2}\\s?€|€\\s?\\d[\\d,]*\\.\\d{2})", t); }
+    /** „DE12 •••• •••• 34 56 · Name“ → „Lastschrift ··3456“, sonst das erste Stueck („PayPal“). */
+    static String zahlart(String t) {
+        String e = t.split(" · ")[0];
+        if (!e.matches("[A-Z]{2}\\d{2} .*")) return e;
+        String z = e.substring(4).replaceAll("\\D", "");
+        return "Lastschrift" + (z.length() < 4 ? "" : " ··" + z.substring(z.length() - 4));
+    }
     /** „RB33“, „ICE 1556 › ICE 526“ aus der Karte einer Verbindung; null, wenn keine zu erkennen sind. */
     static String zuege(String t) {
         java.util.LinkedHashSet<String> l = new java.util.LinkedHashSet<>();
@@ -47,7 +56,7 @@ final class Seiten {
 
     // ---------------------------------------------------------------- Fahrten
 
-    static final class Fahrt { String von, nach, tag, zeiten; }
+    static final class Fahrt { String von, nach, tag, zeiten; String schluessel() { return von + "|" + nach + "|" + tag + "|" + zeiten; } }
     static final Pattern STRECKE = Pattern.compile("(?:^| · )(?:Von|From) (.+?) (?:nach|to) (.+?)(?= · |$)");
     static final Pattern DATUM = Pattern.compile("(\\p{L}{2})\\p{L}*\\.?,? (\\d{1,2})\\. (\\p{L}{3})\\p{L}*\\.? \\d{4}(?:, (\\d{1,2}:\\d{2}) ?[-–] ?(\\d{1,2}:\\d{2}))?");
     static final String MONATE = "jan feb mär apr mai jun jul aug sep okt nov dez";
@@ -60,6 +69,20 @@ final class Seiten {
         f.tag = d.group(1) + " " + Integer.parseInt(d.group(2)) + "." + (m / 4 + 1) + ".";
         f.zeiten = d.group(4) == null ? null : d.group(4) + " – " + d.group(5);
         return f;
+    }
+
+    static final class Abschnitt { String von, ab, gleis, zug, hin, nach, an; }
+    static final Pattern TEIL = Pattern.compile("(?:^| · )([^·]+?) geplante (Abfahrt|Ankunft) (\\d{1,2}:\\d{2})(?:[^·]*? (?:Gleis|Gl\\.) ([^ ·,]+))?|(?:^| · )mit ([^·]+?) nach ([^·]+?), \\d");
+    /** Die Zuege einer Fahrt aus dem Text des Reiseplans; leer, wenn er nicht zu erkennen ist. */
+    static java.util.List<Abschnitt> plan(String t) {
+        java.util.List<Abschnitt> l = new java.util.ArrayList<>(); Abschnitt a = null;
+        Matcher m = TEIL.matcher(t);
+        for (int i = 0; m.find(i); i = m.end()) {
+            if (m.group(5) != null) { if (a != null) { a.zug = m.group(5).split(" / ")[0]; a.hin = m.group(6); } }
+            else if (m.group(2).equals("Abfahrt")) { a = new Abschnitt(); a.von = m.group(1); a.ab = m.group(3); a.gleis = m.group(4); }
+            else if (a != null) { a.nach = m.group(1); a.an = m.group(3); if (a.zug != null) l.add(a); a = null; }
+        }
+        return l;
     }
 
     // ---------------------------------------------------------------- Angebote

@@ -12,7 +12,8 @@ Eigene Oberfläche im Punkt-Look für den DB Navigator: Fahrten, D-Ticket, BahnC
 ## Regeln
 - Kein Kauf ohne Rückfrage: jede Schaltfläche mit kaufen, buchen, zahlen, bestellen oder einlösen fragt vorher (deutsch und englisch), *Nein* steht vorn. Das Ja gilt nur, solange Schaltfläche und Preis dieselben sind. Stehen mehrere Preise da und kein Gesamtpreis, fragt sie ohne Betrag. Auch vor „Reservieren“, „Bestätigen“ und auf Bezahlseiten vor jedem Druck fragt sie: „Ticket kaufen?“
 - Als gekauft gilt ein Ticket nur, wenn die Bahn eine Auftragsnummer zeigt (`Seiten.urteil`). Dann steht die neue Fahrt da, und Zurück führt nach Karten. Sonst steht groß *Nicht gekauft* oder, wenn die Bahn nicht antwortet, *Nicht bestätigt*.
-- Die Prüfseite überspringt die App: „Weiter zur Zahlung“ ist der einzige Knopf einer Bezahlseite, den sie selbst drückt, und nur bei genau dieser Aufschrift. Gefragt wird einmal, vor dem Kaufknopf.
+- Die Prüfseite überspringt die App: „Weiter zur Zahlung“ ist der einzige Knopf einer Bezahlseite, den sie selbst drückt, und nur bei genau dieser Aufschrift. Gefragt wird einmal, vor dem Kaufknopf. Auf der Zahlungsseite rollt die App selbst bis zu diesem Knopf und zeigt dann Fahrt, Preis, Tarif, Bedingungen und Zahlungsart; OK auf der Zahlungsart zeigt die ganze Seite der Bahn.
+- Stornieren steht unter *Weitere Aktionen* einer Fahrt. Jeder Knopf, der wirklich storniert, fragt vorher „Fahrt stornieren?“.
 - Verbindungen zeigen nur Verbindungen; hoch am ersten Eintrag lädt frühere, runter am letzten spätere. Angebote stehen nach Preis, ohne Zeitkarten und Abos; was noch nicht verkauft wird, ist grau und nicht wählbar.
 - Felder im DB Navigator (etwa bei „Auftrag hinzufügen“) füllt die eigene Eingabeseite `Tippen`; die Liste gibt dafür nie Tasten an den DB Navigator weiter, und gespeichert wird nichts.
 - Von selbst drückt der Dienst nichts, das Geld kostet, und nichts außerhalb des DB Navigators.
@@ -25,7 +26,7 @@ Eigene Oberfläche im Punkt-Look für den DB Navigator: Fahrten, D-Ticket, BahnC
 
 ## Geprüft (23.12.2026)
 - Im Emulator, abgemeldet: Startseite; eine Verbindung aus Karten bis zu den Angeboten mit Preis; Prüfseite; Rückfrage, auch direkt nach dem Rollen; Weg zur Anmeldung und zurück; Texteingabe in zwei Felder mit Fehlermeldung; D-Ticket mit einem Testticket.
-- Am MP02, angemeldet: Fahrten; D-Ticket (4 bis 7 Sekunden) und Ticket einer Fahrt, Codes ganz im Bild; BahnCard (rund 12 Sekunden, nur an der gemeldeten Lage geprüft, die Seite sperrt Bildschirmfotos); Ticketkontrolle mit \* lang, offen und über der Sperre ohne PIN, ohne Netz; Zurück und Auflegen; „Ticket kaufen“ aus Karten bis zu den Angeboten mit BahnCard-Rabatt und zurück; Zahlungsseite bis vor „Jetzt kaufen“ (frühere Fassung).
+- Am MP02, angemeldet: Fahrten; D-Ticket (4 bis 7 Sekunden) und Ticket einer Fahrt, Codes ganz im Bild; BahnCard (rund 12 Sekunden, nur an der gemeldeten Lage geprüft, die Seite sperrt Bildschirmfotos); Ticketkontrolle mit \* lang, offen und über der Sperre ohne PIN, ohne Netz; Zurück und Auflegen; „Ticket kaufen“ aus Karten bis zu den Angeboten mit BahnCard-Rabatt und zurück; von einer Verbindung über die Angebote bis vor den Kaufknopf, mit Preis, Tarif und Zahlungsart; Fahrtenliste mit mehreren Fahrten, eine Fahrt mit Reiseplan und Weiteren Aktionen, Zurück auf dieselbe Fahrt.
 
 ## Ungeprüft
-Echter Kauf: Die Zahlungsseite, die Bestätigung und der Weg danach sind nur an einer nachgebauten Kaufstrecke geprüft. Die neue Fahrtenliste ist am MP02 noch nicht geprüft. Ebenso offen: Komfort Check-in während einer Fahrt, Reservieren und Bestätigen, die englische Fassung.
+Echter Kauf: Die Bestätigung und der Weg danach sind nur an einer nachgebauten Kaufstrecke geprüft. Ebenso offen: die Stornierung (die Seite dafür und die Rückfrage), die Ansicht der ganzen Zahlungsseite, Komfort Check-in während einer Fahrt, Reservieren und Bestätigen, die englische Fassung.

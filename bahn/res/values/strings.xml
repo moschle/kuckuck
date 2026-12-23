@@ -40,11 +40,23 @@
     <string name="spaeter">later</string>
     <string name="erst_spaeter">On sale only shortly\nbefore departure</string>
     <string name="kein_angebot">No ticket for this trip</string>
-    <string name="keine_fahrten">No trips</string>
     <string name="ab">from %1$s</string>
-    <string name="alle">Show all</string>
     <string name="std_min">%1$d h %2$d min</string>
     <string name="min">%1$d min</string>
     <string name="ein_umstieg">1 change</string>
     <string name="umstiege">%1$s changes</string>
+    <string name="vergangene">Past trips</string>
+    <string name="hinzufuegen">Add booking</string>
+    <string name="ticket">Ticket</string>
+    <string name="plan">Itinerary</string>
+    <string name="aktionen">More actions</string>
+    <string name="bis">until %1$s %2$s</string>
+    <string name="gleis">Pl. %1$s</string>
+    <string name="storno_frage">Cancel this trip?</string>
+    <string name="stornieren">Cancel</string>
+    <string name="entschaedigung">Compensation</string>
+    <string name="rechnung">Invoice</string>
+    <string name="mit">with %1$s</string>
+    <string name="zahlungsart">Payment</string>
+    <string name="agb">Deutsche Bahn\'s terms apply</string>
 </resources>

@@ -35,6 +35,9 @@ public class Dienst extends AccessibilityService {
     static final Pattern KAUFEN = Pattern.compile(BEZAHLT + "|buchen|reservier|bestätigen|abschließen|\\b(book|reserve|confirm|complete)\\b", Pattern.CASE_INSENSITIVE);
     /** Was der Dienst nie ohne das Ja drueckt, auch nicht auf dem Weg zu den Angeboten („Buchen“ fuehrt dort nur weiter). */
     static final Pattern GELD = Pattern.compile(BEZAHLT, Pattern.CASE_INSENSITIVE);
+    /** Gibt eine Fahrkarte zurueck: fragt wie ein Kauf. „Zur Stornierung“ oeffnet nur die Seite dafuer. */
+    static final Pattern STORNO = Pattern.compile("stornier(?!bar)|\\bcancel (booking|ticket|trip|journey)|refund(?!able)", Pattern.CASE_INSENSITIVE), ZUM_STORNO = Pattern.compile("^(Zur Stornierung|Go to cancellation)$", Pattern.CASE_INSENSITIVE);
+    static boolean storniert(String t) { return STORNO.matcher(t).find() && !ZUM_STORNO.matcher(t).find() && t.length() < 60; }
     static final Pattern ZEIT = Pattern.compile("(\\d{1,2}:\\d{2})"), PREIS = Pattern.compile("(\\d[\\d.]*,\\d{2}\\s?€|€\\s?\\d[\\d,]*\\.\\d{2}|\\d[\\d,]*\\.\\d{2}\\s?€)");
     static final Pattern CODE = Pattern.compile("barcode|aztec|qr_?code|ticket_?code", Pattern.CASE_INSENSITIVE);
 
@@ -90,7 +93,7 @@ public class Dienst extends AccessibilityService {
 
     void auftrag(int w) {
         meldungDa = false; kaufSeit = 0; zahlungGedrueckt = false; selbstGewaehlt = false; rueck = null; anker = null; nurVerbindungen = false; if (w != MainActivity.FAHRTEN) { neueFahrt = null; vonKarten = false; }
-        angebote.clear(); name = null; bedingungen = null;
+        angebote.clear(); name = null; bedingungen = null; reisen.clear(); vergangene = false; plan = false; mehr = false; offen = null; zahlseite = false; angaben = false;
         was = w; oben = false; schwung = 0; aufTicket = 0; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
         startet = true; gesagt = false;
         weg(); hell(false);
@@ -103,7 +106,10 @@ public class Dienst extends AccessibilityService {
 
     // Kauf: kaufSeit = wann „Ja“ zum Kaufknopf kam (0 = keiner offen). Bis die Bahn ihn bestaetigt, gilt er nicht als gekauft.
     long kaufSeit; boolean zahlungGedrueckt, selbstGewaehlt, vonKarten; String rueck, neueFahrt; int rueckVersuche;
-    static final Object ANSEHEN = new Object(), ZU_FAHRTEN = new Object();
+    boolean zahlseite, angaben; int zahlSchritt; String zahlart;   // Zahlungsseite: gefunden, ganz zeigen, gerollt, womit gezahlt wird
+    static final Object ANGABEN = new Object();
+    static final Object ANSEHEN = new Object(), ZU_FAHRTEN = new Object(), PLAN = new Object();
+    boolean plan, mehr; Seiten.Fahrt offen;   // Reiseplan zeigen; Weitere Aktionen offen; zuletzt geoeffnete Fahrt
     boolean nurVerbindungen; String anker; int ankerRichtung;
 
     void ende(String paket) {
@@ -229,7 +235,7 @@ public class Dienst extends AccessibilityService {
         String paket = w == null ? "" : s(w.getPackageName());
         if (MainActivity.DB.equals(paket)) { if (startet) { startet = false; begonnenDb = android.os.SystemClock.uptimeMillis(); } }
         else if (startet) {
-            if (seitBeginn() < (paket.isEmpty() || paket.equals(getPackageName()) ? 40000 : 1500)) {
+            if (seitBeginn() < (paket.isEmpty() || paket.equals(getPackageName()) ? 40000 : 8000)) {   // am MP02 steht der Bildschirm davor noch Sekunden da
                 if (seitBeginn() > 4000 && !gesagt) { gesagt = true; Punkt.toast(this, getString(R.string.startet)); }
                 hin(); nachher(400); return;
             }
@@ -310,7 +316,7 @@ public class Dienst extends AccessibilityService {
         if (name != null && gewaehlt != null && !zahlungGedrueckt && zahlung != null && Seiten.ZUR_ZAHLUNG.matcher(alles(zahlung)).find()) {
             AccessibilityNodeInfo g = suche(w, "TESTTAG_PREISLASCHE_GESAMTPREIS_PREIS"); String gp = g == null ? null : erstes(PREIS, alles(g));
             if (gp != null) preis = gp;   // es gilt der Gesamtpreis der Bahn
-            zahlungGedrueckt = true;
+            zahlungGedrueckt = true; zahlseite = false; angaben = false; zahlSchritt = 0; zahlart = null;
             if (vonSelbst(zahlung)) { unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(1500); return; }
         }
         if (anker != null) {   // Frueher oder Spaeter laedt noch: Punkt, bis hinter dem alten Rand etwas dazugekommen ist
@@ -324,6 +330,20 @@ public class Dienst extends AccessibilityService {
         if (was == MainActivity.KAUF && gewaehlt != null && name == null && verbindungen(z) == 0 && suche(w, "verbindungsdetailsPrimaryActionBtn") == null && KEIN_PREIS.matcher(alles(w)).find()) {
             unterwegs = false; zeige(new ArrayList<>(), null, 0); liste.leer = getString(R.string.kein_angebot); liste.invalidate(); return;
         }
+        // Zahlung: eine lange Seite, der Kaufknopf steht ganz unten. Hinunterrollen kostet nichts; gedrueckt wird erst nach der Rueckfrage
+        if (name != null && zahlungGedrueckt && !angaben && kaufSeit == 0) {
+            boolean knopf = false, naechster = false;
+            for (Ziel x : z) {
+                if (x.n != null && Seiten.KAUFKNOPF.matcher(x.alles).find()) knopf = true;
+                if (naechster && x.n != null) { zahlart = Seiten.zahlart(x.alles); naechster = false; }
+                if (x.n == null && x.alles.matches("Bezahlen mit|Pay with")) { zahlseite = true; naechster = true; }
+            }
+            if (zahlseite && !knopf && zahlSchritt++ < 25) {
+                if (rollen(w, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) nachher(450); else nachher(900);
+                unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); return;
+            }
+            unterwegs = false;
+        }
         List<Punkt.Item> it = new ArrayList<>();
         nurVerbindungen = false;
         int trenner = seite(w, z, it);
@@ -333,11 +353,10 @@ public class Dienst extends AccessibilityService {
         for (Punkt.Item i : it) if (i.tag != null) k.add(i); else if (titel == null && k.isEmpty()) titel = i.text;
         formular = false;   // Texte zwischen Feldern sind Hinweise („Bitte geben Sie …“) und bleiben stehen
         for (Punkt.Item i : k) if (i.tag instanceof Ziel && ((Ziel) i.tag).feld) formular = true;
-        if (!formular && !k.isEmpty() && k.size() <= 3 && it.size() - k.size() <= 3 && suche(w, "TESTTAG_PREISLASCHE") == null) {
+        if (!formular && !k.isEmpty() && k.size() <= 4 && it.size() - k.size() <= 3 && suche(w, "TESTTAG_MEINE_REISEN_CONTENT_ROOT") == null && suche(w, "TESTTAG_PREISLASCHE") == null) {
             if (k.get(0).text.equals(titel)) titel = null;
-            zeige(k, null, 0); liste.ueberschrift = titel; liste.invalidate();
+            zeige(k, null, 0); liste.ueberschrift = titel == null && offen != null && suche(w, "reiseDetailsTabs") != null ? offen.nach + " · " + offen.tag : titel; liste.invalidate();
         } else zeige(it, null, trenner);
-        if (it.isEmpty() && suche(w, "TESTTAG_REISEN_LIST") != null) { liste.leer = getString(R.string.keine_fahrten); liste.invalidate(); }
     }
 
     List<Ziel> ziele() { List<Ziel> z = new ArrayList<>(); sammeln(vorn(), z); return z; }
@@ -350,7 +369,8 @@ public class Dienst extends AccessibilityService {
         long ms = android.os.SystemClock.uptimeMillis() - kaufSeit;
         boolean davor = suche(w, "angebote_") != null || suche(w, "TESTTAG_PREISLASCHE_PRIMARY_BUTTON") != null && Seiten.ZUR_ZAHLUNG.matcher(alles(suche(w, "TESTTAG_PREISLASCHE_PRIMARY_BUTTON"))).find();
         boolean knopf = false; for (Ziel x : z) if (x.n != null && Seiten.KAUFKNOPF.matcher(x.alles).find()) knopf = true;
-        int u = Seiten.urteil(alles(w), davor, knopf, ms);
+        List<String> dazu = new ArrayList<>(); text(w, dazu); dazu.removeAll(vorKauf);   // was schon vor dem Ja dastand, sagt nichts ueber den Kauf
+        int u = Seiten.urteil(android.text.TextUtils.join(" · ", dazu), davor, knopf, ms);
         if (u == Seiten.OFFEN) {
             nachher(1000);
             if (ms > 8000 && !knopf && !davor) return false;   // eine Freigabe oder Rueckfrage der Bahn: Seite zeigen, der Kauf bleibt offen
@@ -370,6 +390,11 @@ public class Dienst extends AccessibilityService {
         zeige(it, null, 0); liste.invalidate();
         return true;
     }
+    void anfang(int noch) {
+        if (noch > 0 && rollen(vorn(), AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) h.postDelayed(() -> anfang(noch - 1), 250);
+        else { sucht = false; nachher(200); }
+    }
+    List<String> vorKauf = new ArrayList<>();
     boolean meldungDa;   // „Nicht gekauft“ bleibt stehen, bis jemand eine Taste drueckt
 
     /** Frueher und Spaeter stehen nicht als Zeilen da: hoch am ersten und runter am letzten Eintrag laedt sie. */
@@ -416,15 +441,16 @@ public class Dienst extends AccessibilityService {
         String reiter = "Reisen";
         for (Ziel x : z) if (beginnt(x.alles, reiter)) {
             if (x.n != null && !x.n.isSelected()) { if (vonSelbst(x.n)) return true; gesprungen = true; return false; }
-            // „Fahrten“ faengt bei den Fahrten an: D-Ticket und BahnCard stehen im DB Navigator darueber und haben hier eigene Eintraege
-            AccessibilityNodeInfo l = was == MainActivity.FAHRTEN ? suche(w, "TESTTAG_REISEN_LIST") : null, erste = ersteFahrt(l);
-            // Die Liste steht noch, wo man zuletzt war, vielleicht bei einer spaeteren Fahrt: erst ganz nach oben
+            if (was != MainActivity.FAHRTEN) { gesprungen = true; return false; }
+            AccessibilityNodeInfo l = suche(w, "TESTTAG_REISEN_LIST");
+            // Die Liste kommt erst nach dem Laden, und beim Laden baut die Bahn sie neu: so lange nicht anfangen
+            if ((l == null || LAEDT.matcher(alles(w)).find()) && android.os.SystemClock.uptimeMillis() - begonnenDb < 20000) { nachher(500); return true; }
             if (l != null && !oben) { if (!hoch(l)) { nachher(800); return true; } oben = true; }
-            if (l != null) {
-                android.graphics.Rect r = new android.graphics.Rect(), rl = new android.graphics.Rect(); l.getBoundsInScreen(rl);
-                if (erste != null) erste.getBoundsInScreen(r);
-                if ((erste == null || !erste.isVisibleToUser() || r.top > rl.centerY()) && geblaettert++ < 10) { wische(l, 110); nachher(800); return true; }
-            }
+            // Im Bild steht immer nur etwa eine Fahrt: einmal ganz durchgehen
+            boolean ende = false;
+            for (Ziel v : z) { Seiten.Fahrt f = v.n == null ? null : Seiten.fahrt(v.alles); if (f != null) reisen.put(f.schluessel(), f); if (v.alles.startsWith("Vergangene ")) ende = vergangene = true; }
+            if (BuildDebug.AN) Log.i("BAHN", "Fahrten bisher " + reisen.size() + " nach " + geblaettert);
+            if (l != null && !ende && geblaettert++ < 40 && rollen(l, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) { nachher(350); return true; }
             gesprungen = true; return false;
         }
         return false;
@@ -446,14 +472,19 @@ public class Dienst extends AccessibilityService {
         for (int i = 0; i < 6; i++) g.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(weg, i * 100, 70));
         dispatchGesture(g.build(), null, null);
     }
-    /** Kopf der ersten Fahrt. D-Ticket und BahnCard heissen im DB Navigator genauso, stehen aber im Karussell: das zaehlt nicht. */
-    static AccessibilityNodeInfo ersteFahrt(AccessibilityNodeInfo n) {
-        if (n == null || id(n).contains("ZEITKARTEN_UND_ABOS_PAGER")) return null;
-        if (id(n).contains("REISE_ITEM_HEADER_")) return n;
-        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo e = ersteFahrt(n.getChild(i)); if (e != null) return e; }
-        return null;
+    static final Pattern LAEDT = Pattern.compile("\\d+ ?% (geladen|loaded)");
+    final java.util.LinkedHashMap<String, Seiten.Fahrt> reisen = new java.util.LinkedHashMap<>(); boolean vergangene;
+    /** Zur gewaehlten Fahrt: erst ganz nach oben, dann Stueck fuer Stueck, und oeffnen. */
+    void zurFahrt(String schluessel, int noch, boolean runter) {
+        if (!sucht || was != MainActivity.FAHRTEN) return;
+        AccessibilityNodeInfo w = vorn(), l = suche(w, "TESTTAG_REISEN_LIST");
+        List<Ziel> z = new ArrayList<>(); sammeln(l, z);
+        for (Ziel x : z) if (x.n != null) { Seiten.Fahrt f = Seiten.fahrt(x.alles); if (f != null && f.schluessel().equals(schluessel)) { sucht = false; if (!vonSelbst(x.n)) nachher(0); return; } }
+        if (l == null || noch <= 0) { sucht = false; nachher(0); return; }
+        boolean da = runter || suche(l, "TESTTAG_MEINE_REISEN_ZEITKARTEN_UND_ABOS_PAGER") != null || noch < 34;
+        if (!da) schwung(l); else rollen(l, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+        h.postDelayed(() -> zurFahrt(schluessel, noch - 1, da), da ? 350 : 800);
     }
-
     /** D-Ticket und BahnCard liegen unter „Reisen“ ganz oben nebeneinander: Karte suchen, dabei seitlich blaettern, und oeffnen.
      *  Der Code steht dann im DB Navigator selbst, auch ohne Netz. Findet sich nichts, kommt die Kopie aus Tickets. */
     boolean karte(AccessibilityNodeInfo w, List<Ziel> z) {
@@ -562,7 +593,7 @@ public class Dienst extends AccessibilityService {
         fertig = true;
         AccessibilityNodeInfo weiter = suche(w, "TESTTAG_PREISLASCHE_PRIMARY_BUTTON"), ges = suche(w, "TESTTAG_PREISLASCHE_GESAMTPREIS_PREIS");
         Ziel kaufen = null;
-        if (name != null && gewaehlt != null) for (Ziel x : z) if (x.n != null && Seiten.KAUFKNOPF.matcher(x.alles).find()) kaufen = x;
+        if (name != null && gewaehlt != null && !angaben) for (Ziel x : z) if (x.n != null && Seiten.KAUFKNOPF.matcher(x.alles).find()) kaufen = x;
         if (kaufen != null || weiter != null && name != null && gewaehlt != null) {   // Kaufen: Ziel, Tag und Zeiten, gross der Preis, darunter was gilt
             String g = ges == null ? null : erstes(PREIS, alles(ges)); if (g == null && kaufen != null) g = betrag(kaufen);
             if (g != null) preis = g;
@@ -573,8 +604,9 @@ public class Dienst extends AccessibilityService {
             String bc = getSharedPreferences("bahn", 0).getString("bahncard", null);
             if (bc != null) { Punkt.Item b = new Punkt.Item("BahnCard " + bc); b.still = true; it.add(b); }   // sichtbar, damit eine abgelaufene auffaellt
             if (bedingungen != null) for (String b : bedingungen) it.add(new Punkt.Item(b));
-            if (kaufen != null) for (Ziel x : z) if (x.n != null && x != kaufen && !beginnt(x.alles, "Zurück", "Schließen", "Back", "Close") && !id0(x).startsWith("deepLink") && x.alles.length() > 1) {   // Zahlungsart, Bedingungen der Bahn
-                int c = x.alles.indexOf(" · "); it.add(new Punkt.Item(c < 0 ? x.alles : x.alles.substring(0, c), c < 0 ? null : x.alles.substring(c + 3), x));
+            if (kaufen != null) {
+                if (zahlart != null) { Punkt.Item m = new Punkt.Item(zahlart, null, ANGABEN); m.ruhe = getString(R.string.mit, zahlart); m.ueber = getString(R.string.zahlungsart); it.add(m); }
+                it.add(new Punkt.Item(getString(R.string.agb)));
             }
             return 0;
         }
@@ -584,14 +616,41 @@ public class Dienst extends AccessibilityService {
         }
         if (was == MainActivity.KAUF && verbindungen(z) > 0) {   // nur die Verbindungen; Suchfelder, Schalter und Hinweise hat Karten schon
             nurVerbindungen = true;
-            for (Ziel x : z) if (istVerbindung(x)) it.add(verbindung(x, erstes(PREIS, x.alles)));
+            for (Ziel x : z) if (istVerbindung(x)) it.add(verbindung(x, Seiten.preis(x.alles) != null ? Seiten.preis(x.alles) : erstes(PREIS, x.alles)));
             return 0;
         }
         fertig = false;
-        if (suche(w, "TESTTAG_REISEN_LIST") != null) {
+        if (was == MainActivity.FAHRTEN && suche(w, "TESTTAG_MEINE_REISEN_CONTENT_ROOT") != null) {
             for (Ziel x : z) bahncard(x.alles);
-            int linie = fahrten(z, it);
-            if (linie >= 0) return linie;
+            fertig = true; plan = false;
+            return fahrten(it);
+        }
+        if (mehr && suche(w, "reiseDetailsTabs") != null && android.os.SystemClock.uptimeMillis() - gedrueckt > 5000) mehr = false;   // ging nicht auf
+        if (mehr && suche(w, "reiseDetailsTabs") != null) { unterwegs = true; liste.invalidate(); nachher(600); return 0; }
+        if (was == MainActivity.FAHRTEN && suche(w, "reiseDetailsTabs") != null) {   // eine Fahrt: Ticket oder Reiseplan
+            fertig = true;
+            List<Seiten.Abschnitt> l = Seiten.plan(alles(w));
+            if (plan && !l.isEmpty()) {
+                for (Seiten.Abschnitt a : l) {   // wie in Karten: jede Zeile beginnt mit der Uhrzeit
+                    String bis = getString(R.string.bis, a.an, a.nach);
+                    Punkt.Item i = new Punkt.Item(a.ab + " " + a.zug, a.hin.equals(a.nach) ? bis : a.hin + "\n" + bis, null);
+                    i.ueber = a.von.replaceFirst(" Gl\\..*", "") + (a.gleis == null ? "" : " · " + getString(R.string.gleis, a.gleis)); it.add(i);
+                }
+                Seiten.Abschnitt e = l.get(l.size() - 1);
+                Punkt.Item i = new Punkt.Item(e.an); i.ueber = e.nach; i.ruhe = e.an + " " + e.nach; it.add(i);
+                return 0;
+            }
+            Punkt.Item ticket = null, karte = null, sonst = null;
+            for (Ziel x : z) if (x.n != null) {
+                if (ticket == null && beginnt(x.alles, "Ticket")) ticket = new Punkt.Item(getString(R.string.ticket), null, x);
+                else if (karte == null && x.alles.equals("BahnCard")) karte = new Punkt.Item("BahnCard", null, x);
+                else if (beginnt(x.alles, "Weitere Aktionen", "More actions")) sonst = new Punkt.Item(getString(R.string.aktionen), null, x);
+            }
+            if (ticket != null) it.add(ticket);
+            if (!l.isEmpty()) it.add(new Punkt.Item(getString(R.string.plan), null, PLAN));
+            if (karte != null) it.add(karte);
+            if (sonst != null) it.add(sonst);
+            if (!it.isEmpty()) return 0;
         }
         Punkt.Item zuletzt = null;
         for (Ziel x : z) {
@@ -602,6 +661,7 @@ public class Dienst extends AccessibilityService {
             if (t.contains("geplante Abfahrt")) { it.add(verbindung(x, p)); continue; }
             if (t.startsWith("Einloggen oder registrieren")) t = getString(R.string.anmelden);
             if (x.feld) t = t.replaceFirst(LOESCHEN, "");
+            if (t.equals("Entschädigung beantragen")) t = getString(R.string.entschaedigung); else if (t.equals("Rechnung öffnen")) t = getString(R.string.rechnung); else if (ZUM_STORNO.matcher(t).find()) t = getString(R.string.stornieren);
             int c = t.indexOf(" · ");
             if (x.n != null && t.startsWith("Auftrag hinzufügen")) { zuletzt = new Punkt.Item(t, null, x); continue; }   // selten gebraucht: nicht vor die Fahrten
             it.add(new Punkt.Item(c < 0 ? t : t.substring(0, c), c < 0 ? null : t.substring(c + 3), x.n == null ? null : x));
@@ -609,21 +669,15 @@ public class Dienst extends AccessibilityService {
         if (zuletzt != null) it.add(zuletzt);
         return 0;
     }
-    /** Unter „Reisen“: je Fahrt eine Zeile, gross das Ziel. Liefert die Trennlinie, -1 = keine Fahrt erkannt. */
-    int fahrten(List<Ziel> z, List<Punkt.Item> it) {
-        Punkt.Item hinzu = null; Ziel mehr = null;
-        for (Ziel x : z) {
-            if (x.n != null && x.alles.startsWith("Auftrag hinzufügen")) hinzu = new Punkt.Item("Auftrag hinzufügen", null, x);
-            if (x.n != null && x.alles.startsWith("Alle anzeigen")) mehr = x;
-            Seiten.Fahrt f = x.n == null ? null : Seiten.fahrt(x.alles);
-            if (f == null) continue;
-            Punkt.Item i = new Punkt.Item(f.nach, getString(R.string.ab, f.von), x);
+    /** Unter „Reisen“: je Fahrt eine Zeile, gross das Ziel. Liefert die Trennlinie. */
+    int fahrten(List<Punkt.Item> it) {
+        for (Seiten.Fahrt f : reisen.values()) {
+            Punkt.Item i = new Punkt.Item(f.nach, getString(R.string.ab, f.von), f);
             i.ueber = f.tag + (f.zeiten == null ? "" : " · " + f.zeiten); i.rechts = f.tag.substring(3); it.add(i);
         }
-        if (it.isEmpty()) return -1;
-        int linie = 0;
-        if (mehr != null) it.add(new Punkt.Item(getString(R.string.alle), null, mehr));
-        if (hinzu != null) { linie = it.size(); it.add(hinzu); }
+        int linie = it.size();
+        if (vergangene) it.add(new Punkt.Item(getString(R.string.vergangene), null, Pattern.compile("^Vergangene und stornierte|^Past and cancel")));
+        it.add(new Punkt.Item(getString(R.string.hinzufuegen), null, Pattern.compile("^(Auftrag hinzufügen|Add )")));
         return linie;
     }
     /** Steht unter Reisen eine BahnCard 25 oder 50, gilt sie fuer die naechste Uebergabe aus Karten: der Link nimmt sie sonst nicht mit. */
@@ -754,6 +808,7 @@ public class Dienst extends AccessibilityService {
             sel = a < 0 ? 0 : Math.max(0, Math.min(it.size() - 1, a + ankerRichtung)); anker = null;
         }
         if (neueFahrt != null && was == MainActivity.FAHRTEN && !it.isEmpty()) { for (int i = it.size() - 1; i >= 0; i--) if (neueFahrt.startsWith(it.get(i).text) || it.get(i).text.startsWith(neueFahrt)) sel = i; neueFahrt = null; }
+        if (offen != null && neueFahrt == null && !bewegt) for (int i = 0; i < it.size(); i++) if (it.get(i).tag instanceof Seiten.Fahrt && ((Seiten.Fahrt) it.get(i).tag).schluessel().equals(offen.schluessel())) sel = i;
         zeilen = it; liste.leer = null;
         liste.set(it, sel);
         if (frage != null) liste.frage = frage;
@@ -784,6 +839,7 @@ public class Dienst extends AccessibilityService {
     boolean vonSelbst(AccessibilityNodeInfo n) { return druecken(n, false); }
     static boolean kostet(AccessibilityNodeInfo n) {
         AccessibilityNodeInfo k = klickbar(n);
+        if (storniert(alles(n)) || k != null && storniert(alles(k))) return true;
         return GELD.matcher(ohneKarte(alles(n))).find() || k != null && GELD.matcher(ohneKarte(alles(k))).find();
     }
     /** Bei Verbundtarifen steht „Ticket kaufen“ schon auf der Karte der Verbindung; ein Druck darauf oeffnet nur deren Einzelheiten. */
@@ -810,10 +866,10 @@ public class Dienst extends AccessibilityService {
                 // Am Rand der Liste erst die Seite dahinter weiterrollen, die Liste zeigt immer nur ihren sichtbaren Teil; geht das nicht mehr, springt sie herum
                 if (nurVerbindungen && fragtNach == null && !unterwegs && !zeilen.isEmpty() && (d > 0 ? liste.selected() >= zeilen.size() - 1 : liste.selected() <= 0)) { blaettern(d); return true; }
                 boolean rand = d > 0 ? liste.selected() >= zeilen.size() - 1 : liste.selected() <= 0;
-                if (rand && fragtNach == null && !fertig && !unterwegs && angebote.isEmpty()
+                if (rand && fragtNach == null && !fertig && !unterwegs && !(!zeilen.isEmpty() && zeilen.get(0).tag instanceof Integer)
                     && rollen(vorn(), d > 0 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) { gerollt = d; nachher(400); }
                 // Manche Formulare melden nicht, dass sie rollen: einmal schieben. Aendert sich nichts, springt die Liste herum
-                else if (rand && fragtNach == null && !fertig && !unterwegs && angebote.isEmpty() && formular && !alt.equals(geschoben)) { geschoben = alt; schiebe(60 * d); nachher(900); }
+                else if (rand && fragtNach == null && !fertig && !unterwegs && !(!zeilen.isEmpty() && zeilen.get(0).tag instanceof Integer) && formular && !alt.equals(geschoben)) { geschoben = alt; schiebe(60 * d); nachher(900); }
                 else liste.move(d);
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: ok(); return true;
@@ -826,6 +882,7 @@ public class Dienst extends AccessibilityService {
         int i = liste.selected();
         if (fragtNach != null) {
             Ziel k = fragtNach; fragtNach = null; alt = "";
+            vorKauf.clear(); text(vorn(), vorKauf);
             // Ja gilt nur fuer das, was gefragt wurde: Schaltflaeche noch da und unveraendert, Preis noch derselbe
             if (i != 1 || vorn() == null || !k.n.refresh() || !alles(k.n).equals(k.alles) || !preise().equals(gefragtPreise) || !druecken(k.n, true)) nachher(0);
             else if (Seiten.KAUFKNOPF.matcher(k.alles).find()) kaufSeit = android.os.SystemClock.uptimeMillis();
@@ -840,20 +897,30 @@ public class Dienst extends AccessibilityService {
             int nr = (Integer) zeilen.get(i).tag;
             unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); durchgehen(nr); return;
         }
-        if (i < zeilen.size() && zeilen.get(i).tag instanceof Pattern) { sucht = true; finden((Pattern) zeilen.get(i).tag, 8); return; }
+        if (i < zeilen.size() && zeilen.get(i).tag instanceof Seiten.Fahrt) {
+            offen = (Seiten.Fahrt) zeilen.get(i).tag; plan = false; mehr = false;
+            String s = offen.schluessel();
+            sucht = true; unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); zurFahrt(s, 40, false); return;
+        }
+        if (i < zeilen.size() && zeilen.get(i).tag == ANGABEN) {   // die ganze Seite der Bahn: Zahlungsart, Gutschein, Reisende
+            angaben = true; alt = ""; sucht = true; anfang(15); return;
+        }
+        if (i < zeilen.size() && zeilen.get(i).tag == PLAN) { plan = true; nachher(0); return; }
+        if (i < zeilen.size() && zeilen.get(i).tag instanceof Pattern) { sucht = true; finden((Pattern) zeilen.get(i).tag, 40); return; }
         if (i >= zeilen.size() || !(zeilen.get(i).tag instanceof Ziel)) return;
         Ziel x = (Ziel) zeilen.get(i).tag;
+        if (beginnt(x.alles, "Weitere Aktionen", "More actions")) mehr = true;
         if (!x.n.refresh() || !alles(x.n).equals(x.alles)) { nachher(0); return; }   // die Seite ist schon weiter als die Liste: erst neu zeigen
         if (x.feld) { tippen(x); return; }   // beruehrt den DB Navigator nicht: getippt wird auf einer eigenen Seite
         String was0 = ohneKarte(x.alles);
         boolean kauf = GELD.matcher(was0).find() || was0.toLowerCase(java.util.Locale.ROOT).contains("buchen");
-        if (kauf || KAUFEN.matcher(was0).find() || kostet(x.n) || bezahlseite() && !Seiten.ZUR_ZAHLUNG.matcher(x.alles).find()) {
+        if (kauf || storniert(x.alles) || KAUFEN.matcher(was0).find() || kostet(x.n) || bezahlseite() && !Seiten.ZUR_ZAHLUNG.matcher(x.alles).find()) {
             fragtNach = x;
             List<Punkt.Item> it = new ArrayList<>();
             it.add(new Punkt.Item(getString(R.string.nein))); it.add(new Punkt.Item(getString(R.string.ja)));
             gefragtPreise = preise();
             String b = betrag(x);
-            zeige(it, !kauf ? getString(R.string.kaufen_unklar) : b == null ? getString(R.string.kaufen_ohne) : getString(R.string.kaufen_frage, b), 0);
+            zeige(it, storniert(x.alles) ? getString(R.string.storno_frage) : !kauf ? getString(R.string.kaufen_unklar) : b == null ? getString(R.string.kaufen_ohne) : getString(R.string.kaufen_frage, b), 0);
             return;
         }
         if (istVerbindung(x)) {   // gleich zu den Angeboten: die Einzelheiten stehen schon in der Zeile
@@ -944,6 +1011,9 @@ public class Dienst extends AccessibilityService {
         if (fragtNach != null) { fragtNach = null; alt = ""; nachher(0); return; }
         if (meldungDa) { meldungDa = false; alt = ""; rueck = "angebote"; rueckVersuche = 0; gesprungen = true; nachher(0); return; }
         AccessibilityNodeInfo w = vorn();
+        if (plan) { plan = false; nachher(0); return; }
+        if (angaben) { angaben = false; zahlSchritt = 0; alt = ""; nachher(0); return; }
+        if (mehr) mehr = false;
         if (was == MainActivity.KAUF && name != null && kaufSeit == 0 && suche(w, "angebote_") == null) { sucht = false; rueck = "angebote"; rueckVersuche = 0; gesprungen = true; nachher(0); return; }
         if (was == MainActivity.KAUF && selbstGewaehlt && verbindungen(ziele()) == 0) {   // zurueck zu den Verbindungen, aus denen gewaehlt wurde
             sucht = false; angebote.clear(); selbstGewaehlt = false; rueck = "liste"; rueckVersuche = 0; gesprungen = true; nachher(0); return;
