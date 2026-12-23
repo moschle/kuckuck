@@ -15,45 +15,40 @@ follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 **Home screen, phone, messages**
 
 <table>
-<tr><td><img src="site/bilder/en/start.png" width="200" alt="Home screen"><br><sub>Home screen</sub></td><td><img src="site/bilder/en/menue.png" width="200" alt="Menu"><br><sub>Menu</sub></td><td><img src="site/bilder/en/status.png" width="200" alt="Status menu"><br><sub>Status menu</sub></td><td><img src="site/bilder/en/start_musik.png" width="200" alt="Music playing: long 4, 5, 6 control it"><br><sub>Music playing: long 4, 5, 6 control it</sub></td></tr>
-<tr><td><img src="site/bilder/en/telefon.png" width="200" alt="Call log"><br><sub>Call log</sub></td><td><img src="site/bilder/en/gespraech.png" width="200" alt="In a call"><br><sub>In a call</sub></td><td><img src="site/bilder/en/faden.png" width="200" alt="Messages"><br><sub>Messages</sub></td><td><img src="site/bilder/en/kontakte.png" width="200" alt="Contacts"><br><sub>Contacts</sub></td></tr>
+<tr><td><img src="site/bilder/en/start.png" width="200" alt="Home screen"><br><sub>Home screen</sub></td><td><img src="site/bilder/en/menue.png" width="200" alt="Menu"><br><sub>Menu</sub></td><td><img src="site/bilder/en/telefon.png" width="200" alt="Call log"><br><sub>Call log</sub></td><td><img src="site/bilder/en/faden.png" width="200" alt="Messages"><br><sub>Messages</sub></td></tr>
 </table>
 
 **Calendar, clock, notes**
 
 <table>
-<tr><td><img src="site/bilder/en/kalender.png" width="200" alt="Calendar"><br><sub>Calendar</sub></td><td><img src="site/bilder/en/kalender_tag.png" width="200" alt="Day"><br><sub>Day</sub></td><td><img src="site/bilder/en/uhr.png" width="200" alt="Clock"><br><sub>Clock</sub></td><td><img src="site/bilder/en/morgen.png" width="200" alt="Good morning"><br><sub>Good morning</sub></td></tr>
-<tr><td><img src="site/bilder/en/schlafenszeit.png" width="200" alt="Bedtime"><br><sub>Bedtime</sub></td><td><img src="site/bilder/en/weltuhr.png" width="200" alt="World clock"><br><sub>World clock</sub></td><td><img src="site/bilder/en/notizen.png" width="200" alt="Notes"><br><sub>Notes</sub></td><td><img src="site/bilder/en/rechner.png" width="200" alt="Calculator"><br><sub>Calculator</sub></td></tr>
+<tr><td><img src="site/bilder/en/kalender.png" width="200" alt="Calendar"><br><sub>Calendar</sub></td><td><img src="site/bilder/en/kalender_tag.png" width="200" alt="Day"><br><sub>Day</sub></td><td><img src="site/bilder/en/alarm.png" width="200" alt="Clock"><br><sub>Clock</sub></td><td><img src="site/bilder/en/notizen.png" width="200" alt="Notes"><br><sub>Notes</sub></td></tr>
 </table>
 
 **Out and about**
 
 <table>
-<tr><td><img src="site/bilder/en/karte.png" width="200" alt="Map"><br><sub>Map</sub></td><td><img src="site/bilder/en/verbindungen.png" width="200" alt="Connections"><br><sub>Connections</sub></td><td><img src="site/bilder/en/fahrt.png" width="200" alt="By bus and train"><br><sub>By bus and train</sub></td><td><img src="site/bilder/en/wetter.png" width="200" alt="Weather"><br><sub>Weather</sub></td></tr>
-<tr><td><img src="site/bilder/en/wetter_tage.png" width="200" alt="10 days"><br><sub>10 days</sub></td><td><img src="site/bilder/en/tickets.png" width="200" alt="Tickets"><br><sub>Tickets</sub></td><td><img src="site/bilder/en/kontrolle.png" width="200" alt="Ticket inspection: long *"><br><sub>Ticket inspection: long *</sub></td><td><img src="site/bilder/en/codes.png" width="200" alt="Two-factor codes"><br><sub>Two-factor codes</sub></td></tr>
+<tr><td><img src="site/bilder/en/karte.png" width="200" alt="Map"><br><sub>Map</sub></td><td><img src="site/bilder/en/verbindungen.png" width="200" alt="Connections"><br><sub>Connections</sub></td><td><img src="site/bilder/en/wetter.png" width="200" alt="Weather"><br><sub>Weather</sub></td><td><img src="site/bilder/en/kontrolle.png" width="200" alt="Ticket check: long *"><br><sub>Ticket check: long *</sub></td></tr>
 </table>
 
 **Listening, learning, winding down**
 
 <table>
-<tr><td><img src="site/bilder/en/hoeren.png" width="200" alt="Audio"><br><sub>Audio</sub></td><td><img src="site/bilder/en/wiedergabe.png" width="200" alt="Player"><br><sub>Player</sub></td><td><img src="site/bilder/en/farbe_schwarz_bernstein.png" width="200" alt="Dictation"><br><sub>Dictation</sub></td><td><img src="site/bilder/en/atmen.png" width="200" alt="Breathing"><br><sub>Breathing</sub></td></tr>
-<tr><td><img src="site/bilder/en/klang.png" width="200" alt="Soundscape with timer"><br><sub>Soundscape with timer</sub></td><td><img src="site/bilder/en/anki_stapel.png" width="200" alt="Anki: decks"><br><sub>Anki: decks</sub></td><td><img src="site/bilder/en/anki_karte.png" width="200" alt="Anki: card"><br><sub>Anki: card</sub></td><td><img src="site/bilder/en/chat_faden.png" width="200" alt="Chat (own server)"><br><sub>Chat (own server)</sub></td></tr>
+<tr><td><img src="site/bilder/en/wiedergabe.png" width="200" alt="Audio"><br><sub>Audio</sub></td><td><img src="site/bilder/en/farbe_schwarz_bernstein.png" width="200" alt="Dictation"><br><sub>Dictation</sub></td><td><img src="site/bilder/en/atmen.png" width="200" alt="Breathing"><br><sub>Breathing</sub></td><td><img src="site/bilder/en/anki.png" width="200" alt="Anki"><br><sub>Anki</sub></td></tr>
 </table>
 
 **Settings and colours**
 
 <table>
-<tr><td><img src="site/bilder/en/einstellungen.png" width="200" alt="Settings"><br><sub>Settings</sub></td><td><img src="site/bilder/en/helligkeit.png" width="200" alt="Brightness"><br><sub>Brightness</sub></td><td><img src="site/bilder/en/menue_gruen_weiss.png" width="200" alt="Punkt green"><br><sub>Punkt green</sub></td><td><img src="site/bilder/en/menue_schwarz_bernstein.png" width="200" alt="Black"><br><sub>Black</sub></td></tr>
-<tr><td><img src="site/bilder/en/menue_hell.png" width="200" alt="Light"><br><sub>Light</sub></td><td><img src="site/bilder/en/farbe_hell.png" width="200" alt="Light, signal green"><br><sub>Light, signal green</sub></td><td><img src="site/bilder/en/farbe_schwarz_gruen.png" width="200" alt="Black, signal green"><br><sub>Black, signal green</sub></td><td><img src="site/bilder/en/farbe_schwarz_blau.png" width="200" alt="Black, signal blue"><br><sub>Black, signal blue</sub></td></tr>
+<tr><td><img src="site/bilder/en/einstellungen.png" width="200" alt="Settings"><br><sub>Settings</sub></td><td><img src="site/bilder/en/helligkeit.png" width="200" alt="Brightness"><br><sub>Brightness</sub></td><td><img src="site/bilder/en/menue_gruen_weiss.png" width="200" alt="Punkt’s own shade"><br><sub>Punkt’s own shade</sub></td><td><img src="site/bilder/en/menue_hell.png" width="200" alt="Light"><br><sub>Light</sub></td></tr>
 </table>
 
 **On other Android keypad phones** (preview, the same apps in the same layout):
 
-<table><tr><td><img src="site/bilder/andere/en_720x1280_ruhe.png" width="150" alt="Idle screen 720×1280"><br><sub>Idle screen 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_menue.png" width="150" alt="Menu 720×1280"><br><sub>Menu 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_kalender.png" width="150" alt="Calendar 720×1280"><br><sub>Calendar 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_wetter.png" width="150" alt="Weather 720×1280"><br><sub>Weather 720×1280</sub></td></tr></table>
+<table><tr><td><img src="site/bilder/andere/en_720x1280_kalender.png" width="150" alt="Calendar 720×1280"><br><sub>Calendar 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_wetter.png" width="150" alt="Weather 720×1280"><br><sub>Weather 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_wiedergabe.png" width="150" alt="Audio 720×1280"><br><sub>Audio 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_ruhe.png" width="150" alt="Idle screen 720×1280"><br><sub>Idle screen 720×1280</sub></td></tr></table>
 
-<table><tr><td><img src="site/bilder/andere/en_640x960_ruhe.png" width="170" alt="Idle screen 640×960"><br><sub>Idle screen 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_tickets.png" width="170" alt="Tickets 640×960"><br><sub>Tickets 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_karte.png" width="170" alt="Map 640×960"><br><sub>Map 640×960</sub></td></tr></table>
+<table><tr><td><img src="site/bilder/andere/en_640x960_menue.png" width="150" alt="Menu 640×960"><br><sub>Menu 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_kalender.png" width="150" alt="Calendar 640×960"><br><sub>Calendar 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_wetter.png" width="150" alt="Weather 640×960"><br><sub>Weather 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_atmen.png" width="150" alt="Breathing 640×960"><br><sub>Breathing 640×960</sub></td></tr></table>
 
-<table><tr><td><img src="site/bilder/andere/en_480x640_ruhe.png" width="190" alt="Idle screen 480×640"><br><sub>Idle screen 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_menue.png" width="190" alt="Menu 480×640"><br><sub>Menu 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_telefon.png" width="190" alt="Call log 480×640"><br><sub>Call log 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_wiedergabe.png" width="190" alt="Player 480×640"><br><sub>Player 480×640</sub></td></tr></table>
+<table><tr><td><img src="site/bilder/andere/en_480x640_ruhe.png" width="150" alt="Idle screen 480×640"><br><sub>Idle screen 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_menue.png" width="150" alt="Menu 480×640"><br><sub>Menu 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_telefon.png" width="150" alt="Call log 480×640"><br><sub>Call log 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_wiedergabe.png" width="150" alt="Audio 480×640"><br><sub>Audio 480×640</sub></td></tr></table>
 
 ## At a glance
 Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.2.1** (22 Dec 2026)
