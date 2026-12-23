@@ -41,6 +41,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     int code = -1;
     String auf = "", unter = "";
     double[] stT = new double[0], stR = new double[0]; int[] stP = new int[0]; String[] stH = new String[0];
+    final List<String[]> tage = new ArrayList<>(); // ab morgen: {Name, Spanne}
     final List<String[]> orte = new ArrayList<>(); // {Name, lat, lon}
     int ort;
     volatile boolean busy;
@@ -306,6 +307,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             for (int i = 0; i < n; i++) { stT[i] = hT.getDouble(i); stP[i] = hP.optInt(i); stH[i] = ht.getString(i).substring(11, 13); stR[i] = hR == null ? 0 : hR.optDouble(i, 0); }
             JSONObject d = o.getJSONObject("daily");
             JSONArray dt = d.getJSONArray("time");
+            tage.clear();
             tMin = d.getJSONArray("temperature_2m_min").getDouble(0);
             tMax = d.getJSONArray("temperature_2m_max").getDouble(0);
             auf = d.getJSONArray("sunrise").getString(0).substring(11);
@@ -313,6 +315,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), out = new SimpleDateFormat("EEEE", Locale.getDefault());
             for (int i = 0; i < dt.length(); i++) {
                 String name = i == 0 ? getString(R.string.today) : i == 1 ? getString(R.string.tomorrow) : out.format(in.parse(dt.getString(i)));
+                if (i > 0) tage.add(new String[]{name, deg(d.getJSONArray("temperature_2m_min").getDouble(i)) + " / " + deg(d.getJSONArray("temperature_2m_max").getDouble(i))});
                 JSONArray ds = d.optJSONArray("precipitation_sum");
                 double mm = ds == null ? 0 : ds.optDouble(i, 0);
                 String sub = wx(d.getJSONArray("weather_code").getInt(i)) + " · " + getString(R.string.rain_percent, d.getJSONArray("precipitation_probability_max").optInt(i))
@@ -367,7 +370,20 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             c.drawText(Punkt.fit(p, wx(code), w - rx - x), rx, 73 * k, p);
             p.setColor(Punkt.DIM);
             c.drawText(Punkt.fit(p, deg(tMin) + " / " + deg(tMax), w - rx - x), rx, 105 * k, p);
-            kurve(c, w, 122 * k, h - 14 * k);
+            float unten = Math.min(h - 14 * k, 148 * k + w * 0.6f);   // hohe Bildschirme: Kurve nicht strecken, darunter die naechsten Tage
+            kurve(c, w, 122 * k, unten);
+            naechste(c, w, unten + 48 * k, h);
+        }
+
+        /** Die naechsten Tage, soweit ganze Zeilen Platz haben: Name grau, Spanne weiss rechts. Auf dem MP02 ist dafuer kein Platz. */
+        void naechste(android.graphics.Canvas c, float w, float y, float h) {
+            p.setTextSize(Punkt.ROW_T * k);
+            for (int i = 0; i < tage.size() && y <= h - 6 * k; i++, y += Punkt.ROW_H * k) {
+                String[] t = tage.get(i);
+                float b = p.measureText(t[1]);
+                p.setColor(Punkt.FG); c.drawText(t[1], w - Punkt.FOCUS_X - b, y, p);
+                p.setColor(Punkt.DIM); c.drawText(Punkt.fit(p, t[0], w - 2 * Punkt.FOCUS_X - b - 12 * k), Punkt.FOCUS_X, y, p);
+            }
         }
 
         /** 24 Stunden: Regenbalken grau von unten, Temperatur als duenne weisse Linie, Stunden klein darunter. */
