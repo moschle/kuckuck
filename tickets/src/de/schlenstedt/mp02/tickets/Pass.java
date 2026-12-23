@@ -94,7 +94,8 @@ final class Pass {
 
     boolean bahnCard() { return title.toLowerCase(Locale.ROOT).contains("bahncard"); }
     /** Karte, an deren Ablauf erinnert wird: BahnCard oder Deutschlandticket. */
-    boolean karte() { return tag.isEmpty() && expires > 0 && (bahnCard() || title.matches("(?i).*deutschland-?\\s?ticket.*")); }
+    boolean karte() { return tag.isEmpty() && expires > 0 && (bahnCard() || deutschlandticket()); }
+    boolean deutschlandticket() { return title.matches("(?i).*deutschland-?\\s?ticket.*"); }
 
     boolean expired() { return expires > 0 && expires < System.currentTimeMillis(); }
 

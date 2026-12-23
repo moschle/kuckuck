@@ -232,6 +232,18 @@ public final class Punkt {
         return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm", java.util.Locale.getDefault()).format(new java.util.Date());
     }
 
+    /** Schonend laden haelt bei 80 % an: dann sind 80 % das neue 100 %, darueber bleibt die Anzeige bei 100 %.
+     *  Nur solange der Ladedienst laeuft (er traegt Androids Startzaehler ein), sonst der echte Stand. */
+    public static int akkuAnzeige(Context c, int echt) {
+        try {
+            android.content.ContentResolver r = c.getContentResolver();
+            int start = android.provider.Settings.Global.getInt(r, "boot_count", 0);
+            if (start == 0 || android.provider.Settings.Global.getInt(r, "mp02_laden", 0) != 1
+                || android.provider.Settings.Global.getInt(r, "mp02_laden_dienst", 0) != start) return echt;
+            return Math.min(100, (echt * 100 + 40) / 80);
+        } catch (Exception e) { return echt; }
+    }
+
     private static long akkuSeit; private static String akkuText = "";
     public static String akku(Context c) {
         long jetzt = android.os.SystemClock.uptimeMillis();
@@ -239,7 +251,7 @@ public final class Punkt {
             try {
                 android.content.Intent i = c.getApplicationContext().registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
                 int l = i.getIntExtra("level", -1), m = i.getIntExtra("scale", 100);
-                if (l >= 0 && m > 0) akkuText = (l * 100 / m) + " %";
+                if (l >= 0 && m > 0) akkuText = akkuAnzeige(c, l * 100 / m) + " %";
             } catch (Exception ignored) { }
             akkuSeit = jetzt;
         }
@@ -448,6 +460,9 @@ public final class Punkt {
         public String leer;
         /** Lage der ganzen Liste in Punkten nach unten verschoben (Punkts Empfaengerauswahl steht 9 tiefer). Nach set() setzen. */
         public float versatz;
+        /** Oben steht eine Kopfzeile der App ueber der Liste: Zeilen ueber der Auswahl, die in diese Hoehe (in Punkten) ragten, bleiben weg,
+         *  statt sich mit ihr zu ueberlagern. Nach set() setzen; set() loescht sie. */
+        public float obenFrei;
         /** Grundfarbe: Punkts Listen und Menues gruenschwarz (BG), Einstellungen und Uhr-Seiten rein schwarz (SCHWARZ). Bleibt ueber set(). */
         public int grund = 0;   // 0 = aktueller BG (folgt den Farben), SCHWARZ = Schwarz nur auf dem MP02
 
@@ -469,7 +484,7 @@ public final class Punkt {
 
         public void set(List<Item> list, int select) {
             wechsel(list);
-            frage = null; ueberschrift = null; versatz = 0;
+            frage = null; ueberschrift = null; versatz = 0; obenFrei = 0;
             trenner = -1;
             items.clear();
             items.addAll(list);
@@ -695,6 +710,7 @@ public final class Punkt {
                 if (y < -ROW_H || y > getHeight() + ROW_H) continue;
                 if (hasHint && y + 7 * k > getHeight() - 22 * k) continue;   // wie bei Punkt: Zeilen laufen am unteren Rand angeschnitten aus
                 p.setTextSize(ROW_T * k); p.setColor(DIM);
+                if (obenFrei > 0 && j < sel && y - ROW_T * k * 0.8f < obenFrei * k) continue; // nichts unter die Kopfzeile der App
                 if (!MP02 && j < sel && y - ROW_T * k * 0.8f < 0) continue; // keine oben angeschnittene Zeile direkt unter dem Statusbalken
                 if (!MP02 && j > sel && y + ROW_T * k * 0.25f > getHeight()) continue; // und keine unten angeschnittene (Unterlaengen)
                 float x0 = ROW_X, platz = w - ROW_X - 6;

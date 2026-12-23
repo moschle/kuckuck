@@ -57,7 +57,8 @@ import java.util.Set;
  *           Zeilen in 24 px: Benachrichtigungen, Netzproblem, Akku (nur wenn laedt oder knapp).
  *  Punkt    Hauptmenue (Punkt.Liste wie LvListView), hoch = Statusmenue (StatusMenu), runter = Benachrichtigungen.
  *  Tasten   Ziffern, * und # waehlen, lang 0 = "+", lang 1 = Mailbox, lang 2-9 = Kurzwahl (shortcut_N aus Punkts
- *           Einstellungen), Annehmen = Anrufliste, Zurueck im Gespraech = zurueck zum Anruf.
+ *           Einstellungen), Annehmen = Anrufliste, Zurueck im Gespraech = zurueck zum Anruf,
+ *           lang * = Fahrkartenkontrolle, lang Zurueck = zuletzt Gehoertes.
  * Besser als das Original: kein Beschleunigungssensor (das Original lief dauernd mit ~100 Hz fuer
  * Umdrehen-zum-Stummschalten), keine Dauer-Dienste; gezeichnet wird nur zur vollen Minute (TIME_TICK)
  * und bei echten Aenderungen, und nur bei eingeschaltetem Bildschirm. Eigene Apps vor Punkts Apps.
@@ -313,7 +314,9 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         }
         it.add(new Punkt.Item(getString(R.string.network_percent, flugmodus() ? 0 : Math.max(0, signal) * 25), netzTipp(), "netz"));
         int a = akku >= 0 ? akku : ((BatteryManager) getSystemService(BATTERY_SERVICE)).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        it.add(new Punkt.Item(getString(R.string.battery_is, a), getString(voll ? R.string.full : laedt ? R.string.charging : R.string.not_charging), "akku"));
+        int echt = a;
+        a = Punkt.akkuAnzeige(this, echt);
+        it.add(new Punkt.Item(getString(R.string.battery_is, a), getString(voll || laedt && a == 100 && echt < 100 ? R.string.full : laedt ? R.string.charging : R.string.not_charging), "akku"));
         boolean still = ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
         it.add(new Punkt.Item(getString(still ? R.string.silent_on : R.string.silent_off), still ? AUS : AN, "lautlos"));
         boolean flug = flugmodus();
@@ -783,7 +786,10 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         lang = true;
         switch (c) {
             case KeyEvent.KEYCODE_POUND: hinweis(lautlos()); return true; // neu: lang # schaltet lautlos (Original: nichts)
-            case KeyEvent.KEYCODE_STAR: case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_BACK: return true;
+            case KeyEvent.KEYCODE_CALL: return true;
+            // Schnellzugriff, auf der Sperre dieselben Tasten (Helfer, Schnell)
+            case KeyEvent.KEYCODE_STAR: if (!imAnruf()) oeffne(komp("de.schlenstedt.mp02.tickets", "de.schlenstedt.mp02.tickets.Kontrolle")); return true;
+            case KeyEvent.KEYCODE_BACK: if (!imAnruf()) { Intent z = musik.zuletzt(); if (z != null) oeffne(z); } return true;
             case KeyEvent.KEYCODE_F3: neuerKontakt(); return true;
             case KeyEvent.KEYCODE_F1: { // Original: Pigeon (Signal); sonst neue SMS
                 Intent p = start("org.thoughtcrime.securesms");
@@ -856,6 +862,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             if (anmeldenNoetig()) z.add(new Ruhe.Zeile(getString(R.string.wifi_sign_in)));
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));
+            int akku = Start.this.akku < 0 ? -1 : Punkt.akkuAnzeige(Start.this, Start.this.akku);
             if (voll || (laedt && akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));
             else if (laedt && akku >= 0) z.add(new Ruhe.Zeile(getString(R.string.charging_percent, akku)));
             else if (akku >= 0 && akku <= 5) z.add(new Ruhe.Zeile(getString(R.string.very_low_battery, akku)));

@@ -46,6 +46,10 @@
     <string name="gentle_wake">Sanft wecken</string>
     <string name="bedtime">Schlafenszeit</string>
     <string name="charge_hint">Hinweis beim Laden</string>
+    <string name="battery_log">Akkuprotokoll</string>
+    <string name="charging">Laden</string>
+    <string name="charge_full_now">Jetzt voll laden</string>
+    <string-array name="charging_modes"><item>Schonend</item><item>Voll</item></string-array>
     <string name="menu_sounds">Menütöne</string>
     <string name="lock_sounds">Sperrtöne</string>
     <string name="backup_sms">SMS sichern</string>
@@ -114,6 +118,10 @@
         <item>im Gespräch: zum Anruf</item>
         <item>Bei Musik: Zurück</item>
         <item>zur Wiedergabe</item>
+        <item>Zurück lang</item>
+        <item>zuletzt Gehörtes (auch gesperrt)</item>
+        <item>* lang</item>
+        <item>Fahrkartenkontrolle (auch gesperrt)</item>
         <item>Bei Musik: 5 lang</item>
         <item>Pause/weiter</item>
         <item>Bei Musik: 4 / 6 lang</item>

@@ -15,7 +15,7 @@ import android.view.accessibility.AccessibilityEvent;
 
 /**
  * Systemweite Helfer ohne eigene Rechenarbeit: Android ruft den Dienst nur bei Tastendruck, Fensterwechsel
- * und Akku-Aenderungen auf. Tasten sieht er nur beim Klingeln und im Gespraech (Annehmen-Taste, Lautstaerke);
+ * und Akku-Aenderungen auf. Tasten sieht er nur beim Klingeln, im Gespraech (Annehmen-Taste, Lautstaerke) und auf der Sperre (Schnell);
  * auf dem Startbildschirm gehen alle Tasten direkt an Punkt (keine Kuerzel mit # oder * lang mehr).
  * Telefonieren: Bildschirm aus am Ohr, an beim Herunternehmen (Bewegungssensor, nur waehrend des Gespraechs).
  * Laden: bei 80 % einmal kurz vibrieren und Hinweis zeigen, damit der Akku geschont wird.
@@ -27,19 +27,24 @@ public class Tasten extends AccessibilityService {
     private boolean done, told;
     /** Seit wann das Ladekabel ab ist (Zeit seit Systemstart), 0 = steckt. Kurze Unterbrechungen sind kein neuer Ladevorgang. */
     private long abSeit;
+    private AkkuBuch buch;
+    private boolean dienstDa;
     private static final long NEUER_VORGANG_MS = 5 * 60000L;
 
     private final BroadcastReceiver akku = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
             boolean plugged = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            // Akkumeldungen kommen auch bei jeder Spannungsaenderung: planen nur, wenn Stand, Kabel oder Ladedienst sich geaendert haben
+            boolean dienst = Laden.da(c);
+            if (buch != null && buch.akku(c, i) | dienst != dienstDa) { dienstDa = dienst; Laden.plan(c); }
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             long jetzt = android.os.SystemClock.elapsedRealtime();
             // told bleibt bei einem kurzen Abbruch stehen: ein Wackelkontakt liess den Hinweis sonst bei jedem Kontakt neu vibrieren
             if (!plugged) { if (abSeit == 0) { abSeit = jetzt; if (told) nm.cancel(2); } return; }
             if (abSeit != 0 && jetzt - abSeit > NEUER_VORGANG_MS) told = false;
             abSeit = 0;
-            if (!Einstellungen.get(c, Einstellungen.LADEN)) return;
+            if (!Einstellungen.get(c, Einstellungen.LADEN) || dienst) return; // der Dienst haelt selbst an
             if (level >= LIMIT && !told) {
                 told = true;
                 if (nm.getNotificationChannel("laden") == null)
@@ -56,7 +61,15 @@ public class Tasten extends AccessibilityService {
     };
 
     private final BroadcastReceiver an = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { Hell.auto(c); if (Warm.modus(c) == 2) Warm.auto(c); }
+        @Override public void onReceive(Context c, Intent i) {
+            boolean hell = Intent.ACTION_SCREEN_ON.equals(i.getAction());
+            if (buch != null) buch.schirm(hell);
+            if (hell) { Hell.auto(c); if (Warm.modus(c) == 2) Warm.auto(c); }
+        }
+    };
+
+    private final BroadcastReceiver wecker = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { Laden.plan(c); }
     };
 
     /** MP02: Anzeige bleibt im Hochformat. Schaltet etwas das Mitdrehen ein, geht es sofort wieder aus. */
@@ -74,6 +87,7 @@ public class Tasten extends AccessibilityService {
         } catch (Exception ignored) { } // Recht zum Aendern fehlt
     }
 
+    private Schnell schnell;
     private Ohr ohr;
     private Annehmen heben;
     private volatile boolean ringing, offhook;
@@ -94,6 +108,7 @@ public class Tasten extends AccessibilityService {
         @Override public void onCallStateChanged(int state, String nr) {
             ringing = state == android.telephony.TelephonyManager.CALL_STATE_RINGING;
             offhook = state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK;
+            if (buch != null) buch.ruf(offhook);
             if (ringing || offhook) eigenesTelefon = eigenesTelefon();
             if (ringing) heben.klingelt(); else heben.aus();
             if (state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK && Einstellungen.get(Tasten.this, Einstellungen.OHR)) ohr.start(); else ohr.stop();
@@ -103,8 +118,12 @@ public class Tasten extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         Uhrzeit.start(this);
+        buch = new AkkuBuch(((android.os.PowerManager) getSystemService(POWER_SERVICE)).isInteractive());
         registerReceiver(akku, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        registerReceiver(an, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        IntentFilter schirm = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        schirm.addAction(Intent.ACTION_SCREEN_OFF);
+        registerReceiver(an, schirm);
+        registerReceiver(wecker, new IntentFilter(android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED));
         for (String s : new String[]{android.provider.Settings.System.ACCELEROMETER_ROTATION, android.provider.Settings.System.USER_ROTATION})
             getContentResolver().registerContentObserver(android.provider.Settings.System.getUriFor(s), false, drehung);
         hochformat();
@@ -112,17 +131,18 @@ public class Tasten extends AccessibilityService {
         heben = new Annehmen(this);
         Vorwecker.plan(this);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_CALL_STATE); } catch (Exception ignored) { }
+        schnell = new Schnell(this, this::filtern);
         filtern();
     }
 
     /**
-     * Tasten laufen nur dann ueber den Helfer, wenn er sie braucht (Anruf, Gespraech).
+     * Tasten laufen nur dann ueber den Helfer, wenn er sie braucht (Anruf, Gespraech, Sperre: siehe Schnell).
      * Sonst gehen sie direkt an die App: kein Umweg, keine Verzoegerung, und der Sperrbildschirm bekommt den
      * ersten Druck auf die Punkt-Taste selbst (vorher erst beim zweiten).
      */
     private boolean filtert = true;
     private void filtern() {
-        boolean soll = ringing || offhook || callHeld; // Startbildschirm nicht: dort verschluckte der Umweg den ersten Druck
+        boolean soll = ringing || offhook || callHeld || (schnell != null && schnell.noetig()); // Startbildschirm nicht: dort verschluckte der Umweg den ersten Druck
         if (soll == filtert) return;
         android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
         if (info == null) return;
@@ -135,22 +155,28 @@ public class Tasten extends AccessibilityService {
     @Override public void onDestroy() {
         try { unregisterReceiver(akku); } catch (Exception ignored) { }
         try { unregisterReceiver(an); } catch (Exception ignored) { }
+        try { unregisterReceiver(wecker); } catch (Exception ignored) { }
         getContentResolver().unregisterContentObserver(drehung);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_NONE); } catch (Exception ignored) { }
         uhr.removeCallbacks(lautWeg); lautWeg();
+        if (schnell != null) schnell.ende();
         if (ohr != null) ohr.stop();
         if (heben != null) heben.aus(); // Bewegungssensor nicht weiterlaufen lassen
         super.onDestroy();
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) filtern();
+        if (e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        if (schnell != null) schnell.fenster(e.getPackageName());
+        if (buch != null) buch.fenster(e.getPackageName());
+        filtern();
     }
 
     @Override public void onInterrupt() { }
 
     @Override protected boolean onKeyEvent(KeyEvent e) {
         if (ohr != null && ohr.atEar()) { ohr.off(); return true; } // Wange am Ohr: Taste schlucken, Bildschirm gleich wieder aus
+        if (schnell != null && schnell.taste(e, ringing || offhook)) return true;
         int k = e.getKeyCode();
         if (offhook && !ringing && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) {   // Tasten am Kopfhoerer
             if (e.getAction() == KeyEvent.ACTION_DOWN) laut(k == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);
