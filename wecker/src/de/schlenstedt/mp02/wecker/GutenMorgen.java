@@ -3,7 +3,6 @@ package de.schlenstedt.mp02.wecker;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
@@ -33,7 +32,7 @@ import java.util.Locale;
  * Runter zeigt den Tag: Wetter und Termine, eine Zeile je Sache; Zurueck fuehrt wieder zum Gruss.
  * Daten: Morgenwetter (frisch oder /sdcard/MP02/wetter.txt) und /sdcard/MP02/heute.txt, vom Kalender bei jedem Abgleich.
  */
-public class GutenMorgen extends Activity {
+public class GutenMorgen extends de.schlenstedt.mp02.ui.Seite {
     static final String ORDNER = "MP02";
     static final long HOECHSTENS = 4 * 3600000L; // danach ist der Morgen vorbei
     Punkt.Liste liste;

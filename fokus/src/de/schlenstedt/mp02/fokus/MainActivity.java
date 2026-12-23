@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.fokus;
 
-import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -25,7 +24,7 @@ import java.util.Locale;
  * Liste: hoch/runter, Punkt starten; 4/6 aendert Atemtempo bzw. eigene Zeit.
  * Laufend: Punkt = Pause/weiter (Atmen: beenden), 0 = beenden, Zurueck = Liste (laeuft weiter).
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int ATMEN = 0, MED10 = 1, MED20 = 2, POMO = 3, EIGEN = 4, KLANG = 5;
     float k;
     int custom = 15, rate = 6;

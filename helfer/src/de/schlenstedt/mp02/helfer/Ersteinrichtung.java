@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.helfer;
 
-import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -22,7 +21,7 @@ import java.util.List;
  * Fehlt eine App, entfaellt ihr Schritt. Am Ende steht /sdcard/MP02/eingerichtet.txt: dann zeigt der Startbildschirm
  * die Ersteinrichtung nicht mehr von selbst. Ueber den eigenen Eintrag im Menue jederzeit erneut aufrufbar.
  */
-public class Ersteinrichtung extends Activity {
+public class Ersteinrichtung extends de.schlenstedt.mp02.ui.Seite {
     static final String P = "de.schlenstedt.mp02.";
     static final String DAVX5 = "at.bitfire.davdroid", ANKI = "com.ichi2.anki";
     // Reihenfolge = Liste setup_titel / setup_text in res/values*/strings.xml

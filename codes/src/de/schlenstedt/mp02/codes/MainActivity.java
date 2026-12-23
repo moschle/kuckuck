@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.codes;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -23,7 +22,7 @@ import java.util.List;
  * Einrichten: otpauth://-Adressen zeilenweise in Download/codes.txt legen; die App uebernimmt sie und loescht die Datei.
  * 0 zweimal = Eintrag entfernen.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     SharedPreferences store;
     final List<Totp> list = new ArrayList<>();
     Punkt.Liste liste;

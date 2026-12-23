@@ -43,7 +43,8 @@ Punkt öffnet den Eintrag, nochmals Punkt zeigt die einzelnen Anrufzeiten; runte
 |---|---|
 | Annehmen-Taste kurz | annehmen; im Gespräch: halten, fortsetzen bzw. zwischen zweien wechseln |
 | Annehmen-Taste lang | annehmen auf Lautsprecher; im Gespräch: Lautsprecher an/aus |
-| Zurück | ablehnen bzw. auflegen |
+| Auflegen | ablehnen bzw. auflegen |
+| Zurück | beim Klingeln: Klingeln aus · im Gespräch: eine Ebene zurück, das Gespräch läuft weiter |
 | hoch / runter | Oben steht der Name, darunter wählst du eine Handlung: Halten, Lautstärke, Lautsprecher, Stumm, Bluetooth (nur mit verbundenem Gerät), Anruf hinzufügen (beim Klingeln: Klingeln aus, Nachricht senden, Später erinnern, Nummer blockieren) · hoch auf dem Namen: Lautstärke |
 | Punkt | die gewählte Handlung ausführen · nach „Lautstärke“ stellen hoch/runter die Lautstärke · „Halten“ und „Nummer blockieren“ fragen nach |
 | * lang | stumm an/aus |
