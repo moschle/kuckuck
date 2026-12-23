@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
 /**
  * Hoeren: Hoerbuecher und Podcasts. Listen wie im Punkt-Menue.
  * Listen: hoch/runter, Punkt oeffnen, Zurueck. Podcasts: * neu laden, # Folge laden.
- * Player: Punkt/5 Start-Pause, 4/6 voriger/naechster Titel oder Kapitel, 1/3 30 s zurueck/vor, 7/9 Tempo, 8 Schlaftimer, hoch/runter Lautstaerke.
+ * Player: Punkt/5 Start-Pause, 4/6 voriger/naechster Titel oder Kapitel (Datei oder Kapitel in einer M4B), 1/3 30 s zurueck/vor, 7/9 Tempo, 8 Schlaftimer, hoch/runter Lautstaerke.
  * Von aussen: Extra „schlaf“ (Minuten) = zuletzt Gehoertes weiterspielen mit Schlaf-Timer (Schlafenszeit im Wecker).
  */
 public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
@@ -471,6 +471,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             float w = getWidth();
             String nr = (s.idx + 1) + "/" + t.uris.length;
             String sub = t.uris.length > 1 ? (t.key.startsWith("m:") ? nr : getString(R.string.part_n, nr)) + " · " + t.names[s.idx] : (t.sub == null ? "" : t.sub);
+            String kap = s.kapitelZeile();
+            if (!kap.isEmpty()) sub = kap;
             text(c, sub, Punkt.ROW_X, 30 * k, 20, Punkt.DIM);
             // Titel auf bis zu zwei Zeilen
             p.setTextSize(Punkt.ROW_T * k);
