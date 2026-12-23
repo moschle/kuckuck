@@ -9,7 +9,7 @@ let grund = Color(red: 0, green: 14/255, blue: 0), grau = Color(red: 0.25, green
 let gross: CGFloat = 40, klein: CGFloat = 22, kante: CGFloat = 48
 func schrift(_ g: CGFloat) -> Font { .custom("NotoSansDisplay-Regular", size: g) }
 
-struct Zeile { var text: String; var rechts = ""; var tun: (() -> Void)? }
+struct Zeile { var text: String; var rechts = ""; var leise = false; var tun: (() -> Void)? } // leise: Zusatz unter einer Meldung
 struct Formular { var felder: [String]; var werte: [String]; var geheim: Int?; var senden: ([String]) -> Void }
 
 enum Seite: Equatable { case start, musik, buecher, sendungen, karten, zugaenge, wlan }
@@ -27,6 +27,7 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
     @Published var netze: [String] = []
     @Published var frei: Int64?
     private var griff = Griff(), stand = 0
+    var gleichBahn = CommandLine.arguments.contains("--bahn") // oeffnet das Fenster gleich mit der Anmeldung der Bahn
 
     var telefon: Telefon? { if case .da(let n) = lage { return Telefon(nr: n) }; return nil }
     var seite: Seite { weg.last! }
@@ -34,6 +35,7 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
     func wachen() { Task { while true {
         let l = await Telefon.suchen()
         if l != lage { lage = l; if telefon != nil { laden() } }
+        if gleichBahn, telefon != nil, blatt == nil { gleichBahn = false; weg = [.start, .zugaenge]; bahn() }
         try? await Task.sleep(nanoseconds: 2_500_000_000)
     } } }
 
@@ -57,7 +59,7 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
     var zeilen: [Zeile] {
         switch blatt {
         case .auswahl(let z): return z
-        case .meldung(let a, let b): return [Zeile(text: a, tun: { self.blatt = nil })] + (b.isEmpty ? [] : [Zeile(text: b)])
+        case .meldung(let a, let b): return [Zeile(text: a, tun: { self.blatt = nil })] + (b.isEmpty ? [] : [Zeile(text: b, leise: true)])
         case .laeuft(let a): return [Zeile(text: a)]
         case .stand: return [Zeile(text: tx("Abbrechen", "Cancel"), tun: { self.griff.abbrechen() })]
         case .frage(_, let ja): return [Zeile(text: tx("Nein", "No"), tun: { self.blatt = nil }), Zeile(text: tx("Ja", "Yes"), tun: ja)]
@@ -76,9 +78,9 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
                 + sendungen.map { s in Zeile(text: s.name, rechts: s.radio ? "Radio" : "", tun: { self.fragen(s.name) { await Sendungen.weg(s, $0) } }) }
         case .karten:
             var z = [Zeile(text: tx("Neues Bild", "New image"), tun: { self.waehlen(ordner: false) { self.ticketStart($0) } }), Zeile(text: tx("Nummer eintippen", "Type a number"), tun: karteTippen)]
-            if let b = UserDefaults.standard.object(forKey: "ticketBis") as? Date, b > Date() { z.append(Zeile(text: tx("D-Ticket bis ", "D-Ticket until ") + datum(b))) }
+            if let b = UserDefaults.standard.object(forKey: "ticketBis") as? Date, b > Date() { z.append(Zeile(text: tx("D-Ticket bis ", "D-Ticket until ") + datum(b), leise: true)) }
             return z
-        case .zugaenge: return [geh("WLAN", "Wi-Fi", .wlan), Zeile(text: tx("Kalender", "Calendar"), tun: kalender), Zeile(text: "Anki", tun: anki)]
+        case .zugaenge: return [geh("WLAN", "Wi-Fi", .wlan), Zeile(text: tx("Kalender", "Calendar"), tun: kalender), Zeile(text: "Anki", tun: anki), Zeile(text: "Bahn", tun: bahn)]
         case .wlan: return [Zeile(text: tx("Anderes Netz", "Other network"), tun: { self.wlan("") })] + netze.map { n in Zeile(text: n, tun: { self.wlan(n) }) }
         }
     }
@@ -168,7 +170,11 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
     private func ablegen(_ datei: URL, _ name: String, _ t: Telefon) async -> String? {
         defer { try? FileManager.default.removeItem(at: datei) }
         do { try await t.senden(datei, nach: "/sdcard/Download/" + name, griff: Griff()) { _ in } } catch { return (error as? Fehler)?.text ?? tx("Nicht angekommen", "Did not arrive") }
-        return await t.sh("am start -n de.schlenstedt.mp02.tickets/.MainActivity 2>&1").text.contains("Error") ? tx("Die App „Tickets“ fehlt auf dem Telefon", "The Tickets app is missing on the phone") : nil
+        // frisch oeffnen: „Tickets“ sieht nur nach neuen Dateien, wenn es in den Vordergrund kommt, nicht wenn es dort schon ist oder das Telefon schlaeft
+        if await t.sh("input keyevent 224; wm dismiss-keyguard; sleep 1; am start --activity-clear-task -n de.schlenstedt.mp02.tickets/.MainActivity 2>&1").text.contains("Error") { return tx("Die App „Tickets“ fehlt auf dem Telefon", "The Tickets app is missing on the phone") }
+        // uebernommen ist die Datei erst, wenn sie aus Download verschwunden ist
+        let weg = await t.sh("i=0; while [ -e \(q("/sdcard/Download/" + name)) ] && [ $i -lt 30 ]; do sleep 0.5; i=$((i+1)); done; [ ! -e \(q("/sdcard/Download/" + name)) ]").code == 0
+        return weg ? nil : tx("Bitte am Telefon einmal „Tickets“ öffnen", "Please open Tickets on the phone once")
     }
     func karteNennen(_ k: Karte) {
         blatt = .formular(Formular(felder: [tx("Name der Karte", "Name of the card")], werte: [""], geheim: nil) { w in self.karteSenden(k, w[0]) })
@@ -245,18 +251,30 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
             })
         }
     }
+    func bahn() {
+        guard let t = telefon else { return }
+        blatt = .laeuft(tx("Ansehen", "Reading"))
+        Task {
+            if let f = await t.bahn() { blatt = .meldung(tx("Anmeldung öffnen", "Open the login"), f); return }
+            blatt = .formular(Formular(felder: ["E-Mail", tx("Passwort", "Password")], werte: ["", ""], geheim: 1) { w in
+                guard !w[0].isEmpty, !w[1].isEmpty else { return }
+                self.arbeit(tx("Senden", "Sending")) { await $0.bahn(mail: w[0], passwort: w[1]) }
+            })
+        }
+    }
 }
 
 // ---------- Ansicht ----------
 
+/// Die Schrift bleibt immer gleich gross, nur die Farbe wechselt: weiss unter Maus oder Auswahl, sonst grau.
 struct ZeileSicht: View {
     var z: Zeile; var an: Bool
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text(z.text).font(schrift(an ? gross : klein)).minimumScaleFactor(an ? 0.55 : 1).truncationMode(.tail)
+            Text(z.text).font(schrift(z.leise ? klein : gross)).truncationMode(.tail)
             Spacer(minLength: 0)
             Text(z.rechts).font(schrift(klein)).fixedSize()
-        }.lineLimit(1).foregroundColor(an ? .white : leise).frame(height: an ? 58 : 38).contentShape(Rectangle())
+        }.lineLimit(1).foregroundColor(an ? .white : leise).frame(height: z.leise ? 38 : 58).contentShape(Rectangle())
     }
 }
 
@@ -267,8 +285,8 @@ struct FormularSicht: View {
             ForEach(f.felder.indices, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 6) {
                     Group { if f.geheim == i { SecureField("", text: $f.werte[i]) } else { TextField("", text: $f.werte[i]) } }
-                        .textFieldStyle(.plain).font(schrift(feld == i ? gross : klein)).foregroundColor(feld == i ? .white : leise).tint(.white)
-                        .focused($feld, equals: i).frame(height: feld == i ? 50 : 32).accessibilityLabel(f.felder[i])
+                        .textFieldStyle(.plain).font(schrift(gross)).foregroundColor(feld == i ? .white : leise).tint(.white)
+                        .focused($feld, equals: i).frame(height: 50).accessibilityLabel(f.felder[i])
                         .onSubmit { if i + 1 < f.felder.count { feld = i + 1 } else { f.senden(f.werte) } }
                     Rectangle().fill(feld == i ? .white : leise).frame(height: 1)
                     Text(f.felder[i]).font(schrift(klein)).foregroundColor(leise)
@@ -281,8 +299,8 @@ struct FormularSicht: View {
 struct Hauptsicht: View {
     @ObservedObject var m: Modell
     var ohne: [Zeile] {
-        m.lage == .nichtErlaubt ? [Zeile(text: tx("Zulassen", "Allow")), Zeile(text: tx("Die Frage steht auf dem Telefon", "The question is on the phone"))]
-            : [Zeile(text: tx("Telefon anschließen", "Connect the phone")), Zeile(text: tx("mit dem Kabel, USB-Debugging an", "by cable, USB debugging on"))]
+        m.lage == .nichtErlaubt ? [Zeile(text: tx("Zulassen", "Allow")), Zeile(text: tx("Die Frage steht auf dem Telefon", "The question is on the phone"), leise: true)]
+            : [Zeile(text: tx("Telefon anschließen", "Connect the phone")), Zeile(text: tx("mit dem Kabel, USB-Debugging an", "by cable, USB debugging on"), leise: true)]
     }
     var fragt: Bool { if case .frage = m.blatt { return true }; return false }
     var beschaeftigt: Bool { switch m.blatt { case .laeuft, .stand: return true; default: return false } }
