@@ -52,6 +52,7 @@
     <string name="transfers">%1$d× um</string>
     <string name="cancelled">fällt aus</string>
     <string name="now">jetzt</string>
+    <string name="as_of">Stand %1$s</string>
     <string name="no_departures">Keine Abfahrten</string>
     <string name="no_connection_old_data">Keine Verbindung – alte Daten</string>
     <string name="nearby">In der Nähe</string>
@@ -63,6 +64,7 @@
     <string name="mode_now_transit">Art: Bus und Bahn</string>
     <string name="mode_now_walk">Art: zu Fuß</string>
     <string name="hint_results">Punkt Menü · 0 als Zuhause · # suchen</string>
+    <string name="hint_recent">Punkt Menü · 0 zweimal entfernen · # suchen</string>
     <string name="hint_trips">4 früher · 6 später · 5 Rückfahrt</string>
     <string name="hint_favs">Punkt Abfahrten · 0 zweimal entfernen · # suchen</string>
     <string name="common_no_access">Kein Zugang</string>

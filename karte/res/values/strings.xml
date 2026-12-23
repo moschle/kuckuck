@@ -52,6 +52,7 @@
     <string name="transfers">%1$d× change</string>
     <string name="cancelled">cancelled</string>
     <string name="now">now</string>
+    <string name="as_of">As of %1$s</string>
     <string name="no_departures">No departures</string>
     <string name="no_connection_old_data">No connection – old data</string>
     <string name="nearby">Nearby</string>
@@ -63,6 +64,7 @@
     <string name="mode_now_transit">Mode: bus and train</string>
     <string name="mode_now_walk">Mode: on foot</string>
     <string name="hint_results">Dot menu · 0 save as home · # search</string>
+    <string name="hint_recent">Dot menu · 0 twice remove · # search</string>
     <string name="hint_trips">4 earlier · 6 later · 5 return trip</string>
     <string name="hint_favs">Dot departures · 0 twice remove · # search</string>
     <string name="common_no_access">No access</string>
