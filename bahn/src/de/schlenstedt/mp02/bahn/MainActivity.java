@@ -51,8 +51,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (e >= 0) { i.removeExtra("ersatz"); ersatz(e); return; }
         if (i != null && i.getBooleanExtra("kontrolle", false)) {
             i.removeExtra("kontrolle");
-            // Die Sperre ohne PIN geht dabei auf; mit PIN fragt Tickets hier gar nicht erst an
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
             karte(DTICKET, true); return;
         }
         String von = i == null ? null : i.getStringExtra("von"), nach = i == null ? null : i.getStringExtra("nach");

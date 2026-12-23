@@ -75,6 +75,13 @@ public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
         zeige();
     }
 
+    private boolean oeffneBahn() {
+        try { startActivity(new Intent().setClassName("de.schlenstedt.mp02.bahn", "de.schlenstedt.mp02.bahn.MainActivity").putExtra("kontrolle", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Exception e) { return false; }
+        finish();
+        return true;
+    }
+
     /** Das Deutschlandticket zeigt der DB Navigator selbst, ueber die Bahn-App: ein gespeichertes Bild gilt bei der Kontrolle nicht
      *  sicher. Laeuft gerade eine gebuchte Fahrt, steht deren Fahrkarte vorn und bleibt hier. Mit PIN gesperrt: auch hier. */
     private boolean nachBahn() {
@@ -83,9 +90,13 @@ public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
         String hilfen = android.provider.Settings.Secure.getString(getContentResolver(), "enabled_accessibility_services");
         if (k.isKeyguardLocked() && k.isKeyguardSecure() || hilfen == null || !hilfen.contains("de.schlenstedt.mp02.bahn/")
             || getPackageManager().getLaunchIntentForPackage("de.hafas.android.db") == null) return false;
-        try { startActivity(new Intent().setClassName("de.schlenstedt.mp02.bahn", "de.schlenstedt.mp02.bahn.MainActivity").putExtra("kontrolle", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-        catch (Exception e) { return false; }
-        finish();
+        if (!k.isKeyguardLocked()) return oeffneBahn();
+        // Ueber der Sperre zeigt sich der DB Navigator nicht: ohne PIN erst aufschliessen, klappt das nicht, bleibt es bei der Kopie
+        bild.post(() -> k.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override public void onDismissSucceeded() { if (!oeffneBahn()) zeige(); }
+            @Override public void onDismissCancelled() { zeige(); }
+            @Override public void onDismissError() { zeige(); }
+        }));
         return true;
     }
 
