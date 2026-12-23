@@ -328,15 +328,23 @@ public class Dienst extends AccessibilityService {
         for (Ziel x : z) if (beginnt(x.alles, reiter)) {
             if (x.n != null && !x.n.isSelected()) { if (vonSelbst(x.n)) return true; gesprungen = true; return false; }
             // „Fahrten“ faengt bei den Fahrten an: D-Ticket und BahnCard stehen im DB Navigator darueber und haben hier eigene Eintraege
-            AccessibilityNodeInfo l = was == MainActivity.FAHRTEN ? suche(w, "TESTTAG_REISEN_LIST") : null, erste = suche(w, "TESTTAG_MEINE_REISEN_REISE_ITEM_HEADER_");
+            AccessibilityNodeInfo l = was == MainActivity.FAHRTEN ? suche(w, "TESTTAG_REISEN_LIST") : null, erste = ersteFahrt(l);
             if (l != null) {
                 android.graphics.Rect r = new android.graphics.Rect(), rl = new android.graphics.Rect(); l.getBoundsInScreen(rl);
                 if (erste != null) erste.getBoundsInScreen(r);
-                if ((erste == null || !erste.isVisibleToUser() || r.top > rl.centerY()) && geblaettert++ < 6) { wische(l, 110); nachher(800); return true; }
+                if ((erste == null || !erste.isVisibleToUser() || r.top > rl.centerY()) && geblaettert++ < 10) { wische(l, 110); nachher(800); return true; }
             }
             gesprungen = true; return false;
         }
         return false;
+    }
+
+    /** Kopf der ersten Fahrt. D-Ticket und BahnCard heissen im DB Navigator genauso, stehen aber im Karussell: das zaehlt nicht. */
+    static AccessibilityNodeInfo ersteFahrt(AccessibilityNodeInfo n) {
+        if (n == null || id(n).contains("ZEITKARTEN_UND_ABOS_PAGER")) return null;
+        if (id(n).contains("REISE_ITEM_HEADER_")) return n;
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo e = ersteFahrt(n.getChild(i)); if (e != null) return e; }
+        return null;
     }
 
     /** D-Ticket und BahnCard liegen unter „Reisen“ ganz oben nebeneinander: Karte suchen, dabei seitlich blaettern, und oeffnen.
