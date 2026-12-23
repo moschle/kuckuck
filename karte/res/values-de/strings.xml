@@ -92,4 +92,26 @@
     <string name="trail_too_big">Weg zu groß</string>
     <string name="trails_search">Wanderwege</string>
     <string name="trails_none">Kein Wanderweg gefunden</string>
+    <string name="maps_offline">Karte ohne Netz</string>
+    <string name="maps_loading">Lädt Karte</string>
+    <string name="maps_waiting">Wartet auf WLAN</string>
+    <string name="maps_queued">Kommt danach</string>
+    <string name="maps_percent">Lädt, %1$d %%</string>
+    <string name="maps_unpacking">Entpackt, %1$d %%</string>
+    <string name="maps_on_phone">Auf dem Telefon · %1$s</string>
+    <string name="maps_download">%1$s über WLAN laden</string>
+    <string name="maps_no_space">Zu wenig Speicher</string>
+    <string name="maps_no_storage">Kein Zugriff auf den Speicher</string>
+    <string name="maps_gone">Karte nicht mehr da</string>
+    <string name="region_germany">Deutschland</string>
+    <string name="region_europe">Europa</string>
+    <string name="region_asia">Asien</string>
+    <string name="region_africa">Afrika</string>
+    <string name="region_usa">USA</string>
+    <string name="region_canada">Kanada</string>
+    <string name="region_latin_america">Lateinamerika</string>
+    <string name="region_oceania">Ozeanien</string>
+    <string name="region_russia">Russland</string>
+    <string name="region_china">China</string>
+    <string name="maps_broken">Datei beschädigt, bitte neu laden</string>
 </resources>

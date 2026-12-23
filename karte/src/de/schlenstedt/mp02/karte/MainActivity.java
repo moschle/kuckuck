@@ -83,7 +83,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     static final String UA = "MP02Rebirth/0.2 (+https://moritzschlenstedt.de)";
     static final String ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/%s/MapServer/tile/%d/%d/%d";
     static final String API = "https://api.transitous.org/api/";
-    static final int KARTE = 0, SUCHE = 1, TREFFER = 2, MENUE = 3, WEG = 4, FAHRTEN = 5, ABSCHNITTE = 6, TAFEL = 7, FAVORITEN = 8;
+    static final int KARTE = 0, SUCHE = 1, TREFFER = 2, MENUE = 3, WEG = 4, FAHRTEN = 5, ABSCHNITTE = 6, TAFEL = 7, FAVORITEN = 8, GEBIETE = 9;
     static final int ZU_FUSS = 1, MIT_BAHN = 2, ABFAHRTEN = 3, ALS_ZUHAUSE = 4, ZUM_WEG = 5, ZUM_ANFANG = 6; // Eintraege im Menue eines Treffers
     static final int BLASS = 0x55ffffff;
 
@@ -109,6 +109,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     int selTreffer, selMenue, trefferZurueck = KARTE, fahrtenZurueck = KARTE; // fahrtenZurueck: woher die Verbindungen aufgerufen wurden
     Ort gewaehlt;
     final List<Ort> ziele = new ArrayList<>(); // letzte Ziele, neuestes zuerst
+    // Karte ohne Netz
+    List<Laden.Gebiet> gebiete;  // alle ladbaren Karten, beim ersten Oeffnen gelesen
+    String ordner;               // geoeffneter Erdteil; null = erste Seite
+    int selGebiet, selOrdner;
+    boolean loeschenKarte;
     String wegeText;    // Suchtext fuer die Zeile „Wanderwege“ in den Treffern; null = keine Zeile
     List<Ort> ohneWege; // die Liste zeigt Wanderwege: die Treffer davor, fuer Zurueck
     boolean letzte, loeschenZiel; // die Treffer sind die letzten Ziele; 0 zweimal entfernt eines
@@ -276,6 +281,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         karte.invalidate(); liste.invalidate();
         kachelnAb = android.os.SystemClock.uptimeMillis() + 1000;
         kachelPool.execute(offline::neuSuchen);
+        Laden.geaendert = () -> h.post(this::gebieteAuffrischen);
+        Laden.fertig = () -> h.post(() -> { if (!zu) kachelPool.execute(offline::neuSuchen); });
+        try { Laden.weiter(this); } catch (Exception ignored) { }   // angehaltenes Laden fortsetzen
         if (gpsMeldung) { meldung = ""; gpsMeldung = false; }
         try {
             Location l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
@@ -295,6 +303,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     @Override protected void onPause() {
         super.onPause();
+        Laden.geaendert = null; Laden.fertig = null;   // beim Wiederkommen wird ohnehin nachgesehen
         lm.removeUpdates(this); // kein GPS im Hintergrund
         merkeFahrt();
         if (ortungAus != null) { ortungAus.run(); ortungAus = null; }
@@ -422,7 +431,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         karte.setVisibility(m == KARTE ? View.VISIBLE : View.GONE);
         liste.setVisibility(m == KARTE ? View.GONE : View.VISIBLE);
         liste.hint = ""; liste.status("");
-        loeschen = false; loeschenFav = false; loeschenZiel = false;
+        loeschen = false; loeschenFav = false; loeschenZiel = false; loeschenKarte = false;
         if (m == SUCHE) {
             liste.set(sucheZeilen(), 0);
             eingabe.requestFocus();
@@ -437,11 +446,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     /** Unter dem leeren Suchfeld stehen die letzten Ziele; runter fuehrt hinein. */
     List<Punkt.Item> sucheZeilen() {
         List<Punkt.Item> it = new ArrayList<>();
-        if (einrichtung || ziele.isEmpty() || eingabe.length() > 0) return it;
+        if (einrichtung || eingabe.length() > 0) return it;
         Punkt.Item feld = new Punkt.Item("");
         feld.feld = true;
         it.add(feld);
         for (Ort o : ziele) it.add(new Punkt.Item(o.name, o.sub, o));
+        it.add(new Punkt.Item(getString(R.string.maps_offline), null, KARTEN));
         return it;
     }
 
@@ -465,6 +475,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             case TREFFER:
                 for (Ort o : treffer) it.add(new Punkt.Item(o.name, o.sub, o));
                 if (wegeText != null && ohneWege == null) it.add(Math.min(WEGE_ZEILE, it.size()), new Punkt.Item(getString(R.string.trails_search), null, WANDERWEGE));
+                if (letzte) it.add(new Punkt.Item(getString(R.string.maps_offline), null, KARTEN));
                 sel = selTreffer; hint = getString(letzte ? R.string.hint_recent : R.string.hint_results);
                 if (einrichtung) liste.status(getString(R.string.setup_home_pick)); // auch ohne Tastenhilfe sichtbar
                 break;
@@ -535,6 +546,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 for (Ort f : favs) it.add(new Punkt.Item(f.name, getString(R.string.departures), f));
                 sel = selFav; hint = getString(R.string.hint_favs);
                 break;
+            case GEBIETE:
+                it.addAll(gebietZeilen());
+                sel = ordner == null ? selGebiet : selOrdner;
+                break;
             default: return;
         }
         liste.set(it, sel);
@@ -553,6 +568,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             case FAHRTEN: selTrip = s; break;
             case ABSCHNITTE: selAbschnitt = s; break;
             case FAVORITEN: selFav = s; break;
+            case GEBIETE: if (ordner == null) selGebiet = s; else selOrdner = s; break;
         }
     }
 
@@ -1475,6 +1491,111 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         return sb.toString();
     }
 
+    // ---------- Karte ohne Netz: Gebiete laden und entfernen ----------
+
+    static final String[] ORDNER = {"germany", "europe", "asia", "africa", "usa", "canada", "southamerica", "oceania", "russia", "china"};
+    static final int[] ORDNER_NAMEN = {R.string.region_germany, R.string.region_europe, R.string.region_asia, R.string.region_africa, R.string.region_usa,
+        R.string.region_canada, R.string.region_latin_america, R.string.region_oceania, R.string.region_russia, R.string.region_china};
+
+    void leseGebiete() {
+        if (gebiete != null) return;
+        gebiete = new ArrayList<>();
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(getAssets().open("gebiete.txt"), "UTF-8"))) {
+            for (String z; (z = r.readLine()) != null; ) gebiete.add(new Laden.Gebiet(z));
+        } catch (Exception e) { android.util.Log.w("Karten", "Gebiete", e); }
+    }
+
+    static String mb(long b) { return b < 1000000000L ? Math.round(b / 1e6) + " MB" : String.format(Locale.getDefault(), "%.1f GB", b / 1e9); }
+
+    /** Name einer Kartendatei wie in der Liste; ueber USB kopierte heissen beim Hersteller „Sachsen_oam.osm.map“. */
+    static String kartenName(File f) { return f.getName().replaceFirst("(_oam\\.osm)?\\.map$", ""); }
+
+    static File[] karten() {
+        File[] d = Offline.ORDNER.listFiles((o, n) -> n.endsWith(".map") && !n.startsWith("."));
+        if (d == null) return new File[0];
+        java.util.Arrays.sort(d);
+        return d;
+    }
+
+    /** Erste Seite: was gerade laedt, was da ist, was hier passt, dann die Erdteile. Sonst die Karten eines Erdteils. */
+    List<Punkt.Item> gebietZeilen() {
+        leseGebiete();
+        List<Punkt.Item> it = new ArrayList<>();
+        List<Laden.Gebiet> reihe = Laden.reihe(this);
+        Set<String> inReihe = new HashSet<>(), da = new HashSet<>();
+        for (Laden.Gebiet g : reihe) inReihe.add(g.pfad);
+        File[] dateien = karten();
+        for (File f : dateien) da.add(kartenName(f));
+        if (ordner != null) {
+            for (Laden.Gebiet g : gebiete) if (g.ordner().equals(ordner)) it.add(gebietZeile(g, inReihe, da));
+            return it;
+        }
+        for (Laden.Gebiet g : reihe) it.add(gebietZeile(g, inReihe, da));
+        for (File f : dateien) it.add(new Punkt.Item(kartenName(f), getString(R.string.maps_on_phone, mb(f.length())), f));
+        // Rechtecke ueberlappen sich an den Grenzen: die drei kleinsten, die den Standort enthalten
+        List<Laden.Gebiet> hier = new ArrayList<>();
+        double la = ich != null ? ich.getLatitude() : lat, lo = ich != null ? ich.getLongitude() : lon;
+        for (Laden.Gebiet g : gebiete) if (g.enthaelt(la, lo)) hier.add(g);
+        Collections.sort(hier, (a, b) -> Double.compare(a.flaeche(), b.flaeche()));
+        for (Laden.Gebiet g : hier.subList(0, Math.min(3, hier.size()))) if (!inReihe.contains(g.pfad) && !da.contains(g.name)) it.add(gebietZeile(g, inReihe, da));
+        for (int i = 0; i < ORDNER.length; i++) it.add(new Punkt.Item(getString(ORDNER_NAMEN[i]), null, ORDNER[i]));
+        return it;
+    }
+
+    Punkt.Item gebietZeile(Laden.Gebiet g, Set<String> inReihe, Set<String> da) {
+        String sub;
+        if (inReihe.contains(g.pfad)) {
+            boolean dran = g.pfad.equals(Laden.aktuell);
+            sub = !dran ? getString(R.string.maps_queued) : Laden.zustand == Laden.WARTET ? getString(R.string.maps_waiting)
+                : getString(Laden.zustand == Laden.LAEDT ? R.string.maps_percent : R.string.maps_unpacking, Laden.prozent);
+        } else sub = da.contains(g.name) ? getString(R.string.maps_on_phone, mb(g.gross)) : getString(R.string.maps_download, mb(g.zip));
+        return new Punkt.Item(g.name, sub, g);
+    }
+
+    void gebieteAuffrischen() {
+        if (zu || modus != GEBIETE) return;
+        Punkt.Item alt = liste.current();
+        List<Punkt.Item> it = gebietZeilen();
+        int sel = Math.min(liste.selected(), it.size() - 1);
+        // dieselbe Zeile bleibt gewaehlt, auch wenn darueber eine dazukommt oder wegfaellt
+        for (int i = 0; alt != null && i < it.size(); i++) if (it.get(i).text.equals(alt.text)) { sel = i; break; }
+        liste.set(it, sel);
+        merkeAuswahl();
+        if (!Laden.fehler.isEmpty()) { liste.status(Laden.fehler); Laden.fehler = ""; }
+    }
+
+    void gebietGewaehlt(Object t) {
+        if (t instanceof String) { ordner = (String) t; selOrdner = 0; zeige(GEBIETE); return; }
+        if (!(t instanceof Laden.Gebiet)) return;
+        Laden.Gebiet g = (Laden.Gebiet) t;
+        for (File f : karten()) if (kartenName(f).equals(g.name)) return;
+        for (Laden.Gebiet x : Laden.reihe(this)) if (x.pfad.equals(g.pfad)) { Laden.weiter(this); return; }
+        if (checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 2);
+            liste.status(getString(R.string.allow_storage));
+            return;
+        }
+        Laden.dazu(this, g);
+        gebieteAuffrischen();
+    }
+
+    /** 0 zweimal: Laden abbrechen oder die Datei vom Telefon nehmen. */
+    void gebietEntfernen(Object t) {
+        String pfad = null; File datei = t instanceof File ? (File) t : null;
+        if (t instanceof Laden.Gebiet) {
+            Laden.Gebiet g = (Laden.Gebiet) t;
+            for (Laden.Gebiet x : Laden.reihe(this)) if (x.pfad.equals(g.pfad)) pfad = g.pfad;
+            if (pfad == null) for (File f : karten()) if (kartenName(f).equals(g.name)) datei = f;
+        }
+        if (pfad == null && datei == null) return;
+        if (!loeschenKarte) { loeschenKarte = true; liste.status(getString(R.string.press_0_again_remove)); return; }
+        loeschenKarte = false;
+        if (pfad != null) Laden.weg(this, pfad);
+        else { datei.delete(); kachelPool.execute(offline::neuSuchen); }
+        gebieteAuffrischen();
+        liste.status(getString(R.string.removed));
+    }
+
     // ---------- Haltestellen (Favoriten) und Tafel ----------
 
     void leseFavs() { leseOrte("favs", favs); leseOrte("ziele", ziele); }
@@ -1791,7 +1912,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
         if (modus == SUCHE && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) { if (e.getAction() == KeyEvent.ACTION_DOWN) suchen(); return true; }
-        if (modus == SUCHE && !einrichtung && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN && eingabe.length() == 0 && !ziele.isEmpty()) {
+        if (modus == SUCHE && !einrichtung && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN && eingabe.length() == 0) {
             if (e.getAction() == KeyEvent.ACTION_DOWN) letzteZiele();
             return true;
         }
@@ -1815,7 +1936,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             return super.onKeyDown(c, e);
         }
         if (modus != KARTE) { // Listen
-            if (c != KeyEvent.KEYCODE_0) loeschenFav = loeschenZiel = false;
+            if (c != KeyEvent.KEYCODE_0) loeschenFav = loeschenZiel = loeschenKarte = false;
             switch (c) {
                 case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); merkeAuswahl(); return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); merkeAuswahl(); return true;
@@ -1823,6 +1944,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     // Von der Verbindung auf der Karte fuehrt Zurueck hierher. Ohne das Vergessen der gewaehlten Fahrt ginge es im
                     // Kreis (Karte, Verbindungen, Karte ...) und nie hinaus. Die Liste bleibt, Punkt auf der Karte oeffnet sie wieder.
                     if (modus == FAHRTEN) fahrt = null;
+                    if (modus == GEBIETE) { if (ordner != null) { ordner = null; zeige(GEBIETE); } else { letzteZiele(); selTreffer = ziele.size(); fuelle(); } return true; }
                     if (modus == TREFFER && ohneWege != null) {   // von den Wanderwegen zurueck zu den Treffern
                         treffer.clear(); treffer.addAll(ohneWege); ohneWege = null; selTreffer = Math.min(WEGE_ZEILE, treffer.size());
                         zeige(TREFFER); return true;
@@ -1839,8 +1961,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 if (!loeschenZiel) { loeschenZiel = true; liste.status(getString(R.string.press_0_again_remove)); return true; }
                 loeschenZiel = false;
                 ziele.remove(s); schreibeOrte("ziele", ziele); raeumeWege();
-                if (ziele.isEmpty()) { zeige(SUCHE); return true; }
-                treffer.clear(); treffer.addAll(ziele); selTreffer = Math.min(s, ziele.size() - 1);
+                treffer.clear(); treffer.addAll(ziele); selTreffer = Math.min(s, ziele.size());
                 fuelle(); liste.status(getString(R.string.removed));
                 return true;
             }
@@ -1849,6 +1970,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 if (it != null && it.tag instanceof Ort && ((Ort) it.tag).weg == 0) zuhauseMerken((Ort) it.tag);
                 return true;
             }
+            if (modus == GEBIETE && c == KeyEvent.KEYCODE_0) { Punkt.Item it = liste.current(); if (it != null) gebietEntfernen(it.tag); return true; }
             if (modus == FAVORITEN && c == KeyEvent.KEYCODE_0) {
                 int s = liste.selected();
                 if (s > 0 && s <= favs.size()) {
@@ -1918,7 +2040,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     }
 
     static final int WEGE_ZEILE = 3; // „Wanderwege“ steht hinter den ersten drei Treffern, damit man nicht durch die ganze Liste muss
-    static final Object WANDERWEGE = "wanderwege", KAUFEN = "kaufen", ANKUNFT = "ankunft";
+    static final Object WANDERWEGE = "wanderwege", KARTEN = "karten", KAUFEN = "kaufen", ANKUNFT = "ankunft";
     static final String BAHN = "de.schlenstedt.mp02.bahn";
 
     /** „Ticket kaufen“ steht nur da, wenn die Bahn-App installiert ist und die Fahrt einen Abschnitt mit Bus oder Bahn hat. */
@@ -1953,6 +2075,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         switch (modus) {
             case TREFFER: if (it != null && it.tag instanceof Ort) { Ort o = (Ort) it.tag; if (o.weg != 0) zeigeWeg(o); else menue(o); }
                 else if (it != null && it.tag == WANDERWEGE) sucheWege();
+                else if (it != null && it.tag == KARTEN) { ordner = null; selGebiet = 0; zeige(GEBIETE); }
                 break;
             case MENUE: if (it != null && it.tag instanceof Integer) menuePunkt((Integer) it.tag); break;
             case WEG:
@@ -1969,6 +2092,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     etappe(Math.max(0, i));
                 }
                 break;
+            case GEBIETE: if (it != null) gebietGewaehlt(it.tag); break;
             case FAVORITEN:
                 if (liste.selected() == 0) nahe();
                 else if (it != null && it.tag instanceof Ort) oeffneTafel((Ort) it.tag, FAVORITEN);
