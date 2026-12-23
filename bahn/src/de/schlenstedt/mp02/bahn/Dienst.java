@@ -50,8 +50,8 @@ public class Dienst extends AccessibilityService {
     int was = -1;               // offener Auftrag, -1 = keiner
     static boolean kontrolle;   // Aufruf aus der Ticketkontrolle: danach zum Startbildschirm, Ersatz ist deren Ansicht
     boolean karteGedrueckt, seiteDa, codeDa;   // D-Ticket, BahnCard: Karte gedrueckt, ihre Seite ist da, ihr Code war zu sehen
-    boolean bildDa; int runter, blatt, bildVersuche; long begonnen, begonnenDb;
-    boolean startet;            // DB Navigator noch nicht vorn gewesen
+    boolean bildDa; int leere, runter, blatt, bildVersuche; long begonnen, begonnenDb;
+    boolean gesagt, startet;            // DB Navigator noch nicht vorn gewesen
     long seitBeginn() { return android.os.SystemClock.uptimeMillis() - begonnen; }
     boolean gesprungen;         // Reiter bzw. Verbindung schon angesteuert
     Ziel tippt;                 // Feld, fuer das gerade die Eingabeseite (Tippen) offen ist
@@ -85,8 +85,8 @@ public class Dienst extends AccessibilityService {
     }
 
     void auftrag(int w) {
-        was = w; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
-        startet = true;
+        was = w; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
+        startet = true; gesagt = false;
         weg(); hell(false);
         // Liste gleich davor, mit Punkt: Der Kaltstart dauert am MP02 um die 12 s. Ohne ein Fenster, das Tasten annimmt,
         // beendet Android den DB Navigator nach 5 s als „reagiert nicht“, sobald jemand eine Taste drueckt.
@@ -115,12 +115,10 @@ public class Dienst extends AccessibilityService {
 
     void hin() {
         // Quer erst, wenn es etwas zu lesen gibt: Jedes Drehen kostet am MP02 Sekunden, und der Punkt steht so oder so in der Mitte
-        int lage = startet || (was == MainActivity.DTICKET || was == MainActivity.BAHNCARD) && !gesprungen
+        int lage = startet || was != MainActivity.KAUF && !gesprungen
             ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
-        if (haengt) {
-            if (lp.screenOrientation != lage) { lp.screenOrientation = lage; ((WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(liste, lp); }
-            return;
-        }
+        if (haengt && lp.screenOrientation != lage) weg();   // neu anhaengen: beim blossen Aendern dreht Android nicht
+        if (haengt) return;
         zeilen = new ArrayList<>();   // die neue Liste ist leer: OK darf nichts von vorher druecken
         liste = new Punkt.Liste(this) {
             @Override public boolean onKeyDown(int c, KeyEvent e) { return taste(c, e) || super.onKeyDown(c, e); }
@@ -218,7 +216,10 @@ public class Dienst extends AccessibilityService {
         String paket = w == null ? "" : s(w.getPackageName());
         if (MainActivity.DB.equals(paket)) { if (startet) { startet = false; begonnenDb = android.os.SystemClock.uptimeMillis(); } }
         else if (startet) {
-            if (seitBeginn() < (paket.isEmpty() || paket.equals(getPackageName()) ? 40000 : 1500)) { hin(); nachher(400); return; }
+            if (seitBeginn() < (paket.isEmpty() || paket.equals(getPackageName()) ? 40000 : 1500)) {
+                if (seitBeginn() > 4000 && !gesagt) { gesagt = true; Punkt.toast(this, getString(R.string.startet)); }
+                hin(); nachher(400); return;
+            }
             ende(null); return;   // startet nicht, oder jemand hat aufgelegt
         }
         // Waehrend der Bildschirm dreht (DB Navigator hochkant, die Liste quer), gibt es kurz kein Fenster. Ginge die Liste
@@ -239,7 +240,10 @@ public class Dienst extends AccessibilityService {
             }
             tippt = null; einsetzen = null; nachher(500);
         }
-        if (code(w) && !karteGedrueckt) { weg(); return; }   // Ticket einer Fahrt
+        if (!karteGedrueckt) {   // Ticket einer Fahrt
+            if (code(w)) { hell(true); weg(); if (!bildDa) insBild(w); return; }
+            if (bildDa) { bildDa = false; bildVersuche = 0; hell(false); }
+        }
         if (karteGedrueckt) {   // D-Ticket, BahnCard: ihre Seite zeigt den Code selbst
             if (suche(w, "TESTTAG_REISEN_LIST") != null) {
                 if (seiteDa) { fertigGezeigt(); return; }   // wieder unter „Reisen“
@@ -250,7 +254,7 @@ public class Dienst extends AccessibilityService {
                     weg(); if (!bildDa) insBild(w); return;
                 }
                 if (!codeDa) {   // laedt noch; ohne Liste davor, sonst baut sich die Seite nicht auf
-                    if (android.os.SystemClock.uptimeMillis() - begonnenDb > 20000) { ersatz(); return; }
+                    if (android.os.SystemClock.uptimeMillis() - begonnenDb > 30000) { ersatz(); return; }
                     weg(); nachher(400); return;
                 }
                 if (!kaufseite(w)) { weg(); return; }   // Code weggerollt
@@ -266,6 +270,7 @@ public class Dienst extends AccessibilityService {
         if (BuildDebug.AN) { StringBuilder b = new StringBuilder(); for (Ziel x : z) b.append(x.n == null ? "" : "*").append(x.alles, 0, Math.min(40, x.alles.length())).append(" | "); Log.i("BAHN", "lesen " + u + " " + b); }
         if (u != unterwegs) { unterwegs = u; liste.invalidate(); }
         if (u) { zeige(new ArrayList<>(), null, 0); return; }
+        hin();   // jetzt gibt es etwas zu lesen: quer
         if (leer < 2 && suche(w, "angebote_") != null && suche(w, "gewaehltes_angebot") == null) {   // Angebote: einmal ganz durchgehen
             if (!angebote.isEmpty()) return;
             unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate();
@@ -305,7 +310,17 @@ public class Dienst extends AccessibilityService {
         if (zu != null && geblaettert++ < 3 && vonSelbst(zu)) return true;
         if (was == MainActivity.DTICKET || was == MainActivity.BAHNCARD) return karte(w, z);
         String reiter = "Reisen";
-        for (Ziel x : z) if (x.n != null && beginnt(x.alles, reiter)) { gesprungen = true; return !x.n.isSelected() && vonSelbst(x.n); }
+        for (Ziel x : z) if (beginnt(x.alles, reiter)) {
+            if (x.n != null && !x.n.isSelected()) { if (vonSelbst(x.n)) return true; gesprungen = true; return false; }
+            // „Fahrten“ faengt bei den Fahrten an: D-Ticket und BahnCard stehen im DB Navigator darueber und haben hier eigene Eintraege
+            AccessibilityNodeInfo l = was == MainActivity.FAHRTEN ? suche(w, "TESTTAG_REISEN_LIST") : null, erste = suche(w, "TESTTAG_MEINE_REISEN_REISE_ITEM_HEADER_");
+            if (l != null) {
+                android.graphics.Rect r = new android.graphics.Rect(), rl = new android.graphics.Rect(); l.getBoundsInScreen(rl);
+                if (erste != null) erste.getBoundsInScreen(r);
+                if ((erste == null || !erste.isVisibleToUser() || r.top > rl.centerY()) && geblaettert++ < 6) { wische(l, 110); nachher(800); return true; }
+            }
+            gesprungen = true; return false;
+        }
         return false;
     }
 
@@ -313,7 +328,7 @@ public class Dienst extends AccessibilityService {
      *  Der Code steht dann im DB Navigator selbst, auch ohne Netz. Findet sich nichts, kommt die Kopie aus Tickets. */
     boolean karte(AccessibilityNodeInfo w, List<Ziel> z) {
         nachher(400);
-        if (android.os.SystemClock.uptimeMillis() - begonnenDb > 20000) { ersatz(); return true; }
+        if (android.os.SystemClock.uptimeMillis() - begonnenDb > 30000) { ersatz(); return true; }
         if (karteGedrueckt) return true;   // Seite mit dem Code laedt
         AccessibilityNodeInfo liste = suche(w, "TESTTAG_REISEN_LIST");
         if (liste == null) {
@@ -327,9 +342,13 @@ public class Dienst extends AccessibilityService {
         }
         AccessibilityNodeInfo nebeneinander = suche(w, "TESTTAG_MEINE_REISEN_ZEITKARTEN_UND_ABOS_PAGER");
         if (nebeneinander != null) {
-            // Quer bleibt kaum Platz: Liegt die Karte noch unter dem Rand, hat das Karussell keinen Text. Dann erst hinunterrollen
-            if (alles(nebeneinander).isEmpty() && runter < 3) { runter++; liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); }
-            else if (blatt++ < 12) nebeneinander.performAction(blatt <= 6 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+            // Nach dem Kaltstart ist das Karussell erst leer: warten, nicht blaettern. Sonst laeuft die Suche an der Karte vorbei
+            if (alles(nebeneinander).isEmpty()) {   // oder die Karte liegt fast ganz unter dem Rand (BahnCard): ein Stueck hoch
+                if (++leere >= (blatt > 0 ? 2 : 15) && runter < 3) { leere = 0; runter++; wische(liste, 70); nachher(900); }
+                return true;
+            }
+            leere = 0;
+            if (blatt++ < 12) nebeneinander.performAction(blatt <= 6 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
             else ersatz();
         } else if (!liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) && ++blatt == 6)   // ganz oben, aber keine Karten: vielleicht zugeklappt
             for (Ziel x : z) if (x.n != null && x.alles.startsWith("BahnCards, Zeitkarten")) vonSelbst(x.n);
@@ -346,17 +365,29 @@ public class Dienst extends AccessibilityService {
     void mitte() {
         AccessibilityNodeInfo w = vorn(), c = suche(w, "ticketbarcode");
         android.graphics.Point g = new android.graphics.Point(); ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealSize(g);
-        if (!codeDa || !karteGedrueckt || c == null || g.y > 400 || g.x > g.y) return;   // grosser Bildschirm: passt ohnehin
+        if (!bildDa || was < 0 || c == null || g.y > 400 || g.x > g.y) return;   // grosser Bildschirm: passt ohnehin
         android.graphics.Rect r = new android.graphics.Rect(); c.getBoundsInScreen(r);
-        // Die Webseite meldet Groessen mit der Bildschirmdichte verkleinert (MP02: 0,75), der obere Rand stimmt
-        int hoehe = (int) (r.height() / Math.min(1f, getResources().getDisplayMetrics().density)), weit = r.top - (g.y - hoehe) / 2;
-        if (BuildDebug.AN) Log.i("BAHN", "Mitte " + r + " Hoehe " + hoehe + " noch " + weit);
+        // Mitte des Bildschirms; verdeckt eine Kopfleiste dort den Rand (Fahrten mit Reitern), dann die Mitte darunter
+        int oben = 0;
+        for (AccessibilityNodeInfo p = c.getParent(); p != null; p = p.getParent()) if (s(p.getClassName()).endsWith("ScrollView")) {
+            android.graphics.Rect a = new android.graphics.Rect(); p.getBoundsInScreen(a);
+            if (BuildDebug.AN) Log.i("BAHN", "Rahmen " + id(p) + " " + p.getClassName() + " " + a);
+            if (a.top < g.y / 2) oben = Math.max(oben, a.top);
+        }
+        int ziel = (g.y - r.height()) / 2 >= oben + 4 ? g.y / 2 : (oben + g.y) / 2, weit = r.centerY() - ziel;
+        if (BuildDebug.AN) Log.i("BAHN", "Mitte " + r + " noch " + weit);
         if (Math.abs(weit) <= 3 || ++bildVersuche > 4) return;
-        float a = weit > 0 ? g.y * 0.85f : g.y * 0.4f, strecke = weit + Math.signum(weit) * android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+        wische(c, weit);
+        h.postDelayed(this::mitte, 1000);
+    }
+    /** Langsam wischen, sodass der Inhalt um so viele Pixel hochrueckt (negativ: hinunter). Tippt nichts an. */
+    void wische(AccessibilityNodeInfo in, int weit) {
+        android.graphics.Rect r = new android.graphics.Rect(); in.getBoundsInScreen(r);
+        android.graphics.Point g = new android.graphics.Point(); ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealSize(g);
+        float unten = Math.min(g.y * 0.85f, r.bottom - 10), a = weit > 0 ? unten : g.y * 0.4f, strecke = weit + Math.signum(weit) * android.view.ViewConfiguration.get(this).getScaledTouchSlop();
         android.graphics.Path weg = new android.graphics.Path(); weg.moveTo(g.x / 2f, a); weg.lineTo(g.x / 2f, Math.max(60, a - strecke));
         dispatchGesture(new android.accessibilityservice.GestureDescription.Builder()
             .addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(weg, 0, 500)).build(), null, null);
-        h.postDelayed(this::mitte, 1000);
     }
     void fertigGezeigt() {
         if (!kontrolle) { ende(getPackageName()); return; }

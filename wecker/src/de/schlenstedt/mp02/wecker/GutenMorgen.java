@@ -126,7 +126,7 @@ public class GutenMorgen extends de.schlenstedt.mp02.ui.Seite {
         k.set(Calendar.HOUR_OF_DAY, 0); k.set(Calendar.MINUTE, 0); k.set(Calendar.SECOND, 0); k.set(Calendar.MILLISECOND, 0);
         long von = k.getTimeInMillis(), bis = von + 86400000L, jetzt = System.currentTimeMillis();
         List<Punkt.Item> l = new ArrayList<>();
-        SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.getDefault());
+        SimpleDateFormat hm = new SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm a", Locale.getDefault());
         for (String z : zeilen(datei("heute.txt"))) {
             if (z.startsWith("#")) continue;
             String[] t = z.split("\t", -1);

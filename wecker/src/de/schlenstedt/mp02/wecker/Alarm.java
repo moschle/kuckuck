@@ -280,7 +280,7 @@ public class Alarm extends de.schlenstedt.mp02.ui.Seite {
             float B = Punkt.grund(this, k);
             Punkt.zustandszeile(c, this, p, k, titel(), true);
             p.setColor(Punkt.FG); p.setTextSize(Punkt.FOCUS_T * k);
-            c.drawText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()), Punkt.FOCUS_X, B, p);
+            c.drawText(new SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(getContext()) ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date()), Punkt.FOCUS_X, B, p);
             String[] w = wahl();
             float y = B + 56 * k;
             p.setTextSize(Punkt.ROW_T * k);
@@ -343,7 +343,7 @@ public class Alarm extends de.schlenstedt.mp02.ui.Seite {
         /** Beim Wecker die Weckzeit, beim Timer die abgelaufene Dauer. */
         String grosseZeile() {
             if ("timer".equals(art)) return MainActivity.hms(Plan.sp(getContext()).getLong("timerDauer", 0));
-            return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(zeitpunkt));
+            return new SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(getContext()) ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date(zeitpunkt));
         }
 
         void zeile(Canvas c, String s, float x, float y, boolean gross, boolean weiss) {

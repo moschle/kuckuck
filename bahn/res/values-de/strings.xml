@@ -28,4 +28,5 @@
     <string name="kopie">Nur gespeicherte Kopie</string>
     <string name="keine_karte">Nicht im DB Navigator</string>
     <string name="nicht_eingesetzt">Text nicht eingesetzt</string>
+    <string name="startet">DB Navigator startet</string>
 </resources>

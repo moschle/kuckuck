@@ -28,4 +28,5 @@
     <string name="kopie">Saved copy only</string>
     <string name="keine_karte">Not found in DB Navigator</string>
     <string name="nicht_eingesetzt">Text not entered</string>
+    <string name="startet">Starting DB Navigator</string>
 </resources>

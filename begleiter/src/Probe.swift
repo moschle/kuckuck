@@ -15,7 +15,8 @@ import AppKit
     }
 }
 @MainActor func probe(_ a: [String]) async {
-    guard ProcessInfo.processInfo.environment["KUCKUCK_GERAET"]?.hasPrefix("emulator-") == true else { print("KUCKUCK_GERAET fehlt"); return }
+    // am echten Telefon nur „bahn … nur“: fuellt die Anmeldeseite mit Probetext und drueckt nichts
+    guard let g = ProcessInfo.processInfo.environment["KUCKUCK_GERAET"], g.hasPrefix("emulator-") || (a[0] == "bahn" && a.last == "nur") else { print("KUCKUCK_GERAET fehlt"); return }
     let m = App.m, us = a.dropFirst().map { URL(fileURLWithPath: $0) }
     if a[0] != "plan" { m.lage = await Telefon.suchen(); guard m.telefon != nil else { print("kein Geraet"); return } }
     let t = m.telefon ?? Telefon(nr: "-")
@@ -31,6 +32,7 @@ import AppKit
     case "wlan": print(await t.wlan(name: a[1], passwort: a[2]))
     case "kalender": print(await t.kalender(id: a[1], passwort: a[2]))
     case "anki": print(await t.ankiOffen(), await t.anki(mail: a[1], passwort: a[2]) ?? "ok")
+    case "bahn": print(await t.bahn(mail: a.count > 1 ? a[1] : "", passwort: a.count > 2 ? a[2] : "", nur: a.last == "nur") ?? "ok")
     case "suche": for s in (try? await Sendungen.suchen(a[1])) ?? [] { print(s.name, s.adresse) }
     case "dazu": print(await Sendungen.dazu(Sendung(name: a[2], adresse: a[3], radio: a[1] == "radio"), t))
     case "weg": print(await Sendungen.weg(Sendung(name: a[2], adresse: a[3], radio: a[1] == "radio"), t))

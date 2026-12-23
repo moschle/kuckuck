@@ -79,7 +79,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (Dienst.da == null) { Punkt.toast(this, getString(R.string.kein_dienst)); return; }
         if (i == null) i = getPackageManager().getLaunchIntentForPackage(DB);
         Dienst.da.auftrag(was);
-        startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+        // Auflegen beendet am MP02 alles aus der Liste der letzten Apps. Der DB Navigator bleibt draussen und damit im Speicher:
+        // ein Kaltstart dauert bis zum Code um die 40 s, sonst sind es 4 bis 7
+        startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
     }
 
     void karte(int was, boolean kontrolle) {

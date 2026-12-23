@@ -287,11 +287,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
     }
 
-    static String wann(long ts) {
+    String wann(long ts) {
         Calendar c = Calendar.getInstance(), heute = Calendar.getInstance();
         c.setTimeInMillis(ts);
         boolean gleich = c.get(Calendar.YEAR) == heute.get(Calendar.YEAR) && c.get(Calendar.DAY_OF_YEAR) == heute.get(Calendar.DAY_OF_YEAR);
-        return new SimpleDateFormat(gleich ? "HH:mm" : "d MMM HH:mm", Locale.getDefault()).format(new Date(ts));
+        return new SimpleDateFormat(Punkt.stunden(this, gleich ? "HH:mm" : "d MMM HH:mm"), Locale.getDefault()).format(new Date(ts));
     }
 
     void ladeListe() {

@@ -47,7 +47,7 @@ public class Schlaf extends BroadcastReceiver {
     static int bett(Context c, boolean wochenende) { return sp(c).getInt(wochenende ? WE_BETT : WT_BETT, wochenende ? 23 * 60 + 30 : 22 * 60 + 30); }
     static int auf(Context c, boolean wochenende) { return sp(c).getInt(wochenende ? WE_AUF : WT_AUF, wochenende ? 8 * 60 : 6 * 60 + 30); }
 
-    static String hm(int min) { return String.format(java.util.Locale.ROOT, "%02d:%02d", min / 60, min % 60); }
+    static String hm(Context c, int min) { return de.schlenstedt.mp02.ui.Punkt.uhr(c, min / 60, min % 60); }
 
     /** {Erinnerung, Zubettgehen, Aufwachen} der naechsten Nacht, deren Aufwachen nach jetzt liegt. */
     static long[] nacht(Context c, long jetzt) {
@@ -119,7 +119,7 @@ public class Schlaf extends BroadcastReceiver {
         nm.createNotificationChannel(new NotificationChannel("schlaf", c.getString(R.string.bedtime), NotificationManager.IMPORTANCE_DEFAULT));
         boolean we = istWochenendNacht(c);
         Notification n = new Notification.Builder(c, "schlaf").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(c.getString(R.string.bedtime_soon)).setContentText(c.getString(R.string.bedtime_soon_text, hm(bett(c, we))))
+            .setContentTitle(c.getString(R.string.bedtime_soon)).setContentText(c.getString(R.string.bedtime_soon_text, hm(c, bett(c, we))))
             .setAutoCancel(true).setTimeoutAfter(VORLAUF).build();
         nm.notify(5, n);
         brumm(c, new long[]{0, 40, 300, 40});

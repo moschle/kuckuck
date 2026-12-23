@@ -44,6 +44,7 @@
     <string name="loading_failed">Laden fehlgeschlagen</string>
     <string name="nothing_selected">Nichts ausgewählt</string>
     <string name="part_n">Teil %1$s</string>
+    <string name="chapter_n">Kapitel %1$s</string>
     <string name="sleep_min">Schlaf %1$d min</string>
     <string name="playback_error">Wiedergabefehler (%1$d)</string>
     <string name="file_unreadable">Datei nicht lesbar</string>
