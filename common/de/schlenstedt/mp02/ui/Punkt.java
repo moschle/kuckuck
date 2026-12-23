@@ -295,8 +295,8 @@ public final class Punkt {
         try { mitPunkten = android.provider.Settings.Global.getInt(c.getContentResolver(), GESTALTUNG, 0) == 1; } catch (Exception ignored) { }
     }
     public static final int HEAD = 84, FOCUS_H = 56, FOCUS_T = 40, FOCUS_X = 5, ROW_H = 32, ROW_T = 24, ROW_X = 30;
-    // Schrift: Auf dem MP02 ist die Systemschrift Noto Sans (so hat Punkt sie gewaehlt). Andere Telefone haben eine andere
-    // Systemschrift; dort kommt Noto Sans aus der App (common/assets), damit das Schriftbild dasselbe bleibt.
+    // Schrift: Auf dem MP02 ist die Systemschrift Noto Sans (so hat Punkt sie gewaehlt). Sie kommt ueberall aus der App
+    // (common/assets, gleiche Buchstaben und Masse): fuer andere Telefone und fuer die Emojis, die Punkts Schrift fehlen.
     // Ohne Anfangswert: Der statische Block oben hat die Schrift schon gesetzt, ein Anfangswert hier wuerde sie ueberschreiben.
     public static Typeface FONT;
     private static boolean schriftDa;
@@ -304,8 +304,12 @@ public final class Punkt {
         if (schriftDa || c == null) return;
         schriftDa = true;
         FONT = Typeface.DEFAULT;
-        if (android.os.Build.MODEL != null && android.os.Build.MODEL.toUpperCase(java.util.Locale.ROOT).contains("MP02")) return;
         try { FONT = Typeface.createFromAsset(c.getAssets(), "noto_sans_display.ttf"); } catch (Exception ignored) { }
+    }
+    /** Fette Schrift: auf dem MP02 die echte des Systems, sonst aus FONT gerechnet. */
+    public static Typeface fett() {
+        boolean mp02 = android.os.Build.MODEL != null && android.os.Build.MODEL.toUpperCase(java.util.Locale.ROOT).contains("MP02");
+        return Typeface.create(mp02 ? Typeface.DEFAULT : FONT, Typeface.BOLD);
     }
 
     /**

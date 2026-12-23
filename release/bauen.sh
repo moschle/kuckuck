@@ -26,6 +26,7 @@ cp "release/MP02 einrichten.command" "release/MP02 retten.command" "$D/"; cp lk2
 # Selbstpruefung: jede App der Liste liegt im Paket
 for a in $(namen release); do [ -s "$D/apps/$a.apk" ] || { echo "FEHLT im Paket: $a"; exit 1; }; done
 cp release/LIESMICH.txt release/README.txt release/LICENSES.txt "$D/"
+cp tools/emoji/OFL.txt "$D/LICENSE-OFL.txt"
 # adb/fastboot (Apache-2.0, siehe LICENSES.txt) beilegen, damit der Assistent ohne Homebrew auskommt
 for w in adb fastboot; do if [ -x /opt/homebrew/bin/$w ]; then mkdir -p "$D/tools"; cp -L /opt/homebrew/bin/$w "$D/tools/"; fi; done
 # mke2fs der Platform-Tools (e2fsprogs, GPL-2.0) beilegen: zurueck.sh und retten.sh legen damit cache neu an
