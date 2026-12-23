@@ -61,7 +61,7 @@ public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
         neu();
     }
 
-    @Override protected void onNewIntent(Intent in) { super.onNewIntent(in); neu(); }
+    @Override protected void onNewIntent(Intent in) { super.onNewIntent(in); setIntent(in); neu(); }
     @Override protected void onResume() { super.onResume(); Punkt.fenster(this); }
     @Override protected void onDestroy() { unregisterReceiver(aus); h.removeCallbacks(muede); super.onDestroy(); }
 
@@ -71,7 +71,22 @@ public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
         if (fs != null) { Arrays.sort(fs); for (File f : fs) { Pass p = Pass.read(f); if (p != null && !p.message.isEmpty()) alle.add(p); } }
         codes = reihe(alle, LocalDateTime.now());
         i = 0;
+        if (nachBahn()) return;
         zeige();
+    }
+
+    /** Das Deutschlandticket zeigt der DB Navigator selbst, ueber die Bahn-App: ein gespeichertes Bild gilt bei der Kontrolle nicht
+     *  sicher. Laeuft gerade eine gebuchte Fahrt, steht deren Fahrkarte vorn und bleibt hier. Mit PIN gesperrt: auch hier. */
+    private boolean nachBahn() {
+        if (getIntent().getBooleanExtra("kopie", false) || !codes.isEmpty() && !codes.get(0).deutschlandticket()) return false;
+        KeyguardManager k = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        String hilfen = android.provider.Settings.Secure.getString(getContentResolver(), "enabled_accessibility_services");
+        if (k.isKeyguardLocked() && k.isKeyguardSecure() || hilfen == null || !hilfen.contains("de.schlenstedt.mp02.bahn/")
+            || getPackageManager().getLaunchIntentForPackage("de.hafas.android.db") == null) return false;
+        try { startActivity(new Intent().setClassName("de.schlenstedt.mp02.bahn", "de.schlenstedt.mp02.bahn.MainActivity").putExtra("kontrolle", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Exception e) { return false; }
+        finish();
+        return true;
     }
 
     private void zeige() {

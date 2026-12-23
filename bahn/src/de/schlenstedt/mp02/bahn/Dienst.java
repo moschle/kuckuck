@@ -44,8 +44,12 @@ public class Dienst extends AccessibilityService {
     }
 
     final Handler h = new Handler();
-    final Runnable neu = this::lesen;
+    long faellig;               // wann neu gelesen wird, 0 = nicht geplant
+    final Runnable neu = () -> { faellig = 0; lesen(); };
     int was = -1;               // offener Auftrag, -1 = keiner
+    static boolean kontrolle;   // Aufruf aus der Ticketkontrolle: danach zum Startbildschirm, Ersatz ist deren Ansicht
+    boolean karteGedrueckt, codeDa;   // D-Ticket, BahnCard: Karte geoeffnet, ihr Code war zu sehen
+    int blatt; long begonnen;
     boolean gesprungen;         // Reiter bzw. Verbindung schon angesteuert
     Ziel tippt;                 // Feld, fuer das gerade die Eingabeseite (Tippen) offen ist
     String feldName;            // seine Beschriftung: daran wird es wiedergefunden, denn wie viele Felder gerade da sind, wechselt beim Rollen
@@ -77,14 +81,14 @@ public class Dienst extends AccessibilityService {
     }
 
     void auftrag(int w) {
-        was = w; tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
+        was = w; karteGedrueckt = false; codeDa = false; blatt = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
         weg();
         lauschen(true);
         nachher(600);
     }
 
     void ende(String paket) {
-        was = -1; fragtNach = null; h.removeCallbacks(neu);
+        was = -1; fragtNach = null; h.removeCallbacks(neu); faellig = 0;
         lauschen(false); weg();
         if (paket == null) return;
         Intent i = getPackageManager().getLaunchIntentForPackage(paket);
@@ -92,11 +96,11 @@ public class Dienst extends AccessibilityService {
         if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
-    void nachher(long ms) { h.removeCallbacks(neu); h.postDelayed(neu, ms); }
+    void nachher(long ms) { h.removeCallbacks(neu); faellig = android.os.SystemClock.uptimeMillis() + ms; h.postDelayed(neu, ms); }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (was < 0) return;
-        nachher(250);
+        if (faellig == 0) nachher(250);   // steht schon ein Termin, bleibt er: eine laufende Animation schoebe ihn sonst endlos hinaus
     }
 
     // ---------------------------------------------------------------- Fenster
@@ -104,7 +108,7 @@ public class Dienst extends AccessibilityService {
     void hin() {
         if (haengt) return;
         liste = new Punkt.Liste(this) {
-            @Override public boolean onKeyDown(int c, KeyEvent e) { return taste(c) || super.onKeyDown(c, e); }
+            @Override public boolean onKeyDown(int c, KeyEvent e) { return taste(c, e) || super.onKeyDown(c, e); }
             final android.graphics.Paint pp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(android.graphics.Canvas c) {
                 super.onDraw(c);
@@ -211,7 +215,15 @@ public class Dienst extends AccessibilityService {
             if (einsetzen != null && !setzen(w) && versuche++ < 12) { hin(); nachher(400); return; }   // die Seite baut sich nach dem Drehen erst auf
             tippt = null; einsetzen = null; nachher(500);
         }
-        if (code(w)) { weg(); return; }
+        // Die Seite der Karte zeigt ihren Code selbst; stehen bleibt sie ohne Liste davor, auch solange sie laedt
+        if (code(w) || karteGedrueckt && suche(w, "TESTTAG_REISEN_LIST") == null) {
+            if (karteGedrueckt && !codeDa) { codeDa = true; if (BuildDebug.AN) Log.i("BAHN", "Code nach " + (android.os.SystemClock.uptimeMillis() - begonnen) + " ms"); }
+            weg(); return;
+        }
+        if (codeDa) {   // Code weggerollt: stehen lassen. Zurueck unter „Reisen“: fertig
+            if (suche(w, "TESTTAG_REISEN_LIST") != null) { if (kontrolle) { ende(null); startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } else ende(getPackageName()); }
+            return;
+        }
         List<Ziel> z = new ArrayList<>();
         sammeln(w, z);
         if (gedrueckt == 0) gedrueckt = android.os.SystemClock.uptimeMillis();
@@ -258,9 +270,39 @@ public class Dienst extends AccessibilityService {
         // Von einem Ticketkauf liegt noch die uebergebene Verbindung offen, ohne Reiter: erst schliessen
         AccessibilityNodeInfo zu = suche(w, "deepLinkHeaderCloseButton");
         if (zu != null && geblaettert++ < 3 && vonSelbst(zu)) return true;
-        String reiter = was == MainActivity.BAHNCARD ? "Profil" : "Reisen";
+        if (was == MainActivity.DTICKET || was == MainActivity.BAHNCARD) return karte(w, z);
+        String reiter = "Reisen";
         for (Ziel x : z) if (x.n != null && beginnt(x.alles, reiter)) { gesprungen = true; return !x.n.isSelected() && vonSelbst(x.n); }
         return false;
+    }
+
+    /** D-Ticket und BahnCard liegen unter „Reisen“ ganz oben nebeneinander: Karte suchen, dabei seitlich blaettern, und oeffnen.
+     *  Der Code steht dann im DB Navigator selbst, auch ohne Netz. Findet sich nichts, kommt die Kopie aus Tickets. */
+    boolean karte(AccessibilityNodeInfo w, List<Ziel> z) {
+        nachher(400);
+        if (android.os.SystemClock.uptimeMillis() - begonnen > 20000) { ersatz(); return true; }
+        if (karteGedrueckt) return true;   // Seite mit dem Code laedt
+        AccessibilityNodeInfo liste = suche(w, "TESTTAG_REISEN_LIST");
+        if (liste == null) {
+            for (Ziel x : z) if (x.n != null && beginnt(x.alles, "Reisen", "Trips") && !x.n.isSelected()) { vonSelbst(x.n); return true; }
+            return true;
+        }
+        Pattern wort = Pattern.compile(was == MainActivity.DTICKET ? "^(Deutschland-?\\s?Ticket|D-Ticket)" : "^BahnCard \\d", Pattern.CASE_INSENSITIVE);
+        for (Ziel x : z) {
+            bahncard(x.alles);
+            if (x.n != null && wort.matcher(x.alles).find() && vonSelbst(x.n)) { karteGedrueckt = true; return true; }
+        }
+        AccessibilityNodeInfo nebeneinander = suche(w, "TESTTAG_MEINE_REISEN_ZEITKARTEN_UND_ABOS_PAGER");
+        if (nebeneinander != null) {
+            if (blatt++ < 12) nebeneinander.performAction(blatt <= 6 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+            else ersatz();
+        } else if (!liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) && ++blatt == 6)   // ganz oben, aber keine Karten: vielleicht zugeklappt
+            for (Ziel x : z) if (x.n != null && x.alles.startsWith("BahnCards, Zeitkarten")) vonSelbst(x.n);
+        return true;
+    }
+    void ersatz() {
+        int w = was; ende(null);
+        startActivity(new Intent(this, MainActivity.class).putExtra("ersatz", w).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     /** Baut die Zeilen der Seite; liefert den Index der Trennlinie (0 = keine). */
@@ -330,7 +372,7 @@ public class Dienst extends AccessibilityService {
     void durchgehen(int ziel) {
         sucht = true; schritte = 0; laufend = 0;
         if (ziel == 0) { name = null; bedingungen = null; }   // neue Liste: noch kein Angebot gewaehlt
-        h.removeCallbacks(neu);
+        h.removeCallbacks(neu); faellig = 0;
         h.post(() -> hoch(ziel, was));
     }
     void hoch(int ziel, int auftrag) {
@@ -440,7 +482,9 @@ public class Dienst extends AccessibilityService {
         return n.isScrollable() && n.performAction(wie);
     }
 
-    boolean taste(int c) {
+    boolean taste(int c, KeyEvent e) {
+        // Gehalten zaehlt nur einmal: sonst drueckte OK auf der naechsten Seite gleich weiter, und Zurueck fiele durch mehrere Seiten
+        if (e.getRepeatCount() > 0 && (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_BACK)) return true;
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP: case KeyEvent.KEYCODE_DPAD_DOWN:
                 int d = c == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1; bewegt = true;

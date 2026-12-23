@@ -25,4 +25,6 @@
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
     <string name="common_home">Home</string>
+    <string name="kopie">Saved copy only</string>
+    <string name="keine_karte">Not found in DB Navigator</string>
 </resources>

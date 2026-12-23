@@ -25,4 +25,6 @@
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
     <string name="common_home">Zuhause</string>
+    <string name="kopie">Nur gespeicherte Kopie</string>
+    <string name="keine_karte">Nicht im DB Navigator</string>
 </resources>
