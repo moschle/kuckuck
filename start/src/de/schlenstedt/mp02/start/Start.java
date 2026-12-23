@@ -75,7 +75,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
     TelephonyManager tm;
     final Handler h = new Handler();
     int akku = -1, signal = -1, dienst = -1, menueSel;
-    boolean laedt, voll, usb, aus, lang;
+    boolean laedt, strom, voll, usb, aus, lang;
     int verpassteAnrufe, ungeleseneSms;
     /** Benachrichtigungen der erlaubten Apps (Meldungen), neueste zuerst; ohne Zugriff leer. */
     List<StatusBarNotification> appMeldungen = new ArrayList<>();
@@ -102,8 +102,9 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
                     int l = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
                     int p = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
                     boolean v = i.getIntExtra(BatteryManager.EXTRA_STATUS, 0) == BatteryManager.BATTERY_STATUS_FULL;
-                    if (l == akku && (p != 0) == laedt && v == voll && (p == BatteryManager.BATTERY_PLUGGED_USB) == usb) return; // nur Spannung o. ae.
-                    akku = l; laedt = p != 0; voll = v; usb = p == BatteryManager.BATTERY_PLUGGED_USB;
+                    boolean s = i.getIntExtra(BatteryManager.EXTRA_STATUS, 0) == BatteryManager.BATTERY_STATUS_CHARGING;
+                    if (l == akku && (p != 0) == laedt && s == strom && v == voll && (p == BatteryManager.BATTERY_PLUGGED_USB) == usb) return; // nur Spannung o. ae.
+                    akku = l; laedt = p != 0; strom = s; voll = v; usb = p == BatteryManager.BATTERY_PLUGGED_USB;
                     break;
                 }
             }
@@ -303,7 +304,10 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         }
         it.add(new Punkt.Item(getString(R.string.network_percent, flugmodus() ? 0 : Math.max(0, signal) * 25), netzTipp(), "netz"));
         int a = akku >= 0 ? akku : ((BatteryManager) getSystemService(BATTERY_SERVICE)).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        it.add(new Punkt.Item(getString(R.string.battery_is, a), getString(voll ? R.string.full : laedt ? R.string.charging : R.string.not_charging), "akku"));
+        int echt = a;
+        a = Punkt.akkuAnzeige(this, echt);
+        boolean haelt = laedt && !strom && Punkt.schonend(this); // Kabel steckt, das schonende Laden hat angehalten
+        it.add(new Punkt.Item(getString(R.string.battery_is, a), getString(voll || haelt && a == 100 ? R.string.full : laedt && !haelt ? R.string.charging : R.string.not_charging), "akku"));
         boolean still = ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
         it.add(new Punkt.Item(getString(still ? R.string.silent_on : R.string.silent_off), still ? AUS : AN, "lautlos"));
         boolean flug = flugmodus();
@@ -843,8 +847,11 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             if (musik.da()) z.add(new Ruhe.Zeile(musik.zeile()));
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));
-            if (voll || (laedt && akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));
-            else if (laedt && akku >= 0) z.add(new Ruhe.Zeile(getString(R.string.charging_percent, akku)));
+            int akku = Start.this.akku < 0 ? -1 : Punkt.akkuAnzeige(Start.this, Start.this.akku);
+            boolean schonend = Punkt.schonend(Start.this), haelt = laedt && !strom && schonend;
+            // schonend: 100 % stehen schon ab echten 80 %, „vollstaendig geladen“ erst, wenn das Laden wirklich haelt
+            if (voll || laedt && akku == 100 && (haelt || !schonend || Start.this.akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));
+            else if (laedt && !haelt && akku >= 0) z.add(new Ruhe.Zeile(getString(R.string.charging_percent, akku)));
             else if (akku >= 0 && akku <= 5) z.add(new Ruhe.Zeile(getString(R.string.very_low_battery, akku)));
             else if (akku >= 0 && akku <= 10) z.add(new Ruhe.Zeile(getString(R.string.low_battery, akku)));
             if (z.size() < 3 && ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL)

@@ -75,6 +75,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Quick access while the phone is locked | ✓ in `main` | – |
 | Colours (green / black / light, signal colour) | ✓ | ✓ |
 | Unlocking in the assistant (experimental) | ✓ since 2.0.3 | not needed |
+| Wi-Fi calling (calls over Wi-Fi where the mobile network is weak), opt-in with the system repair | ✓ unreleased – shown on one MP02 with Deutsche Telekom | – (the phone's own setting) |
 | Phone's own apps in the Applications folder, # moves one into the menu | – (fixed list) | ✓ since 2.2 (preview) |
 | Installer: asks when the phone already has music, calendar, alarm or weather; lifts a network block for apps on request (undone by deinstallieren.sh) | – | ✓ since 2.2 (preview) |
 
@@ -204,4 +205,5 @@ It erases all data. For emergencies there is `release/retten.sh` (fastboot key c
 
 - `services.jar`: install gate removed (1 byte).
 - Vendor image: translation overlays (`overlay/vendor_build.sh`).
+- System image, opt-in: Wi-Fi calling (`sys/wlancall.sh`). The MP02's modem and carrier profile can place calls over Wi-Fi; Punkt had switched it off in Android. Three lines in `build.prop` (`persist.data.iwlan.enable`, `persist.dbg.wfc_avail_ovr`, `persist.dbg.volte_avail_ovr`) plus the Wi-Fi calling setting turn it on. Nothing is written to the modem. What is shown: one first-generation MP02 with a Deutsche Telekom SIM registered over Wi-Fi and made and received calls, also after a restart; the Wi-Fi has to arrive at about −73 dBm or better. Not tested: other carriers, emergency calls over Wi-Fi, a fresh install from the image (on the test phone the values were set by hand). `adb shell` cannot set these values on Punkt's firmware, so there is no way without the system image.
 - System image: BlackBerry check service removed (`patch/system_nobide.sh`).

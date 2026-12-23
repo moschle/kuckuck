@@ -120,6 +120,7 @@ Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zu
 - **Einstellungen**: Standard für alle Wecker und das Wecken der Schlafenszeit; „Guten Morgen“ an/aus. Ersetzt „Sanft wecken“ aus dem Helfer.
 - **Schlafenszeit**: Zubettgehen und Aufwachen für Mo–Fr und Sa–So (es zählt der Tag des Aufwachens: Fr→Sa gilt als Wochenende, So→Mo als Werktag). Zur Schlafenszeit Nicht stören (Favoriten und Wiederholer kommen durch, Wecker immer), wahlweise WLAN und Bluetooth aus (mobile Daten bleiben an; wer über WLAN telefoniert, ist dann nachts nicht erreichbar) und Bildschirm dunkel und warm über den Helfer, Erinnerung 30 min vorher (diese drei unter „In der Nacht“, Punkt schaltet den Kreis), „Einschlafen mit“ Klangraum oder Hörbuch mit Timer. Zur Aufwachzeit klingelt der Wecker, Nicht stören endet.
 - **Guten Morgen** nach dem Wecker (bzw. beim ersten Blick aufs Telefon nach der Aufwachzeit): Uhr, Gruß und eine Zeile Wetter · runter zeigt Wetter und Termine von heute als Liste, Zurück führt zum Gruß, Punkt oder 0 schließt. Daten aus `/sdcard/MP02/wetter.txt` (schreibt Wetter beim Laden) und `/sdcard/MP02/heute.txt` (schreibt Kalender beim Abgleich).
+- **Akkuprotokoll** (Helfer › Anzeige, ab Werk aus): eine Zeile je Prozent und beim An- und Abstecken mit Stand, Strom, Schirmzeit und benutzten Apps in `Android/data/de.schlenstedt.mp02.helfer/files/akku.csv`. Weckt das Telefon nie, die Datei bleibt auf dem Telefon.
 
 ## Wetter
 1/3 Ort wechseln · 0 Wetter hier · * neu laden
