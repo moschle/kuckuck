@@ -20,7 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
-- **New – Trains:** trips, Deutschlandticket, BahnCard and Komfort Check-in as lists, read from the unmodified DB Navigator (must be installed). Connections in Maps offer "Buy ticket". The app asks before every purchase. Not in the package, only through `einrichten.sh`.
+- **New – Trains:** trips, Deutschlandticket, BahnCard and Komfort Check-in as lists, read from the unmodified DB Navigator (must be installed). Connections in Maps offer "Buy ticket". The app asks before every purchase. Ticket check then shows the Deutschlandticket straight from DB Navigator. Not in the package, only through `einrichten.sh`.
 - **New – contacts with iCloud:** sync via CardDAV at midnight and noon, using the sign-in from the calendar. Writing to iCloud is off by default and backs up both sides first; contacts merged on the phone become one card there, too. Search uses Android's contact search.
 - **New – Calendar:** create, change and delete events (CalDAV). Notes are shown in the event.
 - **New – Phone:** in-call screen like Punkt's (name, actions below), reject with a template, "remind me later", block a number, the reason at the end with "call again", a page for the times of each call.
