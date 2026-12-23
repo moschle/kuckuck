@@ -97,6 +97,7 @@ Karte, Fußwege, Bus und Bahn und Abfahrtstafeln in einer App (früher „Karte�
 **Treffer:** Punkt = Menü: Zu Fuß, Mit Bus und Bahn, Abfahrten hier (bei Haltestellen), Als Zuhause speichern · 0 = gleich als Zuhause speichern
 **Bus und Bahn:** Verbindungen vom Standort zum Ziel (Abfahrt, Ankunft, Dauer, Umstiege) · Punkt zeigt die Verbindung auf der Karte: Fußwege gepunktet, Fahrten durchgezogen mit Linie, Halte als Punkte; unten die nächste Anweisung („In 240 m: Haltestelle …“, während der Fahrt „Noch 3 Halte, dann aussteigen“) · auf der Karte 4/6 frühere/spätere Verbindung, 5 Rückfahrt, Punkt Abschnitte · in der Liste 4/6 früher/später, 5 Rückfahrt, * neu
 **Fußweg:** Punkt = Weg als Liste · **Tafel:** * oder Punkt neu laden (läuft nur, solange sie zu sehen ist: alle 60 s) · Haltestellen: 0 zweimal entfernen
+**Karte ohne Netz:** Liegen Kartendateien in `/sdcard/MP02/karten` (Endung `.map`), zeichnet Karten daraus und braucht dort kein Netz, mit Höhenlinien und markierten Wanderwegen. Außerhalb der Dateien kommt die Karte wie bisher aus dem Netz. Gedacht für die Karten von [OpenAndroMaps](https://www.openandromaps.org/downloads) (Länder und Gebiete weltweit, frei für private Nutzung): ZIP am Rechner entpacken und die `.map`-Datei per USB in den Ordner legen. Suche, neue Wege und Abfahrten brauchen weiter Netz.
 GPS nur, solange die App offen ist. Die zuletzt bestimmte Position teilen sich Karten und Wetter (`/sdcard/MP02/ort.txt`), das Zuhause alle Apps (`/sdcard/MP02/zuhause.txt`).
 
 ## Kalender

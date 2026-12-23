@@ -5,14 +5,16 @@ set -euo pipefail
 K="$(cd "$(dirname "$0")" && pwd)"
 . "$K/../common/bau.sh"   # SDK, JAR, Lambda-Stub, Signaturschluessel
 cd "$K"
+bash holen.sh   # Mapsforge fuer die Karte ohne Netz
+L=$(ls "$K"/libs/*.jar)
 rm -rf build && mkdir -p build/res build/classes build/dex build/gen
 OUT=build/karte.apk
 $BT/aapt2 compile --dir res -o build/res/
-$BT/aapt2 link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml -A ../common/assets --java build/gen build/res/*.flat
-javac -source 8 -target 8 -Xlint:-options -encoding UTF-8 -bootclasspath "$LAMBDA:$JAR" -d build/classes $(find src build/gen ../common -name "*.java")
-$BT/d8 --min-api 26 --output build/dex $(find build/classes -name '*.class') --lib "$JAR"
+$BT/aapt2 link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml -A ../common/assets -A assets --java build/gen build/res/*.flat
+javac -source 8 -target 8 -Xlint:-options -encoding UTF-8 -bootclasspath "$LAMBDA:$JAR" -cp "$(echo $L | tr ' ' ':')" -d build/classes $(find src build/gen ../common -name "*.java")
+$BT/d8 --min-api 26 --release --output build/dex $(find build/classes -name '*.class') $L --lib "$JAR"
 cp build/base.apk build/unaligned.apk
-(cd build/dex && zip -q ../unaligned.apk classes.dex)
+(cd build/dex && zip -q ../unaligned.apk classes*.dex)
 $BT/zipalign -f -p 4 build/unaligned.apk build/aligned.apk
 $BT/apksigner sign --ks "$KS" --ks-key-alias "$KA" --ks-pass "pass:$KP" --key-pass "pass:$KP" --out "$OUT" build/aligned.apk
 echo "OK $OUT"

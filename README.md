@@ -120,7 +120,7 @@ What still needs checking on a device is in [TESTING.md](TESTING.md) (German).
 | `notizen/` | Notes | plain .txt files in `/sdcard/Notizen`, with reminders and "Send as SMS" |
 | `rechner/` | Calculator | keys-only calculator (for other phones; the MP02 keeps Punkt's own) |
 | `kalender/` | Calendar | iCloud or another CalDAV calendar: view, create, change, delete; reminders, birthdays; in an event `#` = connection there, `5` = place on the map |
-| `karte/` | Maps | dark map, search for places and stops, walking routes, public transport on the map (Transitous, real time), departure boards; GPS only while open |
+| `karte/` | Maps | dark map, search for places and stops, walking routes, public transport on the map (Transitous, real time), departure boards, offline map from your own map files (drawn by Mapsforge, LGPL; `karte/holen.sh` fetches it when building); GPS only while open |
 | `wetter/` | Weather | now, 24 hours with rain, 10 days, several places; `0` = weather here |
 | `hoeren/` | Audio | music, audiobooks (folder "Hörbücher"), podcasts (`Podcasts/feeds.txt`) and radio (`Podcasts/radio.txt`); chapters, speed, sleep timer; new episodes only on Wi-Fi while charging |
 | `fokus/` | Focus | breathing, meditation, pomodoro, soundscapes (`/sdcard/Klangraeume`, sleep timer) |

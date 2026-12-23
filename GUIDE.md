@@ -97,6 +97,7 @@ Map, walking routes, public transport and departure boards in one app.
 **Result:** OK = menu: On foot, By public transport, Departures here (for stops), Save as home · 0 = save as home right away
 **Public transport:** connections from here to the destination (departure, arrival, duration, changes) · OK shows the connection on the map: walking dotted, rides solid with the line, stops as dots; at the bottom the next instruction ("In 240 m: stop …", while riding "3 more stops, then get off") · on the map 4/6 earlier/later connection, 5 return trip, OK sections · in the list 4/6 earlier/later, 5 return trip, * refresh
 **Walking route:** OK = route as a list · **Board:** * or OK reloads (only runs while visible: every 60 s) · stops: 0 twice removes
+**Offline map:** Put map files (`.map`) into `/sdcard/MP02/karten` and Maps draws from them without a network, with contour lines and waymarked hiking trails. Outside the files the map comes from the network as before. Made for the maps from [OpenAndroMaps](https://www.openandromaps.org/en/downloads) (countries and regions worldwide, free for private use): unzip on a computer and copy the `.map` file into the folder over USB. Search, new routes and departures still need a network.
 GPS only while the app is open. Maps and Weather share the last position (`/sdcard/MP02/ort.txt`), all apps share home (`/sdcard/MP02/zuhause.txt`).
 
 ## Calendar

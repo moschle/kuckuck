@@ -118,7 +118,7 @@ Was am Gerät noch zu prüfen ist, steht in [TESTING.md](TESTING.md).
 | `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen`, mit Erinnerung und „Als SMS senden“ |
 | `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone; auf dem MP02 bleibt Punkts eigener) |
 | `kalender/` | Kalender | iCloud oder ein anderer CalDAV-Kalender: ansehen, anlegen, ändern, löschen; Erinnerungen, Geburtstage; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
-| `karte/` | Karten | dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |
+| `karte/` | Karten | dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln, Karte ohne Netz aus eigenen Kartendateien (zeichnet Mapsforge, LGPL; `karte/holen.sh` lädt es beim Bauen); GPS nur, solange sie offen ist |
 | `wetter/` | Wetter | jetzt, 24 Stunden mit Regen, 10 Tage, mehrere Orte; `0` = Wetter hier |
 | `hoeren/` | Hören | Musik, Hörbücher (Ordner „Hörbücher“), Podcasts (`Podcasts/feeds.txt`) und Radio (`Podcasts/radio.txt`); Kapitel, Tempo, Schlaf-Timer; neue Folgen nur im WLAN beim Laden |
 | `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) |
