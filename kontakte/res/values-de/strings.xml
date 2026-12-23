@@ -54,6 +54,8 @@
     <string name="only_here">\u0020(nur hier)</string>
     <string name="no_mail_app">Keine Mail-App</string>
     <string name="remove_speed_dial_n">Kurzwahl %1$d entfernen?</string>
+    <string name="delete_number">Nummer löschen?</string>
+    <string name="number_deleted">Nummer gelöscht</string>
     <string name="delete_name">Kontakt löschen?</string>
     <string name="name_deleted">%1$s gelöscht</string>
     <string name="delete_not_allowed">Löschen nicht erlaubt</string>

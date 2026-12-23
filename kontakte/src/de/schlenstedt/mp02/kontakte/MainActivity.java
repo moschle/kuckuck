@@ -160,6 +160,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     // ---------- Daten ----------
 
     static final String[] RECHTE = {Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE};
+    static final String NR_AENDERN = "nr_aendern", NR_WEG = "nr_weg";
     static final String ERLAUBEN = "erlauben";
 
     boolean darf() { return checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED; }
@@ -312,7 +313,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         form.setVisibility(m == FORM ? View.VISIBLE : View.GONE);
         liste.setVisibility(m == FORM ? View.GONE : View.VISIBLE);
         kopf.setVisibility(View.GONE);
-        if (m == FORM) { suchfeld.setVisibility(View.GONE); kopf(getString(meine ? R.string.my_number : bearbeiten ? R.string.edit : R.string.new_contact)); if (feldVorher != null) { feldVorher.requestFocus(); feldVorher = null; } return; }
+        if (m == FORM) { suchfeld.setVisibility(View.GONE); kopf(aendern != null ? offen.name : getString(meine ? R.string.my_number : bearbeiten ? R.string.edit : R.string.new_contact)); if (feldVorher != null) { feldVorher.requestFocus(); feldVorher = null; } return; }
         List<Punkt.Item> it = new ArrayList<>();
         int sel = 0;
         if (m == LISTE) {
@@ -370,6 +371,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             it.add(new Punkt.Item(text(ANRUFEN), null, ANRUFEN));
             it.add(new Punkt.Item(text(SMS), null, SMS));
             it.add(new Punkt.Item(text(KURZ), kurzVon(nummer), KURZ));
+            it.add(new Punkt.Item(text(BEARBEITEN), null, NR_AENDERN));
+            it.add(new Punkt.Item(text(LOESCHEN), null, NR_WEG));
         } else if (m == TASTE) {
             kopfNummer(getString(R.string.speed_dial_for, nummer));
             for (int d = 2; d <= 9; d++) {
@@ -482,6 +485,39 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         frage = text; ja = r; jaVorn = jaZuerst; zurueck = modus; zeige(FRAGE);
     }
 
+    String aendern;  // Formular bearbeitet diese Nummer des offenen Kontakts
+
+    void nummerBearbeiten() {
+        aendern = nummer; meine = bearbeiten = false;
+        name.setVisibility(View.GONE);
+        name.setText(""); nr.setText(nummer); nr.setHint(getString(R.string.number));
+        nr.setSelection(nr.length());
+        formAnfang = "\n" + nr.getText();
+        zeige(FORM);
+        kopf(offen.name);
+        nr.requestFocus();
+    }
+
+    /** Nummer des offenen Kontakts ersetzen (neu) oder loeschen (neu == null); die Kurzwahl geht mit. */
+    boolean nummerSetzen(String alt, String neu) {
+        try {
+            String wo = Data.CONTACT_ID + "=? AND " + Data.MIMETYPE + "=? AND " + Phone.NUMBER + "=?";
+            String[] was = {"" + offen.id, Phone.CONTENT_ITEM_TYPE, alt};
+            ContentValues v = new ContentValues();
+            v.put(Phone.NUMBER, neu);
+            int n = neu == null ? getContentResolver().delete(Data.CONTENT_URI, wo, was) : getContentResolver().update(Data.CONTENT_URI, v, wo, was);
+            if (n == 0) return false;
+        } catch (Exception e) { return false; }
+        for (int d = 2; d <= 9; d++) if (alt.equals(kurz.getString("" + d, null))) {
+            if (neu == null) kurz.edit().remove("" + d).apply(); else kurz.edit().putString("" + d, neu).apply();
+            global(d, neu);
+        }
+        int i = offen.nummern.indexOf(alt);
+        if (i >= 0) { if (neu == null) offen.nummern.remove(i); else offen.nummern.set(i, neu); }
+        Abgleich.bald(this);
+        return true;
+    }
+
     boolean meine;   // Formular bearbeitet „Meine Nummer“
 
     void meineBearbeiten() {
@@ -561,6 +597,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void speichern() {
+        if (aendern != null) {
+            String neu = nr.getText().toString().trim();
+            if (neu.isEmpty()) { sag(getString(R.string.no_number)); return; }
+            name.hideKeyboard();
+            if (!neu.equals(aendern)) {
+                boolean ok = nummerSetzen(aendern, neu);
+                sag(getString(ok ? R.string.saved : R.string.save_failed));
+                if (ok) nummer = neu;
+            }
+            fertig(); laden(); return;
+        }
         if (meine) {
             getSharedPreferences("eigene", MODE_PRIVATE).edit().putString("nr", nr.getText().toString().trim()).apply();
             name.hideKeyboard(); meine = false; name.setVisibility(View.VISIBLE);
@@ -617,6 +664,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void fertig() {
+        if (aendern != null) { aendern = null; name.setVisibility(View.VISIBLE); selNummer = 3; zeige(NUMMER); return; }
         if (meine) { meine = false; name.setVisibility(View.VISIBLE); zeige(EIGENE); return; }
         boolean warBearbeiten = bearbeiten;
         bearbeiten = false;
@@ -664,6 +712,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     /** In der Sucheingabe leert gehaltenes Zurueck das Feld. */
     @Override protected boolean zurueckGehalten() { Punkt.Item i = liste.current(); return modus == SUCHE && i != null && i.feld; }
+
+    /** Hoch und runter wechseln im Formular das Feld; sonst nimmt die Eingabezeile die Taste fuer sich. */
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        int c = e.getKeyCode();
+        if (modus == FORM && aendern == null && !meine && e.getAction() == KeyEvent.ACTION_DOWN && (c == KeyEvent.KEYCODE_DPAD_DOWN && name.hasFocus() || c == KeyEvent.KEYCODE_DPAD_UP && nr.hasFocus())) {
+            (c == KeyEvent.KEYCODE_DPAD_DOWN ? nr : name).requestFocus();
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (modus == FORM) {
@@ -817,12 +875,19 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             case BEARBEITEN:
                 bearbeiten = true;
                 zeige(FORM);
-                name.setText(offen.name);
+                name.setText(offen.name); name.setSelection(name.length());   // weiterschreiben, nicht davor
                 nr.setText("");
                 nr.setHint(getString(R.string.another_number));
                 formAnfang = name.getText() + "\n" + nr.getText();
                 kopf(text(BEARBEITEN));
                 name.requestFocus();
+                break;
+            case NR_AENDERN: nummerBearbeiten(); break;
+            case NR_WEG: selNummer = 4; fragen(getString(R.string.delete_number), () -> {
+                    boolean ok = nummerSetzen(nummer, null);
+                    sag(getString(ok ? R.string.number_deleted : R.string.delete_not_allowed));
+                    selNummer = 0; selKontakt = -1; zeige(ok ? KONTAKT : NUMMER); laden();
+                }, true);
                 break;
             case ANRUFEN: anrufen(nummer); break;
             case SMS: sms(nummer); break;

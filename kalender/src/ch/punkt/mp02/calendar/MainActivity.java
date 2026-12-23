@@ -160,10 +160,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         return c;
     }
 
+    /** Monat oder Tag zeigen, mit Fokus: Ohne ihn meint die Tastatur, das eben verschwundene Textfeld sei noch offen, und schluckt die Mitteltaste. */
+    private void blatt(View v) {
+        v.setFocusable(true); v.setFocusableInTouchMode(true); v.setDefaultFocusHighlightEnabled(false);
+        setContentView(v);
+        v.requestFocus();
+    }
+
     private void show(int m) {
         mode = m;
-        if (m == 0) setContentView(month);
-        else if (m == 1) { day.open(); setContentView(day); }
+        if (m == 0) blatt(month);
+        else if (m == 1) { day.open(); blatt(day); }
         else if (m == 2) setContentView(setup = buildSetup());
     }
 
@@ -172,10 +179,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Zurueck in die Tagesansicht, Auswahl auf dem Termin, der gerade bearbeitet wurde (sonst die erste Zeile). */
     private void zurTagesansicht(Ev ziel) {
         druck.wechsel();
+        if (fFeld != null) fFeld.hideKeyboard();   // sonst haelt die Tastatur das verschwundene Feld fuer offen und schluckt die Mitteltaste
         mode = 1;
         day.open();
         if (ziel != null) day.waehle(ziel);
-        setContentView(day);
+        blatt(day);
     }
 
     /** Zurueck zum geoeffneten Termin (Einzelheiten), aus dem Aktionen, Rueckfrage oder Formular kamen. */

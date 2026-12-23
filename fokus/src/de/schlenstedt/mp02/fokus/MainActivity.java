@@ -134,7 +134,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         liste.setVisibility(list ? View.VISIBLE : View.GONE);
         view.setVisibility(list ? View.GONE : View.VISIBLE);
         ja = null;
-        if (list) { fill(liste.selected()); if (running()) liste.status(getString(R.string.still_running)); }
+        if (list) { fill(liste.selected()); if (running()) liste.status(getString(Ende.st(this).getBoolean("on", false) ? R.string.still_running : R.string.pause)); }
         view.invalidate();
     }
 
