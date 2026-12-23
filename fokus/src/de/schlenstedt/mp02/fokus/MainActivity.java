@@ -259,18 +259,20 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
         void breath(Canvas c, SharedPreferences s) {
             int r = s.getInt("rate", 6);
+            float rand = Punkt.MP02 ? 20 : Punkt.FOCUS_X;
             long all = Atem.cycle(r), t = (System.currentTimeMillis() - s.getLong("since", 0)) % all;
             long in = (long) (all * Atem.IN);
             float f = t < in ? (float) t / in : 1f - (float) (t - in) / (all - in);
             f = (float) (0.5 - 0.5 * Math.cos(Math.PI * f));
-            float cx = getWidth() / 2f, cy = getHeight() / 2f + 8 * k;
-            float rad = 10 + f * Math.min(getHeight() / 2f - 30 * k, getWidth() / 2f - 10 - 5 * k); // hohe Bildschirme: die Breite begrenzt
+            float oben = 50 * k, unten = getHeight() - (Punkt.MP02 ? 18 * k : 0); // Luft zur Zeile darueber und zum Rand
+            float cx = getWidth() / 2f, cy = (oben + unten) / 2f;
+            float rad = 10 + f * (Math.min((unten - oben) / 2f, getWidth() * 0.4f) - 10); // hohe Bildschirme: die Breite begrenzt
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(Punkt.FG);
             c.drawCircle(cx, cy, rad, p);
-            text(c, getString(t < in ? R.string.breathe_in : R.string.breathe_out), Punkt.ROW_X, 28 * k, Punkt.ROW_T, Punkt.DIM);
+            text(c, getString(t < in ? R.string.breathe_in : R.string.breathe_out), rand, 30 * k, Punkt.ROW_T, Punkt.DIM);
             String min = beenden ? getString(R.string.again_0_end) : (System.currentTimeMillis() - s.getLong("since", 0)) / 60000 + " min";
             p.setTextSize(Punkt.ROW_T * k);
-            text(c, min, getWidth() - Punkt.ROW_X - p.measureText(min), 28 * k, Punkt.ROW_T, Punkt.DIM);
+            text(c, min, getWidth() - rand - p.measureText(min), 30 * k, Punkt.ROW_T, Punkt.DIM);
         }
     }
 }

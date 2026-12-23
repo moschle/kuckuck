@@ -228,20 +228,27 @@ public final class Punkt {
         return new java.text.SimpleDateFormat(muster, java.util.Locale.getDefault()).format(d).replace(".", "");
     }
 
+    /** Uhrzeit im Muster nach der Einstellung des Telefons: „HH:mm“ wird bei 12 Stunden zu „h:mm a“. */
+    public static String stunden(Context c, String muster) {
+        return android.text.format.DateFormat.is24HourFormat(c) ? muster : muster.replace("HH:mm", "h:mm a");
+    }
+
     public static String uhrzeit(Context c) {
         return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm", java.util.Locale.getDefault()).format(new java.util.Date());
     }
 
     /** Schonend laden haelt bei 80 % an: dann sind 80 % das neue 100 %, darueber bleibt die Anzeige bei 100 %.
      *  Nur solange der Ladedienst laeuft (er traegt Androids Startzaehler ein), sonst der echte Stand. */
-    public static int akkuAnzeige(Context c, int echt) {
+    public static int akkuAnzeige(Context c, int echt) { return schonend(c) ? Math.min(100, (echt * 100 + 40) / 80) : echt; }
+
+    /** Schonend laden ist gewaehlt und der Ladedienst laeuft. */
+    public static boolean schonend(Context c) {
         try {
             android.content.ContentResolver r = c.getContentResolver();
             int start = android.provider.Settings.Global.getInt(r, "boot_count", 0);
-            if (start == 0 || android.provider.Settings.Global.getInt(r, "mp02_laden", 0) != 1
-                || android.provider.Settings.Global.getInt(r, "mp02_laden_dienst", 0) != start) return echt;
-            return Math.min(100, (echt * 100 + 40) / 80);
-        } catch (Exception e) { return echt; }
+            return start != 0 && android.provider.Settings.Global.getInt(r, "mp02_laden", 0) == 1
+                && android.provider.Settings.Global.getInt(r, "mp02_laden_dienst", 0) == start;
+        } catch (Exception e) { return false; }
     }
 
     private static long akkuSeit; private static String akkuText = "";
