@@ -25,10 +25,14 @@ machen“ im Assistenten.
 - [ ] Verpasster Anruf: Zähler am Startbildschirm, verschwindet nach dem Öffnen der Anrufliste
 - [ ] Notruf: 112 im Wählfeld eingeben – „Anrufen“ wird angeboten. **Nicht wirklich anrufen** (Notrufe nie zum Testen auslösen).
 - [ ] Helfer: Bildschirm am Ohr (Vorhang) funktioniert auch mit unserem Gesprächsbildschirm
+### Emojis
+- [ ] Nachricht mit 🙂 🤣 🤔 👍🏽 ❤️ in Nachrichten und Chat: alle einfarbig, keine Kästchen, Zeilenhöhe wie sonst
+- [ ] Sternchen lang, dann hoch: letzte Seite mit den neueren Emojis; ein Druck schreibt das Zeichen
 ### Tastatur (TT9)
 - [ ] Sternchen öffnet die Tafel, auch in Passwortfeldern und in AnkiDroid; jede Taste schreibt ihr Zeichen, Sternchen blättert, Zurück schließt nur die Tafel
 - [ ] Raute im Wort: groß, ganz groß, klein; danach geht es normal weiter; ohne Wort: Worterkennung, abc, 123; lang: Sprache wechselt
 - [ ] 0 zweimal schnell nach einem Wort: Punkt und Leerzeichen, das nächste Wort beginnt groß; Zurück lang löscht alles
+- [ ] Persisch: می + 1 + خواهم ergibt einen Halbabstand, Wort + 1 + 0 einen Punkt; ی und ک kommen vor den arabischen Formen; Chat, Nachrichten und Notizen zeigen persische Absätze rechtsbündig
 - [ ] Nach dem Update sind Deutsch und Englisch ohne neues Laden da
 ### Nachrichten
 - [ ] Als Standard setzen; SMS empfangen bei geschlossenem App-Prozess (nach Neustart): gespeichert, **ein** Ton, Zähler am Startbildschirm
@@ -112,6 +116,8 @@ machen“ im Assistenten.
 - [ ] Helfer: „Warmes Licht“ einschalten – wird der Bildschirm gelblich? (sonst schaltet Punkt das Nachtlicht im Vendor-Teil ab)
 - [ ] Gespräch mit digitalem USB-C-Headset: Bildschirm darf nicht schwarz werden
 - [ ] Hören: Hörbuch mit mehreren Dateien bei ausgeschaltetem Bildschirm über ein Dateiende laufen lassen (Kapitelwechsel muss klappen); Schlaf-Timer 15 min testen
+- [x] Hören: lange M4B mit Kapiteln: 4/6 springt zum Kapitel, Stelle bleibt nach Wechsel zum Startbildschirm, zu Musik und beendeter App (23.12.2026, stumm geprüft)
+- [ ] Hören: M4B mit Ton: nach einem Kapitelsprung keine Stille; Stelle bleibt nach einem Anruf und nach dem Ausschalten (bisher nur im Emulator)
 - [ ] Sensor Startbildschirm: nach Neustart adb shell dumpsys sensorservice → Modus RESTRICTED, Beschleunigung nicht aktiv; Ohr-Erkennung im Gespräch geht trotzdem
 - [ ] Anruf: Annehmen-Taste lang → Lautsprecher? kurz → normal? Im Gespräch hoch auf dem Namen = Lautstärke? Handlungen darunter erreichbar? Hochheben einmal einschalten und testen
 - [ ] Helfer › Anzeige: Helligkeit und Wärme auf der Punktskala wirken sofort; „Tag und Nacht: feste Zeiten“ schaltet zur eingestellten Zeit um

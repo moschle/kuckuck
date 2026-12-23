@@ -34,6 +34,8 @@ import java.util.Locale;
  * Lebenszyklus (Android 8): Die App bindet den Dienst, solange sie sichtbar ist. Beim Abspielen startet er sich selbst
  * als Vordergrunddienst; zehn Minuten nach einer Pause des Nutzers ist er wieder ein gewoehnlicher Dienst, den Android im
  * Hintergrund beenden darf – die Stelle ist dann gespeichert, "Weiterhoeren" setzt dort fort.
+ * Die Stelle (Datei und Millisekunde) wird alle zehn Sekunden gesichert, dazu bei jeder Pause, jedem Sprung und Dateiwechsel,
+ * beim Wechsel zu etwas anderem und beim Ausschalten.
  * Kurze Unterbrechung (Anruf, Navigationsansage): nur anhalten, Vordergrund und Audiofokus behalten, danach weiter.
  */
 public class PlayerService extends Service {
@@ -47,6 +49,9 @@ public class PlayerService extends Service {
     Lib.Track track;
     String interpret = ""; // Interpret bzw. Autor der laufenden Datei, "" = unbekannt
     int idx;
+    Kapitel[] kapitel = Kapitel.KEINE; // der laufenden Datei (M4B); leer = keine
+    private String kapitelVon = "";    // Datei, zu der sie gehoeren
+    private boolean kapitelOffen;      // werden noch gelesen
     float speed = 1f;
     int sleepStep;
     long sleepAt;
@@ -58,6 +63,9 @@ public class PlayerService extends Service {
     private WifiManager.WifiLock wifi;
     private final Handler h = new Handler();
     private boolean noisyRegistered;
+    private final BroadcastReceiver aus = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { if (playing()) save(); } // Telefon geht aus oder startet neu
+    };
 
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { pause(); }
@@ -75,10 +83,11 @@ public class PlayerService extends Service {
     void sleepNow() { sleepAt = 0; sleepStep = 0; Wach.cancel(this, Wach.SCHLAF); pause(); }
 
     /** Wecker kurz vor Dateiende, damit der Wechsel zur naechsten Datei auch bei schlafendem Prozessor klappt. */
-    private void planEnd() {
+    private void planEnd() { planEnd(position()); }
+    private void planEnd(long ab) {
         Wach.cancel(this, Wach.ENDE);
         if (!playing() || track == null || Lib.live(track) || track.uris[idx].startsWith("http")) return;
-        long rest = (long) ((duration() - position()) / Math.max(0.5f, speed));
+        long rest = (long) ((duration() - ab) / Math.max(0.5f, speed));
         if (rest > 0) Wach.at(this, Wach.ENDE, System.currentTimeMillis() + Math.max(0, rest - 1500));
     }
 
@@ -115,6 +124,7 @@ public class PlayerService extends Service {
         wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL, "hoeren");
         wifi.setReferenceCounted(false);
         halter = einOffload();
+        registerReceiver(aus, new IntentFilter(Intent.ACTION_SHUTDOWN));
         h.postDelayed(tick, 10000);
     }
 
@@ -189,6 +199,7 @@ public class PlayerService extends Service {
         session.release();
         if (noisyRegistered) unregisterReceiver(noisy);
         noisyRegistered = false;
+        unregisterReceiver(aus);
         stopForeground(true); // Anzeige "pausiert" waere ohne Dienst nur noch ein Rest
         blockerWeg();
         S = null;
@@ -227,6 +238,7 @@ public class PlayerService extends Service {
         wantPlay = autoplay;
         error = "";
         interpretLesen(track, i);
+        kapitelLesen(track, i);
         mp = new MediaPlayer();
         boolean stream = track.uris[i].startsWith("http");
         // With the holder (blockerStart(), msm8909 only) local files run via PCM, so the CPU must stay awake for them too.
@@ -235,22 +247,26 @@ public class PlayerService extends Service {
         final long seekTo = startMs;
         mp.setOnPreparedListener(m -> {
             prepared = true;
-            if (seekTo == VOM_ENDE) m.seekTo(Math.max(0, m.getDuration() - 30000)); // zurueck ueber die Kapitelgrenze
-            else if (seekTo > 0 && seekTo < m.getDuration() - 2000) m.seekTo((int) seekTo);
+            // VOM_ENDE: zurueck ueber die Dateigrenze. Ganz am Schluss gespeichert: die letzten Sekunden, nicht die Datei von vorn
+            long ziel = seekTo == VOM_ENDE ? Math.max(0, m.getDuration() - 30000) : Math.min(seekTo, Math.max(0, m.getDuration() - 2000));
+            if (ziel > 0) m.seekTo((int) ziel);
+            if (m.getDuration() > 0) save(ziel); // sonst fehlte ein Dateiwechsel in der Pause, wenn Android den Dienst beendet
             if (wantPlay) play();
             update();
         });
         mp.setOnCompletionListener(m -> next());
-        mp.setOnErrorListener((m, what, extra) -> { error = getString(R.string.playback_error, what); prepared = false; wantPlay = false; ende(); return true; });
+        mp.setOnErrorListener((m, what, extra) -> { error = getString(R.string.playback_error, what); wantPlay = false; if (mp == m) release(); ende(); return true; }); // release: der naechste Druck oeffnet neu, an der gesicherten Stelle
         try {
             String u = track.uris[idx];
-            mp.setDataSource(u);
+            Quelle q = Quelle.fuer(u);
+            if (q != null) mp.setDataSource(q); else mp.setDataSource(u);
             if (u.startsWith("http") && autoplay) wifi.acquire(); // nur wenn gleich gespielt wird
             final MediaPlayer m = mp;
-            Runnable los = () -> { if (mp == m) try { m.prepareAsync(); } catch (Exception e) { error = getString(R.string.file_unreadable); update(); } };
+            Runnable los = () -> { if (mp == m) try { m.prepareAsync(); } catch (Exception e) { error = getString(R.string.file_unreadable); release(); update(); } };
             if (halter && !stream) { blockerWeg(); blockerStart(los); if (!autoplay) h.postDelayed(blockerStop, 30000); } else los.run();
         } catch (Exception e) {
             error = getString(R.string.file_unreadable);
+            release();
         }
         update();
     }
@@ -266,6 +282,19 @@ public class PlayerService extends Service {
         }, "interpret").start();
     }
 
+    private void kapitelLesen(Lib.Track t, int i) {
+        String u = t.uris[i];
+        if (u.equals(kapitelVon)) return;
+        kapitelVon = u;
+        kapitel = Kapitel.KEINE;
+        kapitelOffen = !t.key.startsWith("m:") && Kapitel.moeglich(u);
+        if (!kapitelOffen) return;
+        new Thread(() -> {
+            Kapitel[] k = Kapitel.lesen(u);
+            h.post(() -> { if (u.equals(kapitelVon)) { kapitel = k; kapitelOffen = false; } });
+        }, "kapitel").start();
+    }
+
     static final long VOM_ENDE = -1; // Startstelle: kurz vor Dateiende
 
     private void next() {
@@ -273,6 +302,10 @@ public class PlayerService extends Service {
         if (idx + 1 < track.uris.length) { load(idx + 1, 0, true); return; }
         pos.edit().remove(track.key).putBoolean("done_" + track.key, true).apply();
         wantPlay = false;
+        release(); // zu Ende: nichts mehr zu sichern, und ein neuer Druck beginnt vorn statt bei der letzten Datei
+        idx = 0;
+        kapitel = Kapitel.KEINE;
+        kapitelVon = "";
         ende();
     }
 
@@ -330,7 +363,9 @@ public class PlayerService extends Service {
         if (mp != null && prepared && mp.isPlaying()) {
             mp.pause();
             // Beim Weiterhoeren ein paar Sekunden zurueck, damit der Faden nicht reisst
-            long zurueck = Math.max(0, mp.getCurrentPosition() - 3000);
+            long jetzt = mp.getCurrentPosition(), zurueck = Math.max(0, jetzt - 3000);
+            int kap = Kapitel.bei(kapitel, jetzt);
+            if (kap >= 0) zurueck = Math.max(zurueck, Math.min(jetzt, kapitel[kap].ms)); // aber nicht ins vorige Kapitel
             mp.seekTo((int) zurueck);
             save(zurueck); // seekTo ist asynchron: den berechneten Wert speichern, nicht getCurrentPosition()
         } else save();
@@ -360,9 +395,13 @@ public class PlayerService extends Service {
         long t = mp.getCurrentPosition() + d;
         if (t < 0) { if (idx > 0 && d < 0) { load(idx - 1, VOM_ENDE, wantPlay); return; } t = 0; }
         if (t >= mp.getDuration()) { if (idx + 1 < track.uris.length) { load(idx + 1, 0, wantPlay); return; } t = mp.getDuration() - 1000; }
-        mp.seekTo((int) t);
-        save();
-        planEnd();
+        springeZu(t);
+    }
+
+    private void springeZu(long ms) {
+        mp.seekTo((int) ms);
+        save(ms);
+        planEnd(ms);
         update();
     }
 
@@ -373,10 +412,35 @@ public class PlayerService extends Service {
 
     void chapter(int d) {
         if (track == null) return;
+        if (kapitelOffen || kapitel.length > 0 && busy()) return; // Augenblick nach dem Oeffnen: sonst spraenge es gleich zur naechsten Datei
+        if (kapitel.length > 0 && mp != null && prepared) {
+            long jetzt = mp.getCurrentPosition();
+            int k = Kapitel.bei(kapitel, jetzt), z = k + d;
+            if (d < 0 && jetzt - (k < 0 ? 0 : kapitel[k].ms) > 5000) z = k; // erst an den Anfang des Kapitels
+            if (z >= 0 && z < kapitel.length && kapitel[z].ms < mp.getDuration()) { springeZu(kapitel[z].ms); return; }
+            if (d < 0 && (idx == 0 || k < 0 && jetzt > 5000)) { springeZu(0); return; }
+            if (d < 0) { letztesKapitel(track, idx); return; }
+        }
         int n = idx + d;
         if (d < 0 && mp != null && prepared && mp.getCurrentPosition() > 5000) n = idx; // erst an den Anfang des Kapitels
         if (n < 0 || n >= track.uris.length) return;
         load(n, 0, wantPlay || playing());
+    }
+
+    /** Vom ersten Kapitel einer Datei zurueck: zum letzten Kapitel der Datei davor, nicht an deren Anfang. */
+    private void letztesKapitel(Lib.Track t, int i) {
+        new Thread(() -> {
+            Kapitel[] k = Kapitel.lesen(t.uris[i - 1]);
+            h.post(() -> { if (track == t && idx == i) load(i - 1, k.length == 0 ? 0 : k[k.length - 1].ms, wantPlay || playing()); });
+        }, "kapitel").start();
+    }
+
+    /** „3/12 · Name“, wie bei Musik; "" ohne Kapitel. */
+    String kapitelZeile() {
+        int k = prepared ? Kapitel.bei(kapitel, position()) : -1;
+        if (k < 0) return "";
+        String nr = (k + 1) + "/" + kapitel.length;
+        return kapitel[k].name.isEmpty() ? getString(R.string.chapter_n, nr) : nr + " · " + kapitel[k].name;
     }
 
     void speed(float d) {

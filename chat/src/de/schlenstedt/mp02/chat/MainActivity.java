@@ -27,6 +27,7 @@ import android.widget.TextView;
 import de.schlenstedt.mp02.ui.Eingabe;
 import de.schlenstedt.mp02.ui.Faden;
 import de.schlenstedt.mp02.ui.Punkt;
+import de.schlenstedt.mp02.ui.Richtung;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -287,11 +288,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
     }
 
-    static String wann(long ts) {
+    String wann(long ts) {
         Calendar c = Calendar.getInstance(), heute = Calendar.getInstance();
         c.setTimeInMillis(ts);
         boolean gleich = c.get(Calendar.YEAR) == heute.get(Calendar.YEAR) && c.get(Calendar.DAY_OF_YEAR) == heute.get(Calendar.DAY_OF_YEAR);
-        return new SimpleDateFormat(gleich ? "HH:mm" : "d MMM HH:mm", Locale.getDefault()).format(new Date(ts));
+        return new SimpleDateFormat(Punkt.stunden(this, gleich ? "HH:mm" : "d MMM HH:mm"), Locale.getDefault()).format(new Date(ts));
     }
 
     void ladeListe() {
@@ -471,7 +472,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 default: t = body;
             }
             boolean ich = m.optBoolean("own");
-            String kopf = (gruppe && !ich ? m.optString("from") + " · " : "") + wann(m.optLong("ts"));
+            String kopf = (gruppe && !ich ? Richtung.name(m.optString("from")) + " · " : "") + wann(m.optLong("ts"));
             Faden.B b = new Faden.B(i, t, kopf, ich, 0);
             b.eid = m.optString("id"); b.art = art; b.medium = !m.optString("media").isEmpty();
             l.add(b);

@@ -101,7 +101,10 @@ rechte_vergeben() {
   adb shell appops set "$P.helfer" WRITE_SETTINGS allow </dev/null >/dev/null 2>&1
   #    Der Tastendienst ist auf die Tasten des MP02 zugeschnitten: auf anderen Telefonen bleibt er aus.
   if ist_mp02; then
-    adb shell settings put secure enabled_accessibility_services "$P.helfer/.Tasten" </dev/null
+    #  Bahn liest den DB Navigator ueber eine eigene Bedienungshilfe; sie kommt dazu, der Tastendienst bleibt.
+    hilfen="$P.helfer/.Tasten"
+    adb shell pm list packages "$P.bahn" </dev/null | tr -d '\r' | grep -qx "package:$P.bahn" && hilfen="$hilfen:$P.bahn/.Dienst"
+    adb shell settings put secure enabled_accessibility_services "$hilfen" </dev/null
     adb shell settings put secure accessibility_enabled 1 </dev/null
   fi
   #    Wecker: darf klingelnd auf den Bildschirm, auch wenn das Telefon schlaeft (ab Android 10 sonst gesperrt)
@@ -315,6 +318,28 @@ _ohnebide_zurueck() {
               "The system with BIDE is back (no data lost). After it has started, run the assistant again and skip step 4.")"
 }
 
+# WLAN-Call (Telefonieren ueber WLAN, nur MP02). Voraussetzung sind drei Zeilen in der build.prop des Systemabbilds
+# (wlancall.sh, Schritt 4); „adb shell“ darf sie auf Punkts Firmware nicht setzen. Hier nur der Schalter in den Einstellungen.
+# Android 8.1 fuehrt ihn je SIM (Schluessel mit angehaengter Nummer der SIM-Karte in der Liste) und einmal ohne Nummer.
+wlancall_moeglich() { [ "$(adb shell getprop persist.dbg.wfc_avail_ovr </dev/null | tr -d '\r')" = 1 ] && [ "$(adb shell getprop persist.data.iwlan.enable </dev/null | tr -d '\r')" = true ]; }
+wlancall_schluessel() {   # vorhandene Schluessel und die Nummern der eingelegten SIM-Karten
+  { echo ""; adb shell settings list global </dev/null | tr -d '\r' | sed -n 's/^wfc_ims_enabled\([0-9][0-9]*\)=.*/\1/p'
+    adb shell dumpsys isub </dev/null 2>/dev/null | tr -d '\r' | grep -oE '\{id=[0-9]+' | tr -dc '0-9\n'; } | sort -u
+}
+wlancall_einschalten() {   # 2 = WLAN bevorzugt
+  local n; for n in $(wlancall_schluessel) ""; do
+    adb shell settings put global "wfc_ims_enabled$n" 1 </dev/null; adb shell settings put global "wfc_ims_mode$n" 2 </dev/null
+  done
+  adb shell settings put global mp02_wlancall 1 </dev/null
+}
+wlancall_ausschalten() {   # nur, wenn der Assistent es eingeschaltet hat; die Zeilen im Abbild nimmt zurueck.sh mit der Sicherung zurueck
+  [ "$(adb shell settings get global mp02_wlancall </dev/null | tr -d '\r')" = 1 ] || return 0
+  local n; for n in $(wlancall_schluessel) ""; do
+    adb shell settings put global "wfc_ims_enabled$n" 0 </dev/null; adb shell settings delete global "wfc_ims_mode$n" </dev/null >/dev/null
+  done
+  adb shell settings delete global mp02_wlancall </dev/null >/dev/null
+}
+
 # Anleitung zum Entsperren (Bootloader, lk2nd, Installationssperre in services.jar) – von remowashere, MIT
 ENTSPERREN_URL="https://github.com/moschle/punkt-mp02-gen1-unlock"   # Fork von remowashere/punkt-mp02-gen1-unlock (MIT)
 
@@ -325,11 +350,11 @@ sperre_pruefen() {
   SPERRE_AUSGABE=$(adb install -r "$1" </dev/null 2>&1)
   case "$SPERRE_AUSGABE" in
     *INSTALL_FAILED_NOT_SUPPORT*)
-      tx "Dieses MP02 laesst noch keine eigenen Apps zu (INSTALL_FAILED_NOT_SUPPORT)." \
-         "This MP02 does not accept your own apps yet (INSTALL_FAILED_NOT_SUPPORT)."
-      tx "Punkts Firmware sperrt „adb install“. Zuerst entsperren: Bootloader, lk2nd und die Installationssperre in services.jar." \
-         "Punkt's firmware blocks “adb install”. Unlock first: bootloader, lk2nd and the install gate in services.jar."
-      tx "Anleitung (von remowashere): $ENTSPERREN_URL" "Guide (by remowashere): $ENTSPERREN_URL"
+      tx "  Dieses MP02 laesst noch keine eigenen Apps zu. Mit Punkts Firmware ist das normal, nichts ist kaputt." \
+         "  This MP02 does not accept your own apps yet. That is normal with Punkt's firmware, nothing is broken."
+      tx "  Es muss einmal entsperrt werden (Meldung des Telefons: INSTALL_FAILED_NOT_SUPPORT)." \
+         "  It has to be unlocked once (the phone's message: INSTALL_FAILED_NOT_SUPPORT)."
+      tx "  Hintergrund (von remowashere): $ENTSPERREN_URL" "  Background (by remowashere): $ENTSPERREN_URL"
       return 1 ;;
     *Success*) return 0 ;;
     *) return 2 ;;

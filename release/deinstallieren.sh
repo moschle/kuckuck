@@ -2,6 +2,7 @@
 # Entfernt kuckuck (Stufe 1) und stellt Punkts Ausgangszustand wieder her.
 # Vorher im Helfer „Farben“ auf „Punkt-Grün“ stellen: Nur so kommt Punkts gesichertes Hintergrundbild zurück.
 cd "$(dirname "$0")"
+[ -d tools ] && export PATH="$PWD/tools:$PATH"   # beigelegtes adb und fastboot, wie in entsperren.sh
 . ./gemeinsam.sh   # App-Liste (apps.txt) und Punkts ersetzte Apps
 ist_mp02 && read -r -p "$(tx "Farben im Helfer auf Punkt-Grün gestellt? Enter = weiter " "Colors in Helper set to Punkt green? Enter = continue ")" _
 # Erst Punkts Apps wieder einschalten und zum Standard machen, dann unsere entfernen – nie ohne Startbildschirm/Telefon dastehen
@@ -34,6 +35,7 @@ fi
 if [ "$(adb shell settings get global mp02_netz_vorher </dev/null | tr -d '\r')" = 1 ]; then   # Netzsperre wie vorher (siehe netzsperre_pruefen)
   adb shell settings put global restricted_networking_mode 1; adb shell settings delete global mp02_netz_vorher
 fi
+ist_mp02 && wlancall_ausschalten                             # WLAN-Call: Schalter zurueck (die Zeilen im Systemabbild nimmt zurueck.sh)
 adb shell settings put global low_power 0                    # falls der Ruhemodus des Helfers noch an war
 adb shell settings put global zen_mode 0                     # falls die Schlafenszeit des Weckers gerade „Nicht stören“ hielt
 W=5; ist_mp02 || W=1   # andere Telefone: Startbildschirm, Telefon und SMS fallen beim Entfernen von selbst auf die Apps des Telefons zurueck

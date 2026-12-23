@@ -306,7 +306,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Calendar c = Calendar.getInstance(), heute = Calendar.getInstance();
         c.setTimeInMillis(d);
         boolean gleich = c.get(Calendar.YEAR) == heute.get(Calendar.YEAR) && c.get(Calendar.DAY_OF_YEAR) == heute.get(Calendar.DAY_OF_YEAR);
-        return new SimpleDateFormat(gleich ? "HH:mm" : getString(R.string.date_time_pattern), Locale.getDefault()).format(new Date(d));
+        return new SimpleDateFormat(Punkt.stunden(this, gleich ? "HH:mm" : getString(R.string.date_time_pattern)), Locale.getDefault()).format(new Date(d));
     }
 
     /** Beim ersten Oeffnen erst die juengsten Gespraeche (sofort etwas zu sehen), gleich danach alle. */

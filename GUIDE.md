@@ -12,10 +12,11 @@ OK = open · Back or "Later" = skip · after returning, the next step follows. A
 
 ## Writing text (TT9)
 The keys are those of Punkt's own keyboard.
-- **Star:** table of symbols. Each key writes the symbol in its place, star turns the page, up/down and OK select, Back closes. Long: emojis.
+- **Star:** table of symbols. Each key writes the symbol in its place, star turns the page, up/down and OK select, Back closes. Long: emojis. The newer ones (🙂 🤣 🤔 🥰 …) follow Punkt's own; on the first page, up goes straight to the end.
 - **Hash:** upper and lower case while writing, for this word only (in abc for this letter). With nothing started: predictive text, abc, 123. Long: change the language.
 - **0:** space; twice quickly after a word: full stop and space. **1:** punctuation marks, press repeatedly.
 - **Digit held:** the digit itself. **Up/down:** select a suggestion, **OK** accepts it. **Back:** delete one character, held everything.
+- **Persian:** switch it on in the settings of TT9 (downloads the dictionary, about 3 MB), then change to it with long hash. 1 within a word shows it with a full stop; keep typing and it becomes the half-space (می + 1 + خواهم). 1 again: comma, question mark and so on.
 - In number and phone fields star and hash write themselves; in phone fields 0 held is a +.
 
 ## Home screen
@@ -45,6 +46,16 @@ While the phone is locked and the screen is on, Back, long Back and long * work 
 **Settings of the home screen** (up › Home screen):
 - **Menu:** choose for each app: *On top*, *In Applications* or *Hidden*. *Move* changes the order of the apps on top: up/down moves, OK finishes. Newly installed apps appear in *Applications*.
 - **Notifications:** switch each app on or off. Apps you installed yourself start on, preinstalled ones off. The installer grants the access; on the MP02 it takes effect after the next restart.
+
+## Wi-Fi with a sign-in page (train, library, hotel)
+Connect to the Wi-Fi as usual. If it wants a sign-in, the idle screen says "Wi-Fi needs sign-in": down, then OK on **Sign in** (also in the status menu or menu › Applications › **Wi-Fi sign-in**).
+- Buttons, check boxes and fields of the page are shown as a list, below them **Read the text** and the links. OK presses the button, ticks the box or opens the field; in a field OK saves.
+- If a button accepts terms of use, the phone asks first. Nothing is accepted or filled in by itself, and nothing is stored.
+- "Internet works": done, the app closes.
+- If that does not work: **Show page**. Up/down jumps from button to button, 2 4 6 8 move the pointer, OK taps.
+- "Not secure. Open anyway?": the page's certificate is wrong. Do not enter a password then.
+- If the sign-in expires later, the phone notices when the screen is switched on (every 3 min at most).
+- The idle screen can only say so if Android looks for sign-in pages. On the MP02 this is off by default; open the app by hand then, it checks for itself. To turn it on from a computer: `adb shell settings put global captive_portal_mode 1` (back: `0`), then Wi-Fi off and on. The phone then briefly asks Google on every network connection. For another address set `captive_portal_http_url` (it has to answer with 204) and `captive_portal_use_https 0`.
 
 ## Phone (call log and dial pad)
 OK opens the entry, OK again shows the time of each call; down: Call, Send message, Save number (new or existing contact) or Show contact, Delete · call key calls right away · a digit opens the dial pad · above the list: Delete all, Missed calls
@@ -120,6 +131,7 @@ OK start/pause/continue · 4/6 breathing pace or time · 0 twice ends · Back: l
 - **Settings**: default for all alarms and for the bedtime alarm; "Good morning" on/off.
 - **Bedtime**: going to bed and waking up for Mon–Fri and Sat–Sun (the wake-up day counts: Fri→Sat is weekend, Sun→Mon a weekday). At bedtime Do not disturb (favourites and repeat callers get through, alarms always), optionally Wi-Fi and Bluetooth off (mobile data stays on; if you rely on Wi-Fi calling you cannot be reached then) and the screen dim and warm via the Helper, a reminder 30 min before (these three under "At night", OK switches the circle), "Fall asleep with" soundscape or audiobook with a timer. At wake-up time the alarm rings and Do not disturb ends.
 - **Good morning** after the alarm (or at the first look at the phone after wake-up time): clock, greeting and one line of weather · down shows the weather and today's events as a list, Back returns to the greeting, OK or 0 closes. Data from `/sdcard/MP02/wetter.txt` (written by Weather) and `/sdcard/MP02/heute.txt` (written by Calendar).
+- **Battery log** (Helper › Display, off by default): one line per percent and whenever the cable goes in or out, with level, current, screen time and the apps used, in `Android/data/de.schlenstedt.mp02.helfer/files/akku.csv`. It never wakes the phone, and the file stays on the phone.
 
 ## Weather
 1/3 change place · 0 weather here · * reload

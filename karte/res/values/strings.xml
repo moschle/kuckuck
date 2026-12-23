@@ -27,7 +27,6 @@
     <string name="home_missing">No home yet: search a place, Dot, Save as home</string>
     <string name="start_point">Starting point</string>
     <string name="no_route">No route found</string>
-    <string name="walk_summary">%1$s · %2$d min on foot</string>
     <string name="turn_left">Left</string>
     <string name="turn_right">Right</string>
     <string name="turn_slight_left">Slight left</string>
@@ -39,14 +38,7 @@
     <string name="step_depart">Start</string>
     <string name="step_roundabout">At the roundabout</string>
     <string name="arrived">Destination reached</string>
-    <string name="destination">destination</string>
-    <string name="destination_in">Destination in %1$s: %2$s</string>
-    <string name="in_distance">In %1$s: %2$s</string>
-    <string name="board_at">stop %1$s, %2$s at %3$s towards %4$s</string>
-    <string name="ride_board">%1$s at %2$s towards %3$s</string>
-    <string name="stops_left">%1$d more stops, then get off: %2$s</string>
-    <string name="next_stop_get_off">Next stop: %1$s – get off</string>
-    <string name="get_off">Get off: %1$s</string>
+    <string name="get_off">Get off</string>
     <string name="track">pl. %1$s</string>
     <string name="no_connection_found">No connection found</string>
     <string name="service_unreachable">Timetable service unreachable</string>
@@ -58,9 +50,6 @@
     <string name="mode_train">Train</string>
     <string name="direct">direct</string>
     <string name="transfers">%1$d× change</string>
-    <string name="walk_leg">Walk %1$d min to %2$s</string>
-    <string name="leg_detail">from %1$s · arr. %2$s %3$s · %4$d stops</string>
-    <string name="cancelled_upper">CANCELLED</string>
     <string name="cancelled">cancelled</string>
     <string name="now">now</string>
     <string name="as_of">As of %1$s</string>
@@ -75,6 +64,7 @@
     <string name="mode_now_transit">Mode: bus and train</string>
     <string name="mode_now_walk">Mode: on foot</string>
     <string name="hint_results">Dot menu · 0 save as home · # search</string>
+    <string name="hint_recent">Dot menu · 0 twice remove · # search</string>
     <string name="hint_trips">4 earlier · 6 later · 5 return trip</string>
     <string name="hint_favs">Dot departures · 0 twice remove · # search</string>
     <string name="common_no_access">No access</string>
@@ -87,4 +77,11 @@
     <string name="setup_home_hint">Type your address, then Dot to search</string>
     <string name="setup_home_pick">Choose your home, then press 0 to save it</string>
     <string name="stop_plain">Stop</string>
+    <string name="buy_ticket">Buy ticket</string>
+    <string name="destination_title">Destination</string>
+    <string name="stops_n">%1$d stops</string>
+    <string name="until">to %1$s</string>
+    <string name="until_at">to %1$s %2$s</string>
+    <string name="walk_to">%1$s to %2$s</string>
+    <string name="in_time">in %1$s</string>
 </resources>

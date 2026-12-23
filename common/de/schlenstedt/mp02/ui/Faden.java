@@ -140,11 +140,12 @@ public final class Faden extends View {
     public static void wrap(Paint p, String s, float w, List<String> out) {
         for (String para : (s == null ? "" : s).split("\n", -1)) {
             if (para.isEmpty()) { out.add(""); continue; }
+            boolean vonRechts = Richtung.vonRechts(para);
             while (!para.isEmpty()) {
                 int n = p.breakText(para, true, w, null);
                 if (n < para.length()) { int sp = para.lastIndexOf(' ', n); if (sp > 0) n = sp + 1; }
                 if (n <= 0) n = 1;
-                out.add(para.substring(0, n).trim());
+                out.add(Richtung.zeile(para.substring(0, n).trim(), vonRechts));
                 para = para.substring(n);
             }
         }
@@ -195,7 +196,7 @@ public final class Faden extends View {
             c.drawPath(weg, p);
             p.setStyle(Paint.Style.FILL);
             float zh = zh(x.g), ty = y + kopfH(x) + (4 - 2 * x.g) * k + zh * 0.8f;
-            for (String z : x.zeilen) { c.drawText(z, bx + 10 * k, ty, p); ty += zh; }
+            for (String z : x.zeilen) { c.drawText(z, Richtung.x(p, z, bx + 10 * k, bx + x.bw - rechts(x)), ty, p); ty += zh; }
         }
     }
 }

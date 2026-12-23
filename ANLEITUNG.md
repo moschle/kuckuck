@@ -12,10 +12,11 @@ Punkt = öffnen · Zurück oder „Später“ = überspringen · nach der Rückk
 
 ## Text schreiben (TT9)
 Die Tasten sind die von Punkts eigener Tastatur.
-- **Sternchen:** Tafel mit Sonderzeichen. Jede Taste schreibt das Zeichen auf ihrem Platz, Sternchen blättert, hoch/runter und Punkt wählen, Zurück schließt. Lang: Emojis.
+- **Sternchen:** Tafel mit Sonderzeichen. Jede Taste schreibt das Zeichen auf ihrem Platz, Sternchen blättert, hoch/runter und Punkt wählen, Zurück schließt. Lang: Emojis. Die neueren (🙂 🤣 🤔 🥰 …) stehen hinter Punkts Emojis; auf der ersten Seite führt hoch direkt ans Ende.
 - **Raute:** beim Schreiben groß und klein, nur für dieses Wort (in abc für diesen Buchstaben). Ist nichts angefangen: Worterkennung, abc, 123. Lang: Sprache wechseln.
 - **0:** Leerzeichen; zweimal schnell nach einem Wort: Punkt und Leerzeichen. **1:** Satzzeichen, mehrfach drücken.
 - **Ziffer lang:** die Ziffer selbst. **Hoch/runter:** Vorschlag wählen, **Punkt** nimmt ihn an. **Zurück:** ein Zeichen löschen, lang alles.
+- **Persisch:** in den Einstellungen von TT9 einschalten (lädt das Wörterbuch, etwa 3 MB), dann mit Raute lang wechseln. Die 1 im Wort zeigt es mit Punkt; tippst du gleich weiter, wird daraus der Halbabstand (می + 1 + خواهم). Noch einmal 1: Komma, Fragezeichen und so weiter.
 - In Zahlen- und Telefonfeldern schreiben Sternchen und Raute sich selbst; im Telefonfeld ist 0 lang ein +.
 
 ## Startbildschirm
@@ -45,6 +46,16 @@ Bei gesperrtem Telefon und eingeschaltetem Bildschirm gelten Zurück, Zurück la
 **Einstellungen der Startseite** (hoch › Startseite):
 - **Menü:** je App *Oben*, *In Anwendungen* oder *Ausgeblendet*. *Verschieben* ändert die Reihenfolge der Apps oben: hoch/runter verschiebt, Punkt beendet. Neu installierte Apps erscheinen in *Anwendungen*.
 - **Benachrichtigungen:** je App an oder aus. Selbst installierte Apps sind anfangs an, vorinstallierte aus. Den Zugriff erteilt die Einrichtung; auf dem MP02 gilt er ab dem nächsten Neustart.
+
+## WLAN mit Anmeldeseite (Zug, Bibliothek, Hotel)
+Mit dem WLAN verbinden wie immer. Verlangt es eine Anmeldung, steht am Ruhebildschirm „WLAN: Anmeldung nötig“: runter, dann Punkt auf **Anmelden** (auch im Statusmenü oder Menü › Anwendungen › **WLAN-Anmeldung**).
+- Knöpfe, Haken und Felder der Seite stehen als Liste da, darunter **Text lesen** und die Links. Punkt drückt den Knopf, setzt den Haken oder öffnet das Feld; im Feld speichert Punkt.
+- Nimmst du mit einem Knopf Nutzungsbedingungen an, fragt das Telefon vorher nach. Von selbst wird nichts angenommen oder ausgefüllt, und nichts wird gespeichert.
+- „Internet geht“: fertig, die App schließt sich.
+- Geht es so nicht: **Seite zeigen**. Hoch/runter springt von Knopf zu Knopf, 2 4 6 8 schieben den Zeiger, Punkt tippt.
+- „Unsicher. Trotzdem öffnen?“: Das Zertifikat der Seite stimmt nicht. Dann kein Passwort eingeben.
+- Läuft die Anmeldung später ab, merkt es das Telefon beim Einschalten des Bildschirms (höchstens alle 3 min).
+- Den Hinweis am Ruhebildschirm gibt es nur, wenn Android nach Anmeldeseiten sucht. Ab Werk ist das am MP02 aus; dann die App von Hand öffnen, sie prüft selbst. Einschalten am Rechner: `adb shell settings put global captive_portal_mode 1` (zurück: `0`), danach das WLAN aus und an. Das Telefon fragt dann bei jeder Netzverbindung kurz bei Google nach. Andere Adresse: `captive_portal_http_url` setzen (sie muss mit 204 antworten), dazu `captive_portal_use_https 0`.
 
 ## Telefon (Anrufliste und Wählfeld)
 Punkt öffnet den Eintrag, nochmals Punkt zeigt die einzelnen Anrufzeiten; runter: Anrufen, Nachricht senden, Nummer speichern (neuer oder vorhandener Kontakt) bzw. Kontakt anzeigen, Löschen · Annehmen-Taste sofort anrufen · Ziffer öffnet das Wählfeld · über der Liste: Alles löschen, Verpasste Anrufe
@@ -120,6 +131,7 @@ Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zu
 - **Einstellungen**: Standard für alle Wecker und das Wecken der Schlafenszeit; „Guten Morgen“ an/aus. Ersetzt „Sanft wecken“ aus dem Helfer.
 - **Schlafenszeit**: Zubettgehen und Aufwachen für Mo–Fr und Sa–So (es zählt der Tag des Aufwachens: Fr→Sa gilt als Wochenende, So→Mo als Werktag). Zur Schlafenszeit Nicht stören (Favoriten und Wiederholer kommen durch, Wecker immer), wahlweise WLAN und Bluetooth aus (mobile Daten bleiben an; wer über WLAN telefoniert, ist dann nachts nicht erreichbar) und Bildschirm dunkel und warm über den Helfer, Erinnerung 30 min vorher (diese drei unter „In der Nacht“, Punkt schaltet den Kreis), „Einschlafen mit“ Klangraum oder Hörbuch mit Timer. Zur Aufwachzeit klingelt der Wecker, Nicht stören endet.
 - **Guten Morgen** nach dem Wecker (bzw. beim ersten Blick aufs Telefon nach der Aufwachzeit): Uhr, Gruß und eine Zeile Wetter · runter zeigt Wetter und Termine von heute als Liste, Zurück führt zum Gruß, Punkt oder 0 schließt. Daten aus `/sdcard/MP02/wetter.txt` (schreibt Wetter beim Laden) und `/sdcard/MP02/heute.txt` (schreibt Kalender beim Abgleich).
+- **Akkuprotokoll** (Helfer › Anzeige, ab Werk aus): eine Zeile je Prozent und beim An- und Abstecken mit Stand, Strom, Schirmzeit und benutzten Apps in `Android/data/de.schlenstedt.mp02.helfer/files/akku.csv`. Weckt das Telefon nie, die Datei bleibt auf dem Telefon.
 
 ## Wetter
 1/3 Ort wechseln · 0 Wetter hier · * neu laden

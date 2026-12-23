@@ -32,7 +32,8 @@ Needed on the computer: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtr
 Tested with stand-ins and the backup of a real MP02 (result byte-identical to the patch that ran on the device); the
 automated run is new, so please report how it goes. Before flashing it also checks: firmware matches the backup, only
 services.jar changed (1 byte of code), battery ≥ 70 %, lk2nd checksum. If power or the cable fails while system is being
-flashed, or Android does not start, there is no known fastboot key on the MP02 – only emergency mode via the board.
+flashed, or Android does not start, `retten.sh` helps with a key combination for fastboot that has been observed on one
+MP02 only (see "Rescue"). Every error message names the next command to type.
 
 Then start the assistant. The following repairs (level 2) remain optional.
 
@@ -132,6 +133,7 @@ Then, in the bootloader, run `zurueck.sh` without `FULL`. If you do not want to 
 | Lock screen registers with the battery meter only once | instead of again and again, which slows the phone down over time. **Not yet run on any device** | `sys/sperrbild.sh` (SystemUI) |
 | The hang-up key reliably leads to the home screen | Punkt's system closes all apps on hang-up and took the kuckuck home screen with it. Has run on one first-generation MP02 | `sys/auflegen.sh` (services.jar) |
 | kuckuck start screen: owl and lettering, the cuckoo call starts with the first frame | included in the package; the assistant puts it into `system.img` before flashing. Sound: Punkt's "Koko", read from your own image (needs ffmpeg, otherwise silent) | `sys/startbild.sh` |
+| Wi-Fi calling (opt-in) | calls over Wi-Fi where the mobile network is weak; the assistant asks before flashing and turns the setting on afterwards (Wi-Fi preferred). `deinstallieren.sh` turns it off, `zurueck.sh` removes it with the image. Shown on one MP02 with Deutsche Telekom and Wi-Fi at about −73 dBm or better; other carriers and emergency calls over Wi-Fi untested. Keep a second way to call for help **No phone has been started from an image changed this way yet.** | `sys/wlancall.sh` |
 | Remove BIDE (BlackBerry check service, app only; experimental, tried by hand on one MP02; *untested*: step 4 has not run on a device yet) | its snapshot at power-on often jams KeyChain, and the phone then never sleeps (measured: CPU 100 % awake, 1.8 %/h with the screen off; without the app 0.9 % awake). Kernel part and system service stay: Android does not start without them. The assistant asks in step 4, keeps `system.img.mitbide` (same system with BIDE, the way back, keeps data) and watches Android for 3 minutes after the flash; if it is not stable it offers to flash that back. Never switch BIDE off while Android runs (`pm disable`): that crashed an MP02 | `sys/ohnebide.sh` |
 | Quiet mode switches off mobile data | needs system rights for the Helper | `patch/system_apps.sh` |
 

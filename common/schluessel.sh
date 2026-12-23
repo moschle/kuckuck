@@ -10,6 +10,9 @@
 ROOT="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 # Private Werkstatt: der Schluessel der installierten Apps liegt in overlay/tools (nie committen)
 if [ -z "${MP02_KEYSTORE:-}" ] && [ -f "$ROOT/overlay/tools/overlay.jks" ]; then MP02_KEYSTORE="$ROOT/overlay/tools/overlay.jks"; MP02_KEYPASS="$(cat "$ROOT/overlay/tools/keypass")"; fi
+# Arbeitsbaum ohne eigenen Schluessel: der des Hauptordners, damit Updates der installierten Apps weiter gehen
+W="${MP02_WERKSTATT:-$HOME/Projects/mp02}"
+if [ -z "${MP02_KEYSTORE:-}" ] && [ -f "$W/overlay/tools/overlay.jks" ]; then MP02_KEYSTORE="$W/overlay/tools/overlay.jks"; MP02_KEYPASS="$(cat "$W/overlay/tools/keypass")"; fi
 KS="${MP02_KEYSTORE:-$ROOT/keys/debug.jks}"
 KA="${MP02_KEY_ALIAS:-mp02}"
 if [ -n "${MP02_KEYPASS:-}" ]; then KP="$MP02_KEYPASS"
@@ -26,4 +29,4 @@ if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -storepass "$KP" -keypass "$KP" -alias "$KA" \
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=MP02 Rebirth Debug" >/dev/null
 fi
-[ -n "$KP" ] || { echo "Passwort fuer $KS fehlt (MP02_KEYPASS oder keys/keypass)" >&2; exit 1; }
+[ -n "$KP" ] || { echo "Passwort fuer $KS fehlt (MP02_KEYPASS oder keys/keypass). Entwicklungsschluessel ohne Passwort: keys/debug.jks loeschen, er wird neu erzeugt; damit signierte Apps danach neu installieren." >&2; exit 1; }

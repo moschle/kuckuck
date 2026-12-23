@@ -70,11 +70,21 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
         super.onResume();
         Punkt.fenster(this);
         if (skalaKey == null && uhrKey == null) fill(liste.selected());
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_POWER_CONNECTED);
+        f.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        registerReceiver(kabel, f);
     }
+
+    /** „Jetzt voll laden“ gibt es nur am Kabel: beim An- und Abstecken neu aufbauen (kurz warten, bis der Ladedienst nachgezogen hat). */
+    private final Runnable kabelNeu = () -> { if (seite == ANZEIGE && skalaKey == null && uhrKey == null) fill(liste.selected()); };
+    private final android.content.BroadcastReceiver kabel = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) { liste.removeCallbacks(kabelNeu); liste.postDelayed(kabelNeu, 800); }
+    };
 
     /** Verlassen mitten in einer Vorschau (Start-Taste, Bildschirm aus): nicht uebernommene Farben und Waerme zuruecknehmen. */
     @Override protected void onPause() {
         super.onPause();
+        unregisterReceiver(kabel); liste.removeCallbacks(kabelNeu);
         if (seite == AUSWAHL && "farbe".equals(wahlKey)) { Farbe.vorschau(this, wahlJetzt); zurueck(); }
         if ("waerme".equals(skalaKey)) skalaEnde();
     }
@@ -124,7 +134,12 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
             Punkt.Item farbig = wert(getString(R.string.signal_color), getResources().getStringArray(R.array.akzent_namen)[akzent()], "akzent");
             farbig.farbpunkt = Punkt.AKZENTE[akzent()];
             it.add(farbig);
-            it.add(wert(getString(R.string.charge_hint), an(get(this, LADEN)), LADEN));
+            if (Laden.da(this)) {
+                it.add(wert(getString(R.string.charging), getResources().getStringArray(R.array.charging_modes)[Laden.schonend(this) ? 0 : 1], Laden.SCHONEND));
+                if (Laden.schonend(this) && Laden.amKabel(this))
+                    it.add(wert(getString(R.string.charge_full_now), an(Laden.glob(this, Laden.EINMAL) == 1), Laden.EINMAL));
+            } else it.add(wert(getString(R.string.charge_hint), an(get(this, LADEN)), LADEN));
+            it.add(wert(getString(R.string.battery_log), an(AkkuBuch.an(this)), AkkuBuch.AN));
             if (!Punkt.MP02) it.add(wert(getString(R.string.idle_screen), getResources().getStringArray(R.array.idle_modes)[Math.max(0, Math.min(3, Punkt.ruheHinweise(this)))], Punkt.RUHE_HINWEISE));
         } else if (seite == TOENE) {   // wie in allen Seiten: erst Punkts Eintraege, darunter unsere
             it.add(new Punkt.Item(getString(R.string.og_sounds), null, "og:Settings$SoundSettingsActivity"));
@@ -411,8 +426,10 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
             return;
         }
         if (k.equals(ZUHAUSE)) { zuhauseUmschalten(); return; }
+        if (k.equals(Laden.EINMAL)) { laden(k, Laden.glob(this, k) == 1 ? 0 : 1); fill(liste.selected()); return; }
         if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
         else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
+        else if (k.equals(AkkuBuch.AN)) putGlob(k, AkkuBuch.an(this) ? 0 : 1);
         else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 4);
         else if (k.equals(SMS_SERVER)) {
@@ -430,6 +447,10 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
             if (k.equals(HELL_AUTO) && get(this, HELL_AUTO)) { if (Hell.istTag(this)) Hell.tagStufe(this, hell()); Hell.auto(this); }
         }
         fill(liste.selected());
+    }
+
+    void laden(String k, long v) {
+        try { Laden.waehle(this, k, v); } catch (Exception ex) { liste.status(getString(R.string.no_permission)); }
     }
 
     void smsSichern() {
@@ -453,6 +474,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
             case "zeit": w = new String[ZEIT.length]; jetzt = 0;
                 for (int i = 0; i < w.length; i++) { w[i] = getString(R.string.seconds, ZEIT[i] / 1000); if (ZEIT[i] <= zeit()) jetzt = i; } break;
             case Warm.MODUS: w = getResources().getStringArray(R.array.warm_modi); jetzt = Warm.modus(this); break;
+            case Laden.SCHONEND: w = getResources().getStringArray(R.array.charging_modes); jetzt = Laden.schonend(this) ? 0 : 1; break;
             case Hell.MODUS: w = getResources().getStringArray(R.array.day_night_modes); jetzt = Hell.modus(this); break;
             default: return false;
         }
@@ -479,6 +501,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
             catch (SecurityException se) { liste.status(getString(R.string.no_permission)); }
         }
         else if (k.equals(Punkt.GESTALTUNG)) { putGlob(k, i); Punkt.farben(this); }
+        else if (k.equals(Laden.SCHONEND)) laden(k, i == 0 ? 1 : 0);
         else if (k.equals("zeit")) putSys(Settings.System.SCREEN_OFF_TIMEOUT, ZEIT[i]);
         else if (k.equals(Hell.MODUS)) { p(this).edit().putInt(k, i).apply(); Hell.auto(this); Warm.auto(this); }
         else { p(this).edit().putInt(k, i).apply(); Warm.auto(this); }

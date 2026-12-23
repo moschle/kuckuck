@@ -15,45 +15,40 @@ follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 **Home screen, phone, messages**
 
 <table>
-<tr><td><img src="site/bilder/en/start.png" width="200" alt="Home screen"><br><sub>Home screen</sub></td><td><img src="site/bilder/en/menue.png" width="200" alt="Menu"><br><sub>Menu</sub></td><td><img src="site/bilder/en/status.png" width="200" alt="Status menu"><br><sub>Status menu</sub></td><td><img src="site/bilder/en/start_musik.png" width="200" alt="Music playing: long 4, 5, 6 control it"><br><sub>Music playing: long 4, 5, 6 control it</sub></td></tr>
-<tr><td><img src="site/bilder/en/telefon.png" width="200" alt="Call log"><br><sub>Call log</sub></td><td><img src="site/bilder/en/gespraech.png" width="200" alt="In a call"><br><sub>In a call</sub></td><td><img src="site/bilder/en/faden.png" width="200" alt="Messages"><br><sub>Messages</sub></td><td><img src="site/bilder/en/kontakte.png" width="200" alt="Contacts"><br><sub>Contacts</sub></td></tr>
+<tr><td><img src="site/bilder/en/start.png" width="200" alt="Home screen"><br><sub>Home screen</sub></td><td><img src="site/bilder/en/menue.png" width="200" alt="Menu"><br><sub>Menu</sub></td><td><img src="site/bilder/en/telefon.png" width="200" alt="Call log"><br><sub>Call log</sub></td><td><img src="site/bilder/en/faden.png" width="200" alt="Messages"><br><sub>Messages</sub></td></tr>
 </table>
 
 **Calendar, clock, notes**
 
 <table>
-<tr><td><img src="site/bilder/en/kalender.png" width="200" alt="Calendar"><br><sub>Calendar</sub></td><td><img src="site/bilder/en/kalender_tag.png" width="200" alt="Day"><br><sub>Day</sub></td><td><img src="site/bilder/en/uhr.png" width="200" alt="Clock"><br><sub>Clock</sub></td><td><img src="site/bilder/en/morgen.png" width="200" alt="Good morning"><br><sub>Good morning</sub></td></tr>
-<tr><td><img src="site/bilder/en/schlafenszeit.png" width="200" alt="Bedtime"><br><sub>Bedtime</sub></td><td><img src="site/bilder/en/weltuhr.png" width="200" alt="World clock"><br><sub>World clock</sub></td><td><img src="site/bilder/en/notizen.png" width="200" alt="Notes"><br><sub>Notes</sub></td><td><img src="site/bilder/en/rechner.png" width="200" alt="Calculator"><br><sub>Calculator</sub></td></tr>
+<tr><td><img src="site/bilder/en/kalender.png" width="200" alt="Calendar"><br><sub>Calendar</sub></td><td><img src="site/bilder/en/kalender_tag.png" width="200" alt="Day"><br><sub>Day</sub></td><td><img src="site/bilder/en/alarm.png" width="200" alt="Clock"><br><sub>Clock</sub></td><td><img src="site/bilder/en/notizen.png" width="200" alt="Notes"><br><sub>Notes</sub></td></tr>
 </table>
 
 **Out and about**
 
 <table>
-<tr><td><img src="site/bilder/en/karte.png" width="200" alt="Map"><br><sub>Map</sub></td><td><img src="site/bilder/en/verbindungen.png" width="200" alt="Connections"><br><sub>Connections</sub></td><td><img src="site/bilder/en/fahrt.png" width="200" alt="By bus and train"><br><sub>By bus and train</sub></td><td><img src="site/bilder/en/wetter.png" width="200" alt="Weather"><br><sub>Weather</sub></td></tr>
-<tr><td><img src="site/bilder/en/wetter_tage.png" width="200" alt="10 days"><br><sub>10 days</sub></td><td><img src="site/bilder/en/tickets.png" width="200" alt="Tickets"><br><sub>Tickets</sub></td><td><img src="site/bilder/en/kontrolle.png" width="200" alt="Ticket inspection: long *"><br><sub>Ticket inspection: long *</sub></td><td><img src="site/bilder/en/codes.png" width="200" alt="Two-factor codes"><br><sub>Two-factor codes</sub></td></tr>
+<tr><td><img src="site/bilder/en/karte.png" width="200" alt="Map"><br><sub>Map (Esri, HERE, Garmin, © OpenStreetMap)</sub></td><td><img src="site/bilder/en/verbindungen.png" width="200" alt="Connections"><br><sub>Connections</sub></td><td><img src="site/bilder/en/wetter.png" width="200" alt="Weather"><br><sub>Weather</sub></td><td><img src="site/bilder/en/kontrolle.png" width="200" alt="Ticket check: long *"><br><sub>Ticket check: long *</sub></td></tr>
 </table>
 
 **Listening, learning, winding down**
 
 <table>
-<tr><td><img src="site/bilder/en/hoeren.png" width="200" alt="Audio"><br><sub>Audio</sub></td><td><img src="site/bilder/en/wiedergabe.png" width="200" alt="Player"><br><sub>Player</sub></td><td><img src="site/bilder/en/farbe_schwarz_bernstein.png" width="200" alt="Dictation"><br><sub>Dictation</sub></td><td><img src="site/bilder/en/atmen.png" width="200" alt="Breathing"><br><sub>Breathing</sub></td></tr>
-<tr><td><img src="site/bilder/en/klang.png" width="200" alt="Soundscape with timer"><br><sub>Soundscape with timer</sub></td><td><img src="site/bilder/en/anki_stapel.png" width="200" alt="Anki: decks"><br><sub>Anki: decks</sub></td><td><img src="site/bilder/en/anki_karte.png" width="200" alt="Anki: card"><br><sub>Anki: card</sub></td><td><img src="site/bilder/en/chat_faden.png" width="200" alt="Chat (own server)"><br><sub>Chat (own server)</sub></td></tr>
+<tr><td><img src="site/bilder/en/wiedergabe.png" width="200" alt="Audio"><br><sub>Audio</sub></td><td><img src="site/bilder/en/farbe_schwarz_bernstein.png" width="200" alt="Dictation"><br><sub>Dictation</sub></td><td><img src="site/bilder/en/atmen.png" width="200" alt="Breathing"><br><sub>Breathing</sub></td><td><img src="site/bilder/en/anki.png" width="200" alt="Anki"><br><sub>Anki</sub></td></tr>
 </table>
 
 **Settings and colours**
 
 <table>
-<tr><td><img src="site/bilder/en/einstellungen.png" width="200" alt="Settings"><br><sub>Settings</sub></td><td><img src="site/bilder/en/helligkeit.png" width="200" alt="Brightness"><br><sub>Brightness</sub></td><td><img src="site/bilder/en/menue_gruen_weiss.png" width="200" alt="Punkt green"><br><sub>Punkt green</sub></td><td><img src="site/bilder/en/menue_schwarz_bernstein.png" width="200" alt="Black"><br><sub>Black</sub></td></tr>
-<tr><td><img src="site/bilder/en/menue_hell.png" width="200" alt="Light"><br><sub>Light</sub></td><td><img src="site/bilder/en/farbe_hell.png" width="200" alt="Light, signal green"><br><sub>Light, signal green</sub></td><td><img src="site/bilder/en/farbe_schwarz_gruen.png" width="200" alt="Black, signal green"><br><sub>Black, signal green</sub></td><td><img src="site/bilder/en/farbe_schwarz_blau.png" width="200" alt="Black, signal blue"><br><sub>Black, signal blue</sub></td></tr>
+<tr><td><img src="site/bilder/en/einstellungen.png" width="200" alt="Settings"><br><sub>Settings</sub></td><td><img src="site/bilder/en/helligkeit.png" width="200" alt="Brightness"><br><sub>Brightness</sub></td><td><img src="site/bilder/en/menue_gruen_weiss.png" width="200" alt="Punkt’s own shade"><br><sub>Punkt’s own shade</sub></td><td><img src="site/bilder/en/menue_hell.png" width="200" alt="Light"><br><sub>Light</sub></td></tr>
 </table>
 
 **On other Android keypad phones** (preview, the same apps in the same layout):
 
-<table><tr><td><img src="site/bilder/andere/en_720x1280_ruhe.png" width="150" alt="Idle screen 720×1280"><br><sub>Idle screen 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_menue.png" width="150" alt="Menu 720×1280"><br><sub>Menu 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_kalender.png" width="150" alt="Calendar 720×1280"><br><sub>Calendar 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_wetter.png" width="150" alt="Weather 720×1280"><br><sub>Weather 720×1280</sub></td></tr></table>
+<table><tr><td><img src="site/bilder/andere/en_720x1280_kalender.png" width="150" alt="Calendar 720×1280"><br><sub>Calendar 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_wetter.png" width="150" alt="Weather 720×1280"><br><sub>Weather 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_wiedergabe.png" width="150" alt="Audio 720×1280"><br><sub>Audio 720×1280</sub></td><td><img src="site/bilder/andere/en_720x1280_ruhe.png" width="150" alt="Idle screen 720×1280"><br><sub>Idle screen 720×1280</sub></td></tr></table>
 
-<table><tr><td><img src="site/bilder/andere/en_640x960_ruhe.png" width="170" alt="Idle screen 640×960"><br><sub>Idle screen 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_tickets.png" width="170" alt="Tickets 640×960"><br><sub>Tickets 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_karte.png" width="170" alt="Map 640×960"><br><sub>Map 640×960</sub></td></tr></table>
+<table><tr><td><img src="site/bilder/andere/en_640x960_menue.png" width="150" alt="Menu 640×960"><br><sub>Menu 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_kalender.png" width="150" alt="Calendar 640×960"><br><sub>Calendar 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_wetter.png" width="150" alt="Weather 640×960"><br><sub>Weather 640×960</sub></td><td><img src="site/bilder/andere/en_640x960_atmen.png" width="150" alt="Breathing 640×960"><br><sub>Breathing 640×960</sub></td></tr></table>
 
-<table><tr><td><img src="site/bilder/andere/en_480x640_ruhe.png" width="190" alt="Idle screen 480×640"><br><sub>Idle screen 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_menue.png" width="190" alt="Menu 480×640"><br><sub>Menu 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_telefon.png" width="190" alt="Call log 480×640"><br><sub>Call log 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_wiedergabe.png" width="190" alt="Player 480×640"><br><sub>Player 480×640</sub></td></tr></table>
+<table><tr><td><img src="site/bilder/andere/en_480x640_ruhe.png" width="150" alt="Idle screen 480×640"><br><sub>Idle screen 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_menue.png" width="150" alt="Menu 480×640"><br><sub>Menu 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_telefon.png" width="150" alt="Call log 480×640"><br><sub>Call log 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_wiedergabe.png" width="150" alt="Audio 480×640"><br><sub>Audio 480×640</sub></td></tr></table>
 
 ## At a glance
 Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.2.1** (22 Dec 2026)
@@ -75,6 +70,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Quick access while the phone is locked | ✓ in `main` | – |
 | Colours (green / black / light, signal colour) | ✓ | ✓ |
 | Unlocking in the assistant (experimental) | ✓ since 2.0.3 | not needed |
+| Wi-Fi calling (calls over Wi-Fi where the mobile network is weak), opt-in with the system repair | ✓ unreleased – shown on one MP02 with Deutsche Telekom | – (the phone's own setting) |
 | Phone's own apps in the Applications folder, # moves one into the menu | – (fixed list) | ✓ since 2.2 (preview) |
 | Installer: asks when the phone already has music, calendar, alarm or weather; lifts a network block for apps on request (undone by deinstallieren.sh) | – | ✓ since 2.2 (preview) |
 
@@ -123,6 +119,7 @@ What still needs checking on a device is in [TESTING.md](TESTING.md) (German).
 | `nachrichten/` | Messages | default SMS app: bubbles, drafts, templates, several recipients; MMS are only announced |
 | `wecker/` | Alarms | alarms (fade in, pre-alarm, snooze), timer, stopwatch, world clock, bedtime, "Good morning" with weather and events |
 | `notizen/` | Notes | plain .txt files in `/sdcard/Notizen`, with reminders and "Send as SMS" |
+| `anmeldung/` | Wi-Fi sign-in | sign-in pages of Wi-Fi networks (train, library, hotel) as a list, used with the keys |
 | `rechner/` | Calculator | keys-only calculator (for other phones; the MP02 keeps Punkt's own) |
 | `kalender/` | Calendar | iCloud or another CalDAV calendar: view, create, change, delete; reminders, birthdays; in an event `#` = connection there, `5` = place on the map |
 | `karte/` | Maps | dark map, search for places and stops, walking routes, public transport on the map (Transitous, real time), departure boards; GPS only while open |
@@ -131,6 +128,7 @@ What still needs checking on a device is in [TESTING.md](TESTING.md) (German).
 | `fokus/` | Focus | breathing, meditation, pomodoro, soundscapes (`/sdcard/Klangraeume`, sleep timer) |
 | `diktat/` | Dictation | voice notes as .m4a in "Sprachnotizen", with noise filter |
 | `karten/` | Anki | flashcards via AnkiDroid in the background, subdecks one by one or together |
+| `bahn/` | Bahn | trips, D-Ticket, BahnCard and Komfort Check-in from DB Navigator (must be installed), buying a connection handed over by Maps and cancelling trips, always asking first; not in the package, only via `einrichten.sh` ([details, in German](bahn/README.md)) |
 | `tickets/` | Tickets | show wallet and PDF tickets, BahnCard, Deutschlandticket and loyalty cards offline, ticket inspection with long *; PDF reading ported from FOX Gleis Light, MIT (needs libs/zxing-core.jar, not in the repo) |
 | `codes/` | Codes | two-factor codes, without internet |
 | `chat/` | Chat | Signal, Telegram and others through your own Matrix gateway (`server/mp02-gateway`), voice messages, archive; contributed by remowashere |
@@ -205,4 +203,5 @@ It erases all data. For emergencies there is `release/retten.sh` (fastboot key c
 
 - `services.jar`: install gate removed (1 byte).
 - Vendor image: translation overlays (`overlay/vendor_build.sh`).
+- System image, opt-in: Wi-Fi calling (`sys/wlancall.sh`). The MP02's modem and carrier profile can place calls over Wi-Fi; Punkt had switched it off in Android. Three lines in `build.prop` (`persist.data.iwlan.enable`, `persist.dbg.wfc_avail_ovr`, `persist.dbg.volte_avail_ovr`) plus the Wi-Fi calling setting turn it on. Nothing is written to the modem. What is shown: one first-generation MP02 with a Deutsche Telekom SIM registered over Wi-Fi and made and received calls, also after a restart; the Wi-Fi has to arrive at about −73 dBm or better. Not tested: other carriers, emergency calls over Wi-Fi, a fresh install from the image (on the test phone the values were set by hand). `adb shell` cannot set these values on Punkt's firmware, so there is no way without the system image.
 - System image: BlackBerry check service (BIDE app) removed – in the assistant's step 4 on request (`sys/ohnebide.sh`, experimental, way back `system.img.mitbide`).

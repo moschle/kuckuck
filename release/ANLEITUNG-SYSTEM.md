@@ -32,7 +32,8 @@ Am Rechner nötig: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor
 Getestet mit Attrappen und der Sicherung eines echten MP02 (Ergebnis Byte für Byte gleich dem am Gerät gelaufenen
 Patch); neu ist nur der automatische Ablauf, bitte berichten. Vor dem Aufspielen prüft es zusätzlich: Firmware passt zur
 Sicherung, nur services.jar geändert (1 Byte Code), Akku ≥ 70 %, lk2nd-Prüfsumme. Fällt beim Aufspielen von system Strom
-oder Kabel aus oder startet Android nicht, gibt es beim MP02 keine bekannte Fastboot-Taste – nur den Notfallmodus über die Platine.
+oder Kabel aus oder startet Android nicht, hilft `retten.sh` mit einer Tastenkombination für Fastboot, die erst an einem
+MP02 beobachtet ist (siehe „Rettung“). Jede Fehlermeldung nennt den nächsten Befehl zum Abtippen.
 
 Danach den Assistenten starten. Die folgenden Reparaturen (Stufe 2) sind weiterhin freiwillig.
 
@@ -132,6 +133,7 @@ Wer dieses Risiko nicht tragen will, lässt den Schritt aus.
 | Sperrbildschirm-Uhr minütlich | statt jede Sekunde | `sys/dexwechsel.sh` (SystemUI) |
 | Sperrbildschirm meldet sich nur einmal beim Akkuzähler an | statt immer wieder von neuem, was mit der Zeit bremst. **Noch auf keinem Gerät gelaufen** | `sys/sperrbild.sh` (SystemUI) |
 | Auflegen führt zuverlässig zum Startbildschirm | Punkts System beendet dabei alle Anwendungen und nahm den Startbildschirm von kuckuck mit. Gelaufen auf einem MP02 der 1. Generation | `sys/auflegen.sh` (services.jar) |
+| WLAN-Call (wählbar) | Telefonieren über WLAN, wo das Mobilfunknetz schwach ist; der Assistent fragt vor dem Aufspielen und schaltet die Einstellung danach ein (WLAN bevorzugt). `deinstallieren.sh` schaltet es ab, `zurueck.sh` nimmt es mit dem Abbild zurück. Belegt auf einem MP02 mit deutscher Telekom und WLAN ab etwa −73 dBm; andere Anbieter und Notrufe über WLAN ungeprüft. Für Notfälle einen zweiten Weg bereithalten **Von einem so geänderten Abbild ist noch kein Telefon gestartet.** | `sys/wlancall.sh` |
 | Startbild von kuckuck: Eule und Schriftzug, der Kuckucksruf beginnt mit dem ersten Bild | liegt dem Paket bei; der Assistent setzt es vor dem Aufspielen ins `system.img`. Ton: Punkts „Koko“, aus dem eigenen Abbild gelesen (braucht ffmpeg, sonst bleibt es stumm) | `sys/startbild.sh` |
 | BIDE entfernen (BlackBerry-Prüfdienst, nur die App; experimentell, an einem MP02 von Hand erprobt; *ungetestet*: Schritt 4 ist noch an keinem Gerät gelaufen) | sein Schnappschuss beim Einschalten verklemmt oft KeyChain, das Telefon schläft dann nie (gemessen: CPU 100 % wach, 1,8 %/h bei dunklem Bildschirm; ohne die App 0,9 % wach). Kern-Teil und Systemdienst bleiben: ohne sie startet Android nicht. Der Assistent fragt in Schritt 4, legt `system.img.mitbide` an (dasselbe System mit BIDE, der Rückweg, behält die Daten) und beobachtet Android nach dem Aufspielen 3 Minuten; ist es nicht stabil, bietet er an, das zurückzuspielen. BIDE nie bei laufendem Android abschalten (`pm disable`): das hat ein MP02 abstürzen lassen | `sys/ohnebide.sh` |
 | Ruhemodus schaltet mobile Daten ab | braucht Systemrecht für den Helfer | `patch/system_apps.sh` |

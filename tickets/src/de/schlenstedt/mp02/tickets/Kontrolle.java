@@ -61,8 +61,13 @@ public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
         neu();
     }
 
-    @Override protected void onNewIntent(Intent in) { super.onNewIntent(in); neu(); }
-    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); }
+    @Override protected void onNewIntent(Intent in) { super.onNewIntent(in); setIntent(in); neu(); }
+    @Override protected void onResume() {
+        super.onResume(); Punkt.fenster(this);
+        // Andere Telefone: der Rand um den Inhalt ebenfalls hell, sonst stoesst der Code an eine dunkle Kante
+        if (!Punkt.MP02) getWindow().getDecorView().setBackgroundColor(umgekehrt() ? 0xff000000 : 0xffffffff);
+    }
+    private boolean umgekehrt() { return android.provider.Settings.Secure.getInt(getContentResolver(), "accessibility_display_inversion_enabled", 0) == 1; }
     @Override protected void onDestroy() { unregisterReceiver(aus); h.removeCallbacks(muede); super.onDestroy(); }
 
     private void neu() {
@@ -71,7 +76,33 @@ public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
         if (fs != null) { Arrays.sort(fs); for (File f : fs) { Pass p = Pass.read(f); if (p != null && !p.message.isEmpty()) alle.add(p); } }
         codes = reihe(alle, LocalDateTime.now());
         i = 0;
+        if (nachBahn()) return;
         zeige();
+    }
+
+    private boolean oeffneBahn() {
+        try { startActivity(new Intent().setClassName("de.schlenstedt.mp02.bahn", "de.schlenstedt.mp02.bahn.MainActivity").putExtra("kontrolle", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Exception e) { return false; }
+        finish();
+        return true;
+    }
+
+    /** Das Deutschlandticket zeigt der DB Navigator selbst, ueber die Bahn-App: ein gespeichertes Bild gilt bei der Kontrolle nicht
+     *  sicher. Laeuft gerade eine gebuchte Fahrt, steht deren Fahrkarte vorn und bleibt hier. Mit PIN gesperrt: auch hier. */
+    private boolean nachBahn() {
+        if (getIntent().getBooleanExtra("kopie", false) || !codes.isEmpty() && !codes.get(0).deutschlandticket()) return false;
+        KeyguardManager k = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        String hilfen = android.provider.Settings.Secure.getString(getContentResolver(), "enabled_accessibility_services");
+        if (k.isKeyguardLocked() && k.isKeyguardSecure() || hilfen == null || !hilfen.contains("de.schlenstedt.mp02.bahn/")
+            || getPackageManager().getLaunchIntentForPackage("de.hafas.android.db") == null) return false;
+        if (!k.isKeyguardLocked()) return oeffneBahn();
+        // Ueber der Sperre zeigt sich der DB Navigator nicht: ohne PIN erst aufschliessen, klappt das nicht, bleibt es bei der Kopie
+        bild.post(() -> k.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override public void onDismissSucceeded() { if (!oeffneBahn()) zeige(); }
+            @Override public void onDismissCancelled() { zeige(); }
+            @Override public void onDismissError() { zeige(); }
+        }));
+        return true;
     }
 
     private void zeige() {
@@ -161,7 +192,7 @@ public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
 
     // ---------- Zeichnen ----------
 
-    /** Code links an der Kante, Kaestchen aus ganzen Bildpunkten und so gross wie moeglich; darunter der Name, wenn er sie nicht verkleinert. */
+    /** Code und Name mittig, Kaestchen aus ganzen Bildpunkten und so gross wie moeglich; darunter der Name, wenn er sie nicht verkleinert. */
     private final class Bild extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private BitMatrix m;
@@ -189,13 +220,14 @@ public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
 
         @Override protected void onDraw(Canvas c) {
             // Mit Androids Farbumkehr umgekehrt zeichnen, damit der Code trotzdem dunkel auf hell steht
-            boolean um = android.provider.Settings.Secure.getInt(getContentResolver(), "accessibility_display_inversion_enabled", 0) == 1;
+            boolean um = umgekehrt();
             int dunkel = um ? 0xffffffff : 0xff000000, hell = um ? 0xff000000 : 0xffffffff;
             float k = Punkt.scale(getContext());
             int W = getWidth(), H = getHeight(), zeile = Math.round(34 * k);
             c.drawColor(hell);
             p.setAntiAlias(false); p.setColor(dunkel);
             boolean text = true;
+            float grund = m == null ? H / 2f + 8 * k : H - 10 * k;
             if (m != null) {
                 int rand = qr ? 4 : aztec ? 0 : 2, n = m.getWidth(), hoch = m.getHeight(); // heller Rand in Kaestchen
                 if (striche) {
@@ -206,16 +238,16 @@ public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
                     text = mit >= Math.min(ohne, 3); // ab 3 Bildpunkten je Kaestchen reicht die Groesse, dann hat der Name Vorrang
                     int g = Math.max(1, text ? mit : ohne);
                     int frei = (text ? H - zeile : H) - hoch * g;
-                    int x0 = Math.min(Math.round(Punkt.ROW_X * k), (W - n * g) / 2), y0 = Math.max(0, frei / 2);
-                    if (x0 < rand * g) x0 = Math.max(0, (W - n * g) / 2);
+                    int x0 = Math.max(0, (W - n * g) / 2), y0 = Math.max(0, frei / 2);
+                    grund = y0 + hoch * g + 27 * k;
                     for (int y = 0; y < hoch; y++) for (int x = 0; x < n; x++)
                         if (m.get(x, y)) c.drawRect(x0 + x * g, y0 + y * g, x0 + (x + 1) * g, y0 + (y + 1) * g, p);
                 }
             }
             p.setAntiAlias(true);
             p.setTextSize(Punkt.ROW_T * k);
-            float x = Punkt.ROW_X * k;
-            if (text) c.drawText(Punkt.fit(p, name, W - x - 6), x, m == null ? H / 2f : H - 10 * k, p);
+            String s = Punkt.fit(p, name, W - 2 * Punkt.FOCUS_X * k);
+            if (text) c.drawText(s, (W - p.measureText(s)) / 2, grund, p);
         }
     }
 }

@@ -155,7 +155,7 @@ public class Plan extends BroadcastReceiver {
 
     /** Zeile wie im Original (Alarm.toMpString): „07:30 Wochentage“, einmalige mit „Heute“/„Morgen“. */
     static String zeile(Context ctx, W w) {
-        String z = String.format(java.util.Locale.ROOT, "%02d:%02d ", w.h, w.m);
+        String z = de.schlenstedt.mp02.ui.Punkt.uhr(ctx, w.h, w.m) + " ";
         if (w.tage != 0) return z + tage(ctx, w.tage);
         Calendar c = Calendar.getInstance();
         boolean morgen = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE) >= w.h * 60 + w.m;

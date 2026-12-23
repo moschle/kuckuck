@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import de.schlenstedt.mp02.ui.Eingabe;
 import de.schlenstedt.mp02.ui.Netz;
 import de.schlenstedt.mp02.ui.Punkt;
+import de.schlenstedt.mp02.ui.Richtung;
 import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONObject;
@@ -140,10 +141,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             for (String para : s.split("\n", -1)) {
                 String rest = para.trim();
                 if (rest.isEmpty()) { lines.add(""); continue; }
+                boolean vonRechts = Richtung.vonRechts(rest);
                 while (!rest.isEmpty()) {
                     int n = p.breakText(rest, true, w, null);
                     if (n < rest.length()) { int sp = rest.lastIndexOf(' ', n); if (sp > 0) n = sp; }
-                    lines.add(rest.substring(0, Math.max(1, n)).trim());
+                    lines.add(Richtung.zeile(rest.substring(0, Math.max(1, n)).trim(), vonRechts));
                     rest = rest.substring(Math.max(1, n)).trim();
                 }
             }
@@ -165,7 +167,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             for (int i = top; i < Math.min(lines.size(), top + n); i++) {
                 p.setColor(i < frageZeilen ? Punkt.DIM : Punkt.FG);
                 y = 6 * k + (i - top + 1) * zh() - zh() * 0.22f;
-                c.drawText(lines.get(i), Punkt.FOCUS_X, y, p);
+                c.drawText(lines.get(i), Richtung.x(p, lines.get(i), Punkt.FOCUS_X, getWidth() - 12 * k), y, p);
             }
             if (busy) { Punkt.puls(c, p, Punkt.FOCUS_X + 5 * k, y + zh(), k); postInvalidateDelayed(50); }
             if (lines.size() > n) {   // Lage im Text: duenner Balken rechts, wie in Punkts Notizen

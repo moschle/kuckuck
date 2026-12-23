@@ -8,7 +8,8 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
    (weather, maps, tickets …), the closest pattern of the original is used.
 2. **Two type sizes.** 40 for the selected line, 24 for everything else. Exceptions only where the original has them:
    the clock (77), AM/PM and dates in a message thread (16), the number in a circle.
-3. **Two left edges.** 5 for the selected line and for title/state lines, 30 for everything else.
+3. **Two left edges.** 5 for the selected line and for title/state lines, 30 for everything else. Screens without a
+   selection (player, weather, day, breathing) have a single edge at 20, and the same distance on the right.
 4. **Nothing at the bottom.** No key hints, no footer, no status line. A message stands alone, centred, for a moment.
 5. **No small print under the selection.** A second line is an ordinary line. Extra facts (time, count) sit at the
    right end of the line, or in a white line above the selected one.
@@ -22,7 +23,7 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
 7. **Numbers are set large:** time, timer, volume, brightness as big digits, not as a list.
 8. **Confirmations** stand on a grey ground: the question small and white, “No” large, “Yes” below.
 9. **Status lives in two places only:** the idle screen and the status menu (key up). Apps show no clock and no battery.
-10. **Typeface:** Noto Sans Display, the MP02's system font (bundled for other phones, SIL Open Font License).
+10. **Typeface:** Noto Sans Display, the MP02's system font (bundled in every app, with the emojis; SIL Open Font License).
 11. **Lists run off the lower edge** – a cut line shows that there is more.
 
 **kuckuck's own design (opt-in).** The rules above are the default. Level 3 of the installer and Settings › Display ›

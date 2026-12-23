@@ -286,12 +286,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 weckerMenue(0);
             }
         }, this::zurWecker);
+        liste.grund = Punkt.SCHWARZ;   // bei Punkt ein Fenster ohne eigenen Grund ueber der schwarzen Weckerliste (CustomDialog, nicht der graue ChoiceDialog)
     }
 
     void bearbeiten(int sel) {
         global = false;
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(wert(getString(R.string.time), String.format(Locale.ROOT, "%02d:%02d", w.h, w.m), "zeit"));
+        it.add(wert(getString(R.string.time), Punkt.uhr(this, w.h, w.m), "zeit"));
         it.add(wert(getString(R.string.repeat), Plan.tage(this, w.tage), "tage"));
         it.add(wert(getString(R.string.alarm_sound), w.ton.isEmpty() ? getString(R.string.as_default) : tonName(w.ton), "ton"));
         it.add(new Punkt.Item(getString(R.string.ringing_page), null, "klingeln"));
@@ -300,8 +301,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             else if (e.equals("zeit")) stellen.start(null, new int[]{w.h, w.m}, new int[]{23, 59}, new String[]{"", ""}, 75, 1);
             else if (e.equals("tage")) wiederholung();
             else if (e.equals("ton")) { tonZurueck = () -> bearbeiten(2); toene(); }
-        }, this::zurWecker);
-        liste.grund = Punkt.SCHWARZ;
+        }, this::zurWecker);   // Grund wie bei Punkt (AlarmEditSet: sim_background); schwarz sind dort nur Weckerliste und Zeiteingabe
     }
 
     /** Wie dieser eine Wecker klingelt: Anschwellen, Vorwecken, Schlummern, Vibration (sonst wie der Standard). */
@@ -309,7 +309,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         List<Punkt.Item> it = new ArrayList<>();
         optionenZeilen(it, w);
         menueMit(null, it, sel, e -> { int s = liste.selected(); option(e, () -> klingeln(s)); }, () -> bearbeiten(3));
-        liste.grund = Punkt.SCHWARZ;
+        liste.grund = Punkt.SCHWARZ;   // dieselben Zeilen wie in den Einstellungen der Uhr: schwarz wie dort
     }
 
     // ---------- Anschwellen, Vorwecken, Schlummern, Vibration (je Wecker oder Standard) ----------
@@ -431,8 +431,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         boolean an = Schlaf.an(this);
         List<Punkt.Item> it = new ArrayList<>();
         it.add(wert(getString(R.string.bedtime), anAus(an), Schlaf.AN));
-        it.add(wert(getString(R.string.mon_fri), Schlaf.hm(Schlaf.bett(this, false)) + "–" + Schlaf.hm(Schlaf.auf(this, false)), "wt"));
-        it.add(wert(getString(R.string.sat_sun), Schlaf.hm(Schlaf.bett(this, true)) + "–" + Schlaf.hm(Schlaf.auf(this, true)), "we"));
+        it.add(wert(getString(R.string.mon_fri), Schlaf.hm(this, Schlaf.bett(this, false)) + "–" + Schlaf.hm(this, Schlaf.auf(this, false)), "wt"));
+        it.add(wert(getString(R.string.sat_sun), Schlaf.hm(this, Schlaf.bett(this, true)) + "–" + Schlaf.hm(this, Schlaf.auf(this, true)), "we"));
         int e = sp.getInt(Schlaf.EINSCHLAFEN, 0);
         final String[] einschlafen = getResources().getStringArray(R.array.fall_asleep_names);
         it.add(wert(getString(R.string.fall_asleep_with), einschlafen[e], Schlaf.EINSCHLAFEN));
@@ -477,8 +477,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void schlafZeiten(boolean we, int sel) {
         List<Punkt.Item> it = new ArrayList<>();
         final String wk = we ? Schlaf.WECKEN_WE : Schlaf.WECKEN;
-        it.add(wert(getString(R.string.go_to_bed), Schlaf.hm(Schlaf.bett(this, we)), "bett"));
-        it.add(wert(getString(R.string.wake_up), Schlaf.hm(Schlaf.auf(this, we)), "auf"));
+        it.add(wert(getString(R.string.go_to_bed), Schlaf.hm(this, Schlaf.bett(this, we)), "bett"));
+        it.add(wert(getString(R.string.wake_up), Schlaf.hm(this, Schlaf.auf(this, we)), "auf"));
         it.add(wert(getString(R.string.ringing), anAus(Schlaf.opt(this, wk)), wk));
         menueMit(null, it, sel, x -> {
             if (x.equals(wk)) { umschalten(wk); Plan.planen(this); schlafZeiten(we, 2); return; }
@@ -495,7 +495,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Neuer Wecker fertig: zur Liste, mit der Meldung wie bisher. */
     void neuFertig() {
         nachNeu = false; zurWecker();
-        melde(getString(R.string.alarm_time, String.format(Locale.ROOT, "%02d:%02d", w.h, w.m) + ", " + Plan.bis(this, Plan.naechste(w, System.currentTimeMillis()))));
+        melde(getString(R.string.alarm_time, Punkt.uhr(this, w.h, w.m) + ", " + Plan.bis(this, Plan.naechste(w, System.currentTimeMillis()))));
     }
     void nachWiederholung() { if (nachNeu) neuFertig(); else bearbeiten(1); }
     void wiederholung() {
@@ -509,7 +509,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             w.tage = j == 0 ? 0 : j == 1 ? 0x7f : j == 2 ? 0x1f : 0x60;
             sichern();
             nachWiederholung();
-        }, this::nachWiederholung);
+        }, this::nachWiederholung);   // Grund wie bei Punkt (AlarmRepeat: sim_background), nicht schwarz
     }
 
     /** Tage bestimmen: Einstellen oben, darunter die Tage mit Kreis (wie AlarmDefineDay); beginnt auf Montag, der gruene Hoerer sichert auch. */
@@ -778,6 +778,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     Plan.sp(MainActivity.this).edit().putLong("timer", 0).putLong("timerRest", 0).apply(); Plan.planen(MainActivity.this);
                     if (e.equals(zurueck)) timerStellen(); else haupt();
                 }, () -> zeige(GROSS));
+                liste.grund = Punkt.SCHWARZ;   // ueber der schwarzen Timerseite
                 timerMenue = true;
                 h.postDelayed(titelLauf, 1000);
                 return true;
