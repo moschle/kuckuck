@@ -16,6 +16,7 @@ The keys are those of Punkt's own keyboard.
 - **Hash:** upper and lower case while writing, for this word only (in abc for this letter). With nothing started: predictive text, abc, 123. Long: change the language.
 - **0:** space; twice quickly after a word: full stop and space. **1:** punctuation marks, press repeatedly.
 - **Digit held:** the digit itself. **Up/down:** select a suggestion, **OK** accepts it. **Back:** delete one character, held everything.
+- **Persian:** switch it on in the settings of TT9 (downloads the dictionary, about 3 MB), then change to it with long hash. 1 within a word shows it with a full stop; keep typing and it becomes the half-space (می + 1 + خواهم). 1 again: comma, question mark and so on.
 - In number and phone fields star and hash write themselves; in phone fields 0 held is a +.
 
 ## Home screen
