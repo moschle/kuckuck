@@ -97,6 +97,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     final List<double[]> route = new ArrayList<>();
     final List<Schritt> schritte = new ArrayList<>();
     int schritt, selWeg;
+    Fuehrung fuehrung; // wie weit man auf dem Fussweg schon ist
     long letzteNeuberechnung;
     boolean ladeWeg, loeschen, gpsMeldung;
     volatile boolean zu; // Activity beendet: nichts mehr starten
@@ -337,13 +338,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     /** Naechste Anweisung bestimmen; vom Weg abgekommen -> neu berechnen (hoechstens jede Minute). */
     void fuehren() {
-        if (schritt < schritte.size() - 1) {
-            Schritt s = schritte.get(schritt);
-            if (abstand(ich.getLatitude(), ich.getLongitude(), s.lat, s.lon) < 20) { schritt++; brumm(); }
-        }
-        double min = Double.MAX_VALUE;
-        for (double[] p : route) min = Math.min(min, abstand(ich.getLatitude(), ich.getLongitude(), p[0], p[1]));
-        if (min > 80 && ziel != null && System.currentTimeMillis() - letzteNeuberechnung > 60000) weg();
+        if (fuehrung == null || ich == null) return;
+        if (fuehrung.standort(ich.getLatitude(), ich.getLongitude(), ich.hasAccuracy() ? ich.getAccuracy() : 20)) brumm();
+        schritt = fuehrung.schritt;
+        if (fuehrung.abgekommen() && ziel != null && System.currentTimeMillis() - letzteNeuberechnung > 60000) weg();
     }
 
     void brumm() {
@@ -810,7 +808,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 if (zu || nr != planNr) return; // Ziel inzwischen geaendert
                 meldung = "";
                 if (!r.isEmpty()) {
-                    route.clear(); route.addAll(r); schritte.clear(); schritte.addAll(s); schritt = s.size() > 1 ? 1 : 0;
+                    route.clear(); route.addAll(r); schritte.clear(); schritte.addAll(s);
+                    List<double[]> orte = new ArrayList<>();
+                    for (Schritt e : s) orte.add(new double[]{e.lat, e.lon});
+                    fuehrung = new Fuehrung(r, orte); schritt = fuehrung.schritt;
                     if (modus == WEG) { selWeg = liste.selected(); fuelle(); } // offene Liste passt zum neuen Weg
                     if (wegFuer != nr && !gehen) { wegFuer = nr; passend(r); }   // beim ersten Mal den ganzen Weg zeigen
                 } else kurz(keinWeg);
@@ -852,10 +853,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         }
     }
 
+    static final int FUSSWEG_MAX = 4 * 3600; // Sekunden; ohne Angabe findet Transitous nur Wege bis 30 min
+
     /** Fussweg von Transitous: Verlauf und Strassennamen kommen vom Dienst, die Abbiegungen aus dem Verlauf (siehe abbiegungen). */
     static void wegTransitous(double la, double lo, double zla, double zlo, List<double[]> r, List<Schritt> s) throws Exception {
         JSONObject o = new JSONObject(text(get(String.format(Locale.ROOT,
-            API + "v5/plan?directModes=WALK&transitModes=&fromPlace=%.6f,%.6f&toPlace=%.6f,%.6f", la, lo, zla, zlo))));
+            API + "v5/plan?directModes=WALK&transitModes=&maxDirectTime=" + FUSSWEG_MAX + "&fromPlace=%.6f,%.6f&toPlace=%.6f,%.6f", la, lo, zla, zlo))));
         JSONObject leg = o.getJSONArray("direct").getJSONObject(0).getJSONArray("legs").getJSONObject(0);
         List<String> namen = new ArrayList<>(); // namen[i]: Strasse des Stuecks, das bei Punkt i endet
         JSONArray st = leg.optJSONArray("steps");
@@ -985,6 +988,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         return r;
     }
 
+    /** Linie, wie sie am Zug steht: im Fernverkehr „ICE 1559“ (routeShortName ist dort nur die Nummer der Linie, „50“),
+     *  sonst die Linie („S1“, „RE50“, „16“). */
+    static String linienname(JSONObject o, String sonst) {
+        String kurz = o.optString("routeShortName", ""), zug = o.optString("displayName", "");
+        String art = o.optString("mode", "");
+        boolean fern = art.equals("HIGHSPEED_RAIL") || art.equals("LONG_DISTANCE") || art.equals("NIGHT_RAIL");
+        if (!zug.isEmpty() && (fern || kurz.isEmpty())) return zug;
+        return kurz.isEmpty() ? sonst : kurz;
+    }
+
     static Halt halt(JSONObject o, boolean an) {
         return new Halt(o.optString("name"), o.optDouble("lat", Double.NaN), o.optDouble("lon", Double.NaN),
             iso(o.optString(an ? "arrival" : "departure")));
@@ -1027,8 +1040,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                         JSONObject l = ls.getJSONObject(j);
                         Leg g = new Leg();
                         g.mode = l.optString("mode", "");
-                        g.line = l.optString("routeShortName", "");
-                        if (g.line.isEmpty()) g.line = l.optString("displayName", "");
+                        g.line = linienname(l, "");
                         g.dir = l.optString("headsign", "");
                         g.von = halt(l.getJSONObject("from"), false);
                         g.nach = halt(l.getJSONObject("to"), true);
@@ -1292,8 +1304,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject s = a.getJSONObject(i), p = s.getJSONObject("place");
                     Dep d = new Dep();
-                    d.line = s.optString("routeShortName", "");
-                    if (d.line.isEmpty()) d.line = s.optString("displayName", "?");
+                    d.line = linienname(s, "?");
                     d.dir = s.optString("headsign");
                     d.when = iso(p.optString("departure"));
                     d.plan = iso(p.optString("scheduledDeparture"));
@@ -1655,10 +1666,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             if (fahrt != null && !fahrt.legs.isEmpty()) { fahrtFeld(); return; }
             if (!schritte.isEmpty() && schritt < schritte.size()) {
                 Schritt s = schritte.get(schritt);
-                double rest = 0;
-                for (int i = schritt; i < schritte.size(); i++) rest += schritte.get(i).m;
+                double rest = fuehrung.abSchritt();
                 if (ich != null) {
-                    double d = abstand(ich.getLatitude(), ich.getLongitude(), s.lat, s.lon);
+                    double d = fuehrung.bisSchritt();   // auf dem Weg gemessen; daneben zaehlt die Luftlinie
+                    if (d < 0) d = abstand(ich.getLatitude(), ich.getLongitude(), s.lat, s.lon);
                     gross = meter(d); rest += d;
                 } else gross = wort(s.art);
                 pfeil = s.art;
