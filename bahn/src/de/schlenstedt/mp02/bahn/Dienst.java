@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  */
 public class Dienst extends AccessibilityService {
     static Dienst da;
-    static String meldung, abfahrt, nach, tag;
+    static String meldung, abfahrt, ankunft, nach, tag;
 
     // Der DB Navigator folgt der Sprache des Telefons, darum auch Englisch.
     static final String BEZAHLT = "kaufen|zahlen|zahlungspflichtig|kostenpflichtig|bestellen|einlösen|erwerben|abonnieren|freigeben|zur kasse|paypal|\\b(g|google|apple)[ -]?pay\\b|\\b(buy|pay|purchase|order|redeem|subscribe|checkout|check out|authori[sz]e)\\b";
@@ -309,6 +309,11 @@ public class Dienst extends AccessibilityService {
             if (b != null) { if (!vonSelbst(b)) { gesprungen = true; return false; } return true; }
             Ziel treffer = null; int n = 0, verb = 0;
             for (Ziel x : z) if (x.n != null && x.alles.contains("geplante Abfahrt")) { verb++; if (x.alles.contains("geplante Abfahrt " + abfahrt)) { treffer = x; n++; } }
+            if (n > 1 && ankunft != null) {   // mehrere fahren gleichzeitig ab: dann entscheidet die Ankunft
+                Ziel genau = null; int m = 0;
+                for (Ziel x : z) if (x.n != null && x.alles.contains("geplante Abfahrt " + abfahrt) && x.alles.contains("geplante Ankunft " + ankunft)) { genau = x; m++; }
+                if (m == 1) { treffer = genau; n = 1; }
+            }
             if (n == 1) { merken(treffer); if (vonSelbst(treffer.n)) return true; gesprungen = true; return false; }
             if (verb > 0 && ++geblaettert < 4 && rollen(w, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) { nachher(400); return true; }
             if (verb > 0) { gesprungen = true; return false; }   // nicht eindeutig: selbst waehlen
@@ -560,7 +565,8 @@ public class Dienst extends AccessibilityService {
         int sel = 0;
         Punkt.Item jetzt = liste.current();
         if (jetzt != null && bewegt) for (int i = 0; i < it.size(); i++) if (it.get(i).text.equals(jetzt.text)) sel = i;
-        String wort = was == MainActivity.CHECKIN ? "check-in|einchecken" : was == MainActivity.BAHNCARD ? "bahncard" : was == MainActivity.DTICKET ? "deutschland-?ticket|d-ticket" : null;
+        String wort = was == MainActivity.CHECKIN ? "check-in|einchecken" : was == MainActivity.BAHNCARD ? "bahncard" : was == MainActivity.DTICKET ? "deutschland-?ticket|d-ticket"
+            : was == MainActivity.KAUF && abfahrt != null ? "^" + abfahrt + " –" : null;   // nicht eindeutig: bei der gesuchten Abfahrt anfangen
         if (sel == 0 && wort != null) for (int i = it.size() - 1; i >= 0; i--) if (Pattern.compile(wort, Pattern.CASE_INSENSITIVE).matcher(it.get(i).text).find()) sel = i;
         if (gerollt != 0 && !it.isEmpty()) { sel = gerollt > 0 ? 0 : it.size() - 1; gerollt = 0; }   // nach dem Rollen auf die erste neue Zeile
         if (frage != null) { sel = 0; gerollt = 0; }   // Rueckfrage: immer auf Nein, auch wenn eben gerollt wurde
@@ -734,7 +740,9 @@ public class Dienst extends AccessibilityService {
         AccessibilityNodeInfo w = vorn();
         List<Ziel> z = new ArrayList<>(); sammeln(w, z);
         int reiter = 0; for (Ziel x : z) if (x.n != null && beginnt(x.alles, REITER)) reiter++;
-        if (was == MainActivity.KAUF && (suche(w, "angebote_item_") != null || reiter >= 2)) { ende("de.schlenstedt.mp02.karte"); return; }
+        boolean auswahl = false;   // die Verbindungen, zwischen denen man waehlen muss: davor liegt nur noch Karten
+        for (Ziel x : z) if (x.n != null && x.alles.contains("geplante Abfahrt") && x.alles.contains("geplante Ankunft")) auswahl = true;
+        if (was == MainActivity.KAUF && (auswahl || suche(w, "angebote_item_") != null || reiter >= 2)) { ende("de.schlenstedt.mp02.karte"); return; }
         if (reiter >= 2) { ende(getPackageName()); return; }
         // Die Zurueck-Taste geht an das Fenster mit dem Fokus: unsere Liste gibt ihn kurz ab.
         fokus(false);

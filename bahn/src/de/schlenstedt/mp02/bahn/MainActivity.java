@@ -14,7 +14,7 @@ import java.util.List;
  * Die Arbeit macht der unveraenderte DB Navigator; Dienst liest ihn aus und zeigt ihn als Liste im Punkt-Look.
  * D-Ticket und BahnCard zeigt der DB Navigator selbst (auch ohne Netz); nur wenn er sie nicht hat, kommt die Kopie aus Tickets.
  * Aufruf aus der Ticketkontrolle (* lang): Extra „kontrolle“ = true.
- * Aufruf aus Karten: Extras „von“, „nach“ (Bahnhofsnamen), „zeit“ (planmaessige Abfahrt, Millisekunden).
+ * Aufruf aus Karten: Extras „von“, „nach“ (Bahnhofsnamen), „zeit“ (planmaessige Abfahrt, Millisekunden), „an“ (Ankunft, darf fehlen).
  */
 public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int FAHRTEN = 0, DTICKET = 1, BAHNCARD = 2, CHECKIN = 3, KAUF = 4;
@@ -62,6 +62,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Uri u = Uri.parse("https://www.bahn.de/buchung/start?sts=true&so=" + Uri.encode(von) + "&zo=" + Uri.encode(nach)
             + "&kl=2" + reisende() + "&hd=" + new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", l).format(d));
         Dienst.abfahrt = new java.text.SimpleDateFormat("HH:mm", l).format(d);
+        long an = i.getLongExtra("an", 0);
+        Dienst.ankunft = an <= 0 ? null : new java.text.SimpleDateFormat("HH:mm", l).format(new java.util.Date(an));
         Dienst.nach = nach;
         Dienst.tag = new java.text.SimpleDateFormat("EE d.M.", java.util.Locale.getDefault()).format(d);
         starte(KAUF, new Intent(Intent.ACTION_VIEW, u).setPackage(DB));

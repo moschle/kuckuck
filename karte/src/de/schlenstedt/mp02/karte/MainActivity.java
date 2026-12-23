@@ -1368,13 +1368,19 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         return zug && getPackageManager().getLaunchIntentForPackage(BAHN) != null;
     }
 
-    /** Uebergibt die Verbindung an Bahn: erster Einstieg, letzter Ausstieg, planmaessige Abfahrt. */
+    static boolean zug(Leg g) { return g.mode.contains("RAIL") || g.mode.equals("LONG_DISTANCE") || g.mode.equals("SUBURBAN"); }
+
+    /** Uebergibt die Verbindung an Bahn: erster Einstieg, letzter Ausstieg, planmaessige Abfahrt. Faehrt ein Zug, zaehlen nur die
+     *  Zuege: Tram und Bus davor und danach plant die Bahn anders, die Verbindung faende sich dort sonst nicht wieder. */
     void kaufen() {
         Leg a = null, z = null;
         for (Leg g : fahrt.legs) if (!g.fuss()) { if (a == null) a = g; z = g; }
+        Leg za = null, zz = null;
+        for (Leg g : fahrt.legs) if (!g.fuss() && zug(g)) { if (za == null) za = g; zz = g; }
+        if (za != null) { a = za; z = zz; }
         if (a == null) return;
         startActivity(new android.content.Intent().setClassName(BAHN, BAHN + ".MainActivity")
-            .putExtra("von", a.von.name).putExtra("nach", z.nach.name).putExtra("zeit", a.plan > 0 ? a.plan : a.start));
+            .putExtra("von", a.von.name).putExtra("nach", z.nach.name).putExtra("zeit", a.plan > 0 ? a.plan : a.start).putExtra("an", z.end));
     }
 
     /** Punkt in einer Liste. */
