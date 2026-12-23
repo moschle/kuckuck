@@ -1842,15 +1842,36 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 Leg g = fahrt.legs.get(i);
                 if (g.fuss()) continue;
                 boolean vorn = gezeigt < 0 || i == gezeigt;
+                // Liegen die Zwischenhalte im Bild dichter als 6 Punkt (lange Buslinie in der Uebersicht), bleiben sie weg, bis die
+                // Karte naeher ist.
+                boolean dicht = false;
+                if (gezeigt == i && g.halte.size() > 2) {
+                    double lang = 0;
+                    for (int j = 1; j < g.halte.size(); j++) {
+                        Halt a = g.halte.get(j - 1), b = g.halte.get(j);
+                        lang += Math.hypot(px(b.lon, w, ox) - px(a.lon, w, ox), py(b.lat, w, oy) - py(a.lat, w, oy));
+                    }
+                    dicht = lang / (g.halte.size() - 1) < 6 * kk;
+                }
                 for (int j = 0; j < g.halte.size(); j++) {
                     Halt s = g.halte.get(j);
                     float x = px(s.lon, w, ox), y = py(s.lat, w, oy);
                     boolean ende = j == 0 || j == g.halte.size() - 1;
                     if (!ende) {   // Zwischenhalt: nur am herangeholten Abschnitt
-                        if (gezeigt != i) continue;
-                        p.setStyle(Paint.Style.FILL);
-                        p.setColor(Punkt.BG); c.drawCircle(x, y, 4.5f * kk, p);
-                        p.setColor(Punkt.FG); c.drawCircle(x, y, 2.5f * kk, p);
+                        if (gezeigt != i || dicht) continue;
+                        // ein dunkler Punkt in der Linie, auf sie gerueckt: die Linie bleibt durchgezogen (ein Rand um jeden Halt
+                        // zerschnitte sie, und die Fahrt saehe aus wie ein gepunkteter Fussweg)
+                        float bx = x, by = y; double nah = Double.MAX_VALUE;
+                        for (int n = 1; n < g.form.size(); n++) {
+                            float x1 = px(g.form.get(n - 1)[1], w, ox), y1 = py(g.form.get(n - 1)[0], w, oy);
+                            float x2 = px(g.form.get(n)[1], w, ox), y2 = py(g.form.get(n)[0], w, oy);
+                            float dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy;
+                            float t = l2 == 0 ? 0 : Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / l2));
+                            float qx = x1 + t * dx, qy = y1 + t * dy;
+                            double d = Math.hypot(x - qx, y - qy);
+                            if (d < nah) { nah = d; bx = qx; by = qy; }
+                        }
+                        p.setStyle(Paint.Style.FILL); p.setColor(Punkt.BG); c.drawCircle(bx, by, 1.4f * kk, p);
                         continue;
                     }
                     p.setStyle(Paint.Style.FILL); p.setColor(Punkt.BG); c.drawCircle(x, y, 6 * kk, p);
