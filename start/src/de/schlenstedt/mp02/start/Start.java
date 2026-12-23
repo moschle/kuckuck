@@ -300,7 +300,8 @@ public class Start extends Activity {
         }
         it.add(new Punkt.Item(getString(R.string.network_percent, flugmodus() ? 0 : Math.max(0, signal) * 25), netzTipp(), "netz"));
         int a = akku >= 0 ? akku : ((BatteryManager) getSystemService(BATTERY_SERVICE)).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        it.add(new Punkt.Item(getString(R.string.battery_is, a), getString(voll ? R.string.full : laedt ? R.string.charging : R.string.not_charging), "akku"));
+        a = Punkt.akkuAnzeige(this, a);
+        it.add(new Punkt.Item(getString(R.string.battery_is, a), getString(voll || laedt && a == 100 ? R.string.full : laedt ? R.string.charging : R.string.not_charging), "akku"));
         boolean still = ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
         it.add(new Punkt.Item(getString(still ? R.string.silent_on : R.string.silent_off), still ? AUS : AN, "lautlos"));
         boolean flug = flugmodus();
@@ -834,6 +835,7 @@ public class Start extends Activity {
             if (musik.da()) z.add(new Ruhe.Zeile(musik.zeile()));
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));
+            int akku = Start.this.akku < 0 ? -1 : Punkt.akkuAnzeige(Start.this, Start.this.akku);
             if (voll || (laedt && akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));
             else if (laedt && akku >= 0) z.add(new Ruhe.Zeile(getString(R.string.charging_percent, akku)));
             else if (akku >= 0 && akku <= 5) z.add(new Ruhe.Zeile(getString(R.string.very_low_battery, akku)));

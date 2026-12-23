@@ -130,6 +130,7 @@ public class Einstellungen extends Activity {
                 if (Laden.schonend(this) && Laden.amKabel(this))
                     it.add(wert(getString(R.string.charge_full_now), an(Laden.glob(this, Laden.EINMAL) == 1), Laden.EINMAL));
             } else it.add(wert(getString(R.string.charge_hint), an(get(this, LADEN)), LADEN));
+            it.add(wert(getString(R.string.battery_log), an(AkkuBuch.an(this)), AkkuBuch.AN));
             if (!Punkt.MP02) it.add(wert(getString(R.string.idle_screen), getResources().getStringArray(R.array.idle_modes)[Math.max(0, Math.min(3, Punkt.ruheHinweise(this)))], Punkt.RUHE_HINWEISE));
         } else if (seite == TOENE) {   // wie in allen Seiten: erst Punkts Eintraege, darunter unsere
             it.add(new Punkt.Item(getString(R.string.og_sounds), null, "og:Settings$SoundSettingsActivity"));
@@ -419,6 +420,7 @@ public class Einstellungen extends Activity {
         if (k.equals(Laden.EINMAL)) { laden(k, Laden.glob(this, k) == 1 ? 0 : 1); fill(liste.selected()); return; }
         if (k.equals("lautlos")) putSys("vibrate_when_ringing", sys("vibrate_when_ringing", 0) == 1 ? 0 : 1);
         else if (k.equals("menuton")) putSys("sound_effects_enabled", sys("sound_effects_enabled", 1) == 1 ? 0 : 1);
+        else if (k.equals(AkkuBuch.AN)) putGlob(k, AkkuBuch.an(this) ? 0 : 1);
         else if (k.equals(Punkt.RAUSCHFILTER)) putGlob(k, Punkt.rauschfilter(this) ? 0 : 1);
         else if (k.equals(Punkt.RUHE_HINWEISE)) putGlob(k, (Punkt.ruheHinweise(this) + 1) % 4);
         else if (k.equals(SMS_SERVER)) {

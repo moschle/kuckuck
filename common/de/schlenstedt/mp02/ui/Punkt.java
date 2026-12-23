@@ -232,6 +232,18 @@ public final class Punkt {
         return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm", java.util.Locale.getDefault()).format(new java.util.Date());
     }
 
+    /** Schonend laden haelt bei 80 % an: dann sind 80 % das neue 100 %, darueber bleibt die Anzeige bei 100 %.
+     *  Nur solange der Ladedienst laeuft (er traegt Androids Startzaehler ein), sonst der echte Stand. */
+    public static int akkuAnzeige(Context c, int echt) {
+        try {
+            android.content.ContentResolver r = c.getContentResolver();
+            int start = android.provider.Settings.Global.getInt(r, "boot_count", 0);
+            if (start == 0 || android.provider.Settings.Global.getInt(r, "mp02_laden", 0) != 1
+                || android.provider.Settings.Global.getInt(r, "mp02_laden_dienst", 0) != start) return echt;
+            return Math.min(100, (echt * 100 + 40) / 80);
+        } catch (Exception e) { return echt; }
+    }
+
     private static long akkuSeit; private static String akkuText = "";
     public static String akku(Context c) {
         long jetzt = android.os.SystemClock.uptimeMillis();
@@ -239,7 +251,7 @@ public final class Punkt {
             try {
                 android.content.Intent i = c.getApplicationContext().registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
                 int l = i.getIntExtra("level", -1), m = i.getIntExtra("scale", 100);
-                if (l >= 0 && m > 0) akkuText = (l * 100 / m) + " %";
+                if (l >= 0 && m > 0) akkuText = akkuAnzeige(c, l * 100 / m) + " %";
             } catch (Exception ignored) { }
             akkuSeit = jetzt;
         }
