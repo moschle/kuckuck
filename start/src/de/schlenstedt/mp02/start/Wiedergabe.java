@@ -98,6 +98,12 @@ final class Wiedergabe {
         if (i != null) try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
     }
 
+    /** Auch nach langer Pause: die angehaltene Wiedergabe, sonst das zuletzt Gehoerte in Hoeren (angehalten). null = schon geoeffnet. */
+    Intent zuletzt() {
+        if (da != null) { oeffne(); return null; }
+        return new Intent().setClassName(HOEREN, HOEREN + ".MainActivity").putExtra("player", true).putExtra("zuletzt", true);
+    }
+
     void pauseOderWeiter() {
         if (da == null) return;
         if (spielt()) da.getTransportControls().pause(); else da.getTransportControls().play();

@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.listen;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -22,7 +21,7 @@ import org.json.JSONObject;
  * Listen (Einkauf, Erledigen …), abgeglichen ueber deinen Server – auch Claude und dein iPhone koennen eintragen.
  * Uebersicht: Punkt = Liste oeffnen. In der Liste: Punkt = abhaken, # = neuer Eintrag, 0 zweimal = Erledigtes entfernen, * = neu laden.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     SharedPreferences cache;
     Punkt.Liste liste;
     Eingabe eingabe;
@@ -126,6 +125,7 @@ public class MainActivity extends Activity {
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
         if (eingabe.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int k = e.getKeyCode();
             if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) { senden(); return true; }

@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.start;
 
-import android.app.Activity;
 import android.app.AlarmManager;
 import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
@@ -58,12 +57,13 @@ import java.util.Set;
  *           Zeilen in 24 px: Benachrichtigungen, Netzproblem, Akku (nur wenn laedt oder knapp).
  *  Punkt    Hauptmenue (Punkt.Liste wie LvListView), hoch = Statusmenue (StatusMenu), runter = Benachrichtigungen.
  *  Tasten   Ziffern, * und # waehlen, lang 0 = "+", lang 1 = Mailbox, lang 2-9 = Kurzwahl (shortcut_N aus Punkts
- *           Einstellungen), Annehmen = Anrufliste, Zurueck im Gespraech = zurueck zum Anruf.
+ *           Einstellungen), Annehmen = Anrufliste, Zurueck im Gespraech = zurueck zum Anruf,
+ *           lang * = Fahrkartenkontrolle, lang Zurueck = zuletzt Gehoertes.
  * Besser als das Original: kein Beschleunigungssensor (das Original lief dauernd mit ~100 Hz fuer
  * Umdrehen-zum-Stummschalten), keine Dauer-Dienste; gezeichnet wird nur zur vollen Minute (TIME_TICK)
  * und bei echten Aenderungen, und nur bei eingeschaltetem Bildschirm. Eigene Apps vor Punkts Apps.
  */
-public class Start extends Activity {
+public class Start extends de.schlenstedt.mp02.ui.Seite {
     static final int RUHE = 0, MENUE = 1, STATUS = 2, MELDUNGEN = 3;
     static final String TELEFON = "de.schlenstedt.mp02.telefon", NACHRICHTEN = "de.schlenstedt.mp02.nachrichten",
         KONTAKTE = "de.schlenstedt.mp02.kontakte", WECKER = "de.schlenstedt.mp02.wecker",
@@ -82,7 +82,10 @@ public class Start extends Activity {
     String meldung; long meldungSeit;
     /** Laufende Musik, Hoerbuch, Podcast: Zeile im Ruhebildschirm, Zurueck oeffnet sie, lang 4 / 5 / 6 steuern sie. */
     Wiedergabe musik;
-    long ruheSeit; // seit wann der Ruhebildschirm steht: Zurueck mehrmals gedrueckt soll nicht gleich wieder in die Wiedergabe fuehren
+    /** Wer sich mit Zurueck aus einer App herausdrueckt, drueckt leicht einmal zu oft. Darum oeffnet Zurueck die Wiedergabe erst,
+     *  wenn der Ruhebildschirm (und die Taste) so lange in Ruhe war; jeder Druck davor zaehlt neu. */
+    static final long ZURUECK_RUHT = 2500;
+    long ruheSeit; // seit wann der Ruhebildschirm steht bzw. wann Zurueck zuletzt ins Leere ging
 
     // ---------- Ereignisse (nur solange sichtbar registriert) ----------
 
@@ -300,8 +303,9 @@ public class Start extends Activity {
         }
         it.add(new Punkt.Item(getString(R.string.network_percent, flugmodus() ? 0 : Math.max(0, signal) * 25), netzTipp(), "netz"));
         int a = akku >= 0 ? akku : ((BatteryManager) getSystemService(BATTERY_SERVICE)).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        a = Punkt.akkuAnzeige(this, a);
-        it.add(new Punkt.Item(getString(R.string.battery_is, a), getString(voll || laedt && a == 100 ? R.string.full : laedt ? R.string.charging : R.string.not_charging), "akku"));
+        int echt = a;
+        a = Punkt.akkuAnzeige(this, echt);
+        it.add(new Punkt.Item(getString(R.string.battery_is, a), getString(voll || laedt && a == 100 && echt < 100 ? R.string.full : laedt ? R.string.charging : R.string.not_charging), "akku"));
         boolean still = ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL;
         it.add(new Punkt.Item(getString(still ? R.string.silent_on : R.string.silent_off), still ? AUS : AN, "lautlos"));
         boolean flug = flugmodus();
@@ -703,6 +707,8 @@ public class Start extends Activity {
 
     static boolean punkt(int c) { return c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER; }
 
+    @Override protected boolean zurueckGehalten() { return ansicht == RUHE; }   // gehalten: onKeyLongPress, damit das Loslassen nichts oeffnet
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (c == KeyEvent.KEYCODE_HOME) return true;
         if (e.getRepeatCount() == 0) lang = false;
@@ -764,7 +770,10 @@ public class Start extends Activity {
         lang = true;
         switch (c) {
             case KeyEvent.KEYCODE_POUND: hinweis(lautlos()); return true; // neu: lang # schaltet lautlos (Original: nichts)
-            case KeyEvent.KEYCODE_STAR: case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_BACK: return true;
+            case KeyEvent.KEYCODE_CALL: return true;
+            // Schnellzugriff, auf der Sperre dieselben Tasten (Helfer, Schnell)
+            case KeyEvent.KEYCODE_STAR: if (!imAnruf()) oeffne(komp("de.schlenstedt.mp02.tickets", "de.schlenstedt.mp02.tickets.Kontrolle")); return true;
+            case KeyEvent.KEYCODE_BACK: if (!imAnruf()) { Intent z = musik.zuletzt(); if (z != null) oeffne(z); } return true;
             case KeyEvent.KEYCODE_F3: neuerKontakt(); return true;
             case KeyEvent.KEYCODE_F1: { // Original: Pigeon (Signal); sonst neue SMS
                 Intent p = start("org.thoughtcrime.securesms");
@@ -790,7 +799,8 @@ public class Start extends Activity {
             case KeyEvent.KEYCODE_CALL: if (imAnruf()) zumAnruf(); else anrufliste(); return true;
             case KeyEvent.KEYCODE_BACK: // zurueck zu dem, was laeuft: erst das Gespraech, dann die Musik
                 if (imAnruf()) zumAnruf();
-                else if (musikFrei() && e.getDownTime() - ruheSeit > 700) musik.oeffne();
+                else if (e.getDownTime() - ruheSeit < ZURUECK_RUHT) ruheSeit = SystemClock.uptimeMillis();
+                else if (musikFrei()) musik.oeffne();
                 return true;
             case KeyEvent.KEYCODE_F1: oeffne(start(NACHRICHTEN), komp("com.android.mms", "com.android.mms.ui.ConversationListMain")); return true;
             case KeyEvent.KEYCODE_F3: oeffne(start(KONTAKTE), komp("com.android.contacts", "com.android.contacts.activities.SimcomPeopleActivity"), start("com.android.contacts")); return true;

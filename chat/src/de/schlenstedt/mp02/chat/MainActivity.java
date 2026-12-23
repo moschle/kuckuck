@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.chat;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -55,7 +54,7 @@ import org.json.JSONObject;
  * Schreiben: Punkt sendet, Zurueck behaelt den Entwurf.
  * Aufnahme: Punkt oder * sendet, Zurueck verwirft.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int LISTE = 0, FADEN = 1, SCHREIBEN = 2, MENUE = 3, AUFNAHME = 4, BILD = 5, LEER = 6;
     static final long MAX_AUFNAHME = 2 * 60 * 1000;
 
@@ -151,8 +150,9 @@ public class MainActivity extends Activity {
     /** Entwurf merken (leer = loeschen); er ueberlebt auch das Schliessen der App. */
     void entwurf(String r, String t) {
         if (r == null) return;
-        if (t == null || t.trim().isEmpty()) { entwuerfe.remove(r); getSharedPreferences("entwuerfe", MODE_PRIVATE).edit().remove(r).apply(); }
-        else { entwuerfe.put(r, t); getSharedPreferences("entwuerfe", MODE_PRIVATE).edit().putString(r, t).apply(); }
+        // commit statt apply: Auflegen beendet die Anwendung sofort (Punkts System), ein spaeteres Schreiben ginge verloren
+        if (t == null || t.trim().isEmpty()) { entwuerfe.remove(r); getSharedPreferences("entwuerfe", MODE_PRIVATE).edit().remove(r).commit(); }
+        else { entwuerfe.put(r, t); getSharedPreferences("entwuerfe", MODE_PRIVATE).edit().putString(r, t).commit(); }
     }
 
     /** Aus der Mitteilung: das eine Gespraech mit Neuem oeffnen, sonst die Liste. */
@@ -716,6 +716,7 @@ public class MainActivity extends Activity {
     final de.schlenstedt.mp02.ui.Druck druck = new de.schlenstedt.mp02.ui.Druck();
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
         if (druck.alt(e)) return true;
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
@@ -768,7 +769,7 @@ public class MainActivity extends Activity {
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: nachrichtMenue(); return true;
                     case KeyEvent.KEYCODE_POUND: e.startTracking(); schreibenBeimLoslassen = c; return true;
                     case KeyEvent.KEYCODE_1: e.startTracking(); return true; // lang: Sprachnachricht (Mikrofon auf der 1)
-                    case KeyEvent.KEYCODE_BACK: if (play != null) { spielStop(); melde(getString(R.string.stopped)); } else schliessen(); return true;
+                    case KeyEvent.KEYCODE_BACK: schliessen(); return true;   // haelt eine laufende Sprachnachricht an
                 }
                 break;
             case MENUE:

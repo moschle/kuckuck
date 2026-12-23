@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.helfer;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -26,7 +25,7 @@ import java.util.List;
  * Bauteile aus common/: Wertzeilen (Item.zusammen), Punktskala (Item.punkte und Fortschritt), grosse Zahl (Uhrzeit),
  * Menuetitel und Auswahlkreis in Auswahllisten, Rueckfrage (Liste.fragen), Farbpunkte (Item.farbpunkt).
  */
-public class Einstellungen extends Activity {
+public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
     static final String RUHE_FAV = "ruhe_nur_favoriten", OHR = "ohr", LADEN = "ladehinweis", HELL_AUTO = "hell_auto", LAUT_PFEILE = "laut_pfeile";
 
     static SharedPreferences p(Context c) { return c.getSharedPreferences("einst", Context.MODE_PRIVATE); }

@@ -10,6 +10,14 @@ Auch auf dem Telefon: App **Helfer › Tastenkürzel**. Gilt für die eigenen Ap
 Startet nach dem Aufspielen einmal von selbst (danach: Menü › **Ersteinrichtung**). Zehn Schritte, jeder öffnet die vorhandene Stelle: Zeitzone und Uhrzeit · WLAN · Zuhause (Karten: Adresse eintippen, Punkt sucht, 0 speichert) · Wetter-Orte · Kalender (Apple-ID und App-Passwort) · Kontakte- und Kalender-Abgleich (DAVx5, falls installiert) · Kurzwahl · Wecker und Schlafenszeit · Anki (AnkiWeb-Anmeldung, falls installiert) · Farben.
 Punkt = öffnen · Zurück oder „Später“ = überspringen · nach der Rückkehr kommt der nächste Schritt. Am Ende steht `/sdcard/MP02/eingerichtet.txt`.
 
+## Text schreiben (TT9)
+Die Tasten sind die von Punkts eigener Tastatur.
+- **Sternchen:** Tafel mit Sonderzeichen. Jede Taste schreibt das Zeichen auf ihrem Platz, Sternchen blättert, hoch/runter und Punkt wählen, Zurück schließt. Lang: Emojis.
+- **Raute:** beim Schreiben groß und klein, nur für dieses Wort (in abc für diesen Buchstaben). Ist nichts angefangen: Worterkennung, abc, 123. Lang: Sprache wechseln.
+- **0:** Leerzeichen; zweimal schnell nach einem Wort: Punkt und Leerzeichen. **1:** Satzzeichen, mehrfach drücken.
+- **Ziffer lang:** die Ziffer selbst. **Hoch/runter:** Vorschlag wählen, **Punkt** nimmt ihn an. **Zurück:** ein Zeichen löschen, lang alles.
+- In Zahlen- und Telefonfeldern schreiben Sternchen und Raute sich selbst; im Telefonfeld ist 0 lang ein +.
+
 ## Startbildschirm
 Eigener Startbildschirm, aufgebaut wie der von Punkt.
 
@@ -25,10 +33,14 @@ Eigener Startbildschirm, aufgebaut wie der von Punkt.
 | # lang | Lautlos an/aus |
 | Annehmen-Taste | Anrufliste; während eines Gesprächs: zurück zum Anruf |
 | Zurück | während eines Gesprächs: zurück zum Anruf; wenn Musik läuft: zur Wiedergabe |
+| Zurück lang | zuletzt Gehörtes, angehalten an seiner Stelle; Punkt spielt weiter |
+| * lang | Fahrkartenkontrolle: sofort der passende Code (siehe Tickets) |
 | 5 lang, wenn Musik läuft | Pause und weiter |
 | 4 / 6 lang, wenn Musik läuft | voriger / nächster Titel |
 
-Als laufende Musik gelten auch Hörbücher, Podcasts und Radio, und alles bis zehn Minuten nach einer Pause. Der Titel steht dann unter der Uhr. So lange ruht eine Kurzwahl auf 4, 5 oder 6. Bei gesperrtem Telefon und im Gespräch gelten die Musiktasten nicht.
+Als laufende Musik gelten auch Hörbücher, Podcasts und Radio, und alles bis zehn Minuten nach einer Pause. Der Titel steht dann unter der Uhr. So lange ruht eine Kurzwahl auf 4, 5 oder 6. Im Gespräch gelten die Musiktasten nicht.
+
+Bei gesperrtem Telefon und eingeschaltetem Bildschirm gelten Zurück, Zurück lang und * lang genauso (auf dem MP02, über den Helfer). Player und Codes sind dann auch ohne PIN zu sehen, sonst nichts; Zurück führt wieder zur Sperre.
 
 **Einstellungen der Startseite** (hoch › Startseite):
 - **Menü:** je App *Oben*, *In Anwendungen* oder *Ausgeblendet*. *Verschieben* ändert die Reihenfolge der Apps oben: hoch/runter verschiebt, Punkt beendet. Neu installierte Apps erscheinen in *Anwendungen*.
@@ -43,7 +55,8 @@ Punkt öffnet den Eintrag, nochmals Punkt zeigt die einzelnen Anrufzeiten; runte
 |---|---|
 | Annehmen-Taste kurz | annehmen; im Gespräch: halten, fortsetzen bzw. zwischen zweien wechseln |
 | Annehmen-Taste lang | annehmen auf Lautsprecher; im Gespräch: Lautsprecher an/aus |
-| Zurück | ablehnen bzw. auflegen |
+| Auflegen | ablehnen bzw. auflegen |
+| Zurück | beim Klingeln: Klingeln aus · im Gespräch: eine Ebene zurück, das Gespräch läuft weiter |
 | hoch / runter | Oben steht der Name, darunter wählst du eine Handlung: Halten, Lautstärke, Lautsprecher, Stumm, Bluetooth (nur mit verbundenem Gerät), Anruf hinzufügen (beim Klingeln: Klingeln aus, Nachricht senden, Später erinnern, Nummer blockieren) · hoch auf dem Namen: Lautstärke |
 | Punkt | die gewählte Handlung ausführen · nach „Lautstärke“ stellen hoch/runter die Lautstärke · „Halten“ und „Nummer blockieren“ fragen nach |
 | * lang | stumm an/aus |
@@ -94,6 +107,7 @@ Im Formular: hoch/runter wechselt das Feld, Punkt geht weiter bzw. schaltet Erin
 Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 zweimal Erledigtes entfernen · * neu laden
 
 ## Anki
+Die Liste zeigt nur die obersten Stapel, rechts die Zahl der Karten für heute. Punkt lernt einen Stapel. Hat er Unterstapel, öffnet Punkt seine Seite: „Alle zusammen“ lernt alles darin, darunter stehen die einzelnen Unterstapel; Zurück führt eine Ebene höher. Stapel namens „Archiv“ oder „Archive“ werden nicht angezeigt, an ihnen ändert sich nichts.
 Punkt lernen bzw. Antwort zeigen · 1–4 nochmal/schwer/gut/leicht · * mit AnkiWeb abgleichen
 
 ## Fokus
@@ -114,6 +128,8 @@ Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zu
 Punkt: Ticket groß und hell · 0 zweimal entfernen · neue Tickets (.pkpass, PDF, Bildschirmfoto) bzw. Codes (codes.txt) in den Download-Ordner legen
 
 Bahntickets aus Mails (nur mit eigenem Server): Der Server sucht im Postfach nach Fahrkarten der Bahn, sobald die App fragt, also beim Öffnen, bei „Neue Tickets holen“ und viermal am Tag. Er liest nur, die Mails bleiben ungelesen. Andere Tickets, die BahnCard oder das Deutschlandticket: PDF oder Bildschirmfoto an sich selbst mailen, Betreff nur „MP02“. Auf dem Telefon liegt kein Mailzugang.
+
+Fahrkartenkontrolle: * lang auf dem Startbildschirm oder bei gesperrtem Telefon zeigt sofort einen Code, hell und ohne dass der Bildschirm ausgeht (bis zehn Minuten nach dem letzten Tastendruck). Auf einer gebuchten Fahrt, von einer Stunde vor der Abfahrt bis zwei Stunden nach der Ankunft: Fahrkarte, mit Punkt weiter zur BahnCard und zum Deutschlandticket. Sonst kommt das Deutschlandticket zuerst. Hoch geht zurück, Zurück schließt. Bei großen Codes fehlt der Name darunter, damit der Code groß bleibt.
 
 Im Zug: Punkt zeigt die Fahrkarte, noch einmal Punkt die BahnCard, hoch wieder die Fahrkarte. Runter zeigt die Fahrt mit Zügen, Gleisen und reservierten Plätzen (Stand der Buchung). Name und Gültigkeit von BahnCard und Deutschlandticket stehen im Code; die App erinnert 14 bzw. 3 Tage vor dem Ablauf und noch einmal danach.
 

@@ -77,6 +77,8 @@ final class PdfImport {
             case AZTEC: fmt = "PKBarcodeFormatAztec"; break;
             case PDF_417: fmt = "PKBarcodeFormatPDF417"; break;
             case CODE_128: fmt = "PKBarcodeFormatCode128"; break;
+            case EAN_13: fmt = "PKBarcodeFormatEAN13"; break;
+            case EAN_8: fmt = "PKBarcodeFormatEAN8"; break;
             default: fmt = "PKBarcodeFormatQR";
         }
         File[] olds = dir(c).listFiles();
@@ -106,7 +108,7 @@ final class PdfImport {
                 Map<com.google.zxing.DecodeHintType, Object> hints = new EnumMap<>(com.google.zxing.DecodeHintType.class);
                 hints.put(com.google.zxing.DecodeHintType.TRY_HARDER, Boolean.TRUE);
                 hints.put(com.google.zxing.DecodeHintType.CHARACTER_SET, "ISO-8859-1");
-                hints.put(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS, Arrays.asList(BarcodeFormat.AZTEC, BarcodeFormat.QR_CODE, BarcodeFormat.PDF_417, BarcodeFormat.CODE_128));
+                hints.put(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS, Arrays.asList(BarcodeFormat.AZTEC, BarcodeFormat.QR_CODE, BarcodeFormat.PDF_417, BarcodeFormat.CODE_128, BarcodeFormat.EAN_13, BarcodeFormat.EAN_8));
                 // erst den Code im Bild suchen und ausschneiden (der Aztec-Leser braucht ihn bildfuellend), sonst das ganze Bild
                 int[] kk = Sucher.kasten(px, w, hh);
                 if (kk != null) {

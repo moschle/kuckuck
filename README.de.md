@@ -3,20 +3,55 @@
 *English: [README.md](README.md)*
 
 Ziel: die Gestaltung von Punkt behalten (Aufbau, Töne, Taube), Punkts fehlerhafte Apps durch eigene, sparsame ersetzen und neue ergänzen („kuckuck“, früher „MP02 Rebirth“).
-Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund, was nicht muss.
+Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund, was nicht muss. Läuft als reines App-Paket auch auf anderen Android-Tastentelefonen (Vorschau).
 
-**Auf dem MP02** (320×240, Emulator-Aufnahmen des aktuellen Stands mit Beispieldaten; unten: Grund- und Signalfarben):
+**Download und Website:** https://moschle.github.io/kuckuck/ · Releases: https://github.com/moschle/kuckuck/releases
+Die Apps folgen der Sprache des Telefons (Deutsch oder Englisch), der Einrichtungsassistent der des Rechners. Tastenkürzel: [ANLEITUNG.md](ANLEITUNG.md).
+
+**Auf dem MP02** (320×240). Alle Bilder sind Bildschirmfotos des aktuellen Stands aus dem Emulator, die Inhalte sind erfunden:
+
+**Startbildschirm, Telefon, Nachrichten**
 
 <table>
-<tr><td><img src="site/bilder/start.png" width="200" alt="Startbildschirm"><br><sub>Startbildschirm</sub></td><td><img src="site/bilder/menue.png" width="200" alt="Menü"><br><sub>Menü</sub></td><td><img src="site/bilder/telefon.png" width="200" alt="Anrufliste"><br><sub>Anrufliste</sub></td><td><img src="site/bilder/faden.png" width="200" alt="Nachrichten"><br><sub>Nachrichten</sub></td></tr>
-<tr><td><img src="site/bilder/kontakte.png" width="200" alt="Kontakte"><br><sub>Kontakte</sub></td><td><img src="site/bilder/uhr.png" width="200" alt="Uhr"><br><sub>Uhr</sub></td><td><img src="site/bilder/wetter.png" width="200" alt="Wetter"><br><sub>Wetter</sub></td><td><img src="site/bilder/karte.png" width="200" alt="Karte"><br><sub>Karte</sub></td></tr>
-<tr><td><img src="site/bilder/fahrt.png" width="200" alt="Mit Bus und Bahn"><br><sub>Mit Bus und Bahn</sub></td><td><img src="site/bilder/hoeren.png" width="200" alt="Hören"><br><sub>Hören</sub></td><td><img src="site/bilder/notizen.png" width="200" alt="Notizen"><br><sub>Notizen</sub></td><td><img src="site/bilder/kalender.png" width="200" alt="Kalender"><br><sub>Kalender</sub></td></tr>
-<tr><td><img src="site/bilder/farbe_gruen_weiss.png" width="200" alt="Punkt-Grün, Signal weiß"><br><sub>Punkt-Grün, Signal weiß</sub></td><td><img src="site/bilder/farbe_schwarz_bernstein.png" width="200" alt="Schwarz, Bernstein"><br><sub>Schwarz, Bernstein</sub></td><td><img src="site/bilder/farbe_schwarz_blau.png" width="200" alt="Schwarz, Blau"><br><sub>Schwarz, Blau</sub></td><td><img src="site/bilder/farbe_hell.png" width="200" alt="Hell, Signal grün"><br><sub>Hell, Signal grün</sub></td></tr>
+<tr><td><img src="site/bilder/start.png" width="200" alt="Startbildschirm"><br><sub>Startbildschirm</sub></td><td><img src="site/bilder/menue.png" width="200" alt="Menü"><br><sub>Menü</sub></td><td><img src="site/bilder/status.png" width="200" alt="Statusmenü"><br><sub>Statusmenü</sub></td><td><img src="site/bilder/start_musik.png" width="200" alt="Musik läuft: lang 4, 5, 6 steuern sie"><br><sub>Musik läuft: lang 4, 5, 6 steuern sie</sub></td></tr>
+<tr><td><img src="site/bilder/telefon.png" width="200" alt="Anrufliste"><br><sub>Anrufliste</sub></td><td><img src="site/bilder/gespraech.png" width="200" alt="Im Gespräch"><br><sub>Im Gespräch</sub></td><td><img src="site/bilder/faden.png" width="200" alt="Nachrichten"><br><sub>Nachrichten</sub></td><td><img src="site/bilder/kontakte.png" width="200" alt="Kontakte"><br><sub>Kontakte</sub></td></tr>
 </table>
 
-**Auf anderen Android-Tastentelefonen** (720×1280 und 480×640):
+**Kalender, Uhr, Notizen**
 
-<table><tr><td><img src="site/bilder/andere/de_720x1280_ruhe.png" width="150"><br><sub>Ruhebildschirm 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_menue.png" width="150"><br><sub>Menü 720×1280</sub></td><td><img src="site/bilder/andere/de_480x640_ruhe.png" width="200"><br><sub>Ruhebildschirm 480×640</sub></td></tr></table>
+<table>
+<tr><td><img src="site/bilder/kalender.png" width="200" alt="Kalender"><br><sub>Kalender</sub></td><td><img src="site/bilder/kalender_tag.png" width="200" alt="Tag"><br><sub>Tag</sub></td><td><img src="site/bilder/uhr.png" width="200" alt="Uhr"><br><sub>Uhr</sub></td><td><img src="site/bilder/morgen.png" width="200" alt="Guten Morgen"><br><sub>Guten Morgen</sub></td></tr>
+<tr><td><img src="site/bilder/schlafenszeit.png" width="200" alt="Schlafenszeit"><br><sub>Schlafenszeit</sub></td><td><img src="site/bilder/weltuhr.png" width="200" alt="Weltuhr"><br><sub>Weltuhr</sub></td><td><img src="site/bilder/notizen.png" width="200" alt="Notizen"><br><sub>Notizen</sub></td><td><img src="site/bilder/rechner.png" width="200" alt="Rechner"><br><sub>Rechner</sub></td></tr>
+</table>
+
+**Unterwegs**
+
+<table>
+<tr><td><img src="site/bilder/karte.png" width="200" alt="Karte"><br><sub>Karte</sub></td><td><img src="site/bilder/verbindungen.png" width="200" alt="Verbindungen"><br><sub>Verbindungen</sub></td><td><img src="site/bilder/fahrt.png" width="200" alt="Mit Bus und Bahn"><br><sub>Mit Bus und Bahn</sub></td><td><img src="site/bilder/wetter.png" width="200" alt="Wetter"><br><sub>Wetter</sub></td></tr>
+<tr><td><img src="site/bilder/wetter_tage.png" width="200" alt="10 Tage"><br><sub>10 Tage</sub></td><td><img src="site/bilder/tickets.png" width="200" alt="Tickets"><br><sub>Tickets</sub></td><td><img src="site/bilder/kontrolle.png" width="200" alt="Fahrkartenkontrolle: * lang"><br><sub>Fahrkartenkontrolle: * lang</sub></td><td><img src="site/bilder/codes.png" width="200" alt="Zwei-Faktor-Codes"><br><sub>Zwei-Faktor-Codes</sub></td></tr>
+</table>
+
+**Hören, lernen, zur Ruhe kommen**
+
+<table>
+<tr><td><img src="site/bilder/hoeren.png" width="200" alt="Hören"><br><sub>Hören</sub></td><td><img src="site/bilder/wiedergabe.png" width="200" alt="Wiedergabe"><br><sub>Wiedergabe</sub></td><td><img src="site/bilder/farbe_schwarz_bernstein.png" width="200" alt="Diktat"><br><sub>Diktat</sub></td><td><img src="site/bilder/atmen.png" width="200" alt="Atmen"><br><sub>Atmen</sub></td></tr>
+<tr><td><img src="site/bilder/klang.png" width="200" alt="Klangraum mit Timer"><br><sub>Klangraum mit Timer</sub></td><td><img src="site/bilder/anki_stapel.png" width="200" alt="Anki: Stapel"><br><sub>Anki: Stapel</sub></td><td><img src="site/bilder/anki_karte.png" width="200" alt="Anki: Karte"><br><sub>Anki: Karte</sub></td><td><img src="site/bilder/chat_faden.png" width="200" alt="Chat (eigener Server)"><br><sub>Chat (eigener Server)</sub></td></tr>
+</table>
+
+**Einstellungen und Farben**
+
+<table>
+<tr><td><img src="site/bilder/einstellungen.png" width="200" alt="Einstellungen"><br><sub>Einstellungen</sub></td><td><img src="site/bilder/helligkeit.png" width="200" alt="Helligkeit"><br><sub>Helligkeit</sub></td><td><img src="site/bilder/menue_gruen_weiss.png" width="200" alt="Punkt-Grün"><br><sub>Punkt-Grün</sub></td><td><img src="site/bilder/menue_schwarz_bernstein.png" width="200" alt="Schwarz"><br><sub>Schwarz</sub></td></tr>
+<tr><td><img src="site/bilder/menue_hell.png" width="200" alt="Hell"><br><sub>Hell</sub></td><td><img src="site/bilder/farbe_hell.png" width="200" alt="Hell, Signal grün"><br><sub>Hell, Signal grün</sub></td><td><img src="site/bilder/farbe_schwarz_gruen.png" width="200" alt="Schwarz, Signal grün"><br><sub>Schwarz, Signal grün</sub></td><td><img src="site/bilder/farbe_schwarz_blau.png" width="200" alt="Schwarz, Signal blau"><br><sub>Schwarz, Signal blau</sub></td></tr>
+</table>
+
+**Auf anderen Android-Tastentelefonen** (Vorschau, dieselben Apps im selben Satz):
+
+<table><tr><td><img src="site/bilder/andere/de_720x1280_ruhe.png" width="150" alt="Ruhebildschirm 720×1280"><br><sub>Ruhebildschirm 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_menue.png" width="150" alt="Menü 720×1280"><br><sub>Menü 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_kalender.png" width="150" alt="Kalender 720×1280"><br><sub>Kalender 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_wetter.png" width="150" alt="Wetter 720×1280"><br><sub>Wetter 720×1280</sub></td></tr></table>
+
+<table><tr><td><img src="site/bilder/andere/de_640x960_ruhe.png" width="170" alt="Ruhebildschirm 640×960"><br><sub>Ruhebildschirm 640×960</sub></td><td><img src="site/bilder/andere/de_640x960_tickets.png" width="170" alt="Tickets 640×960"><br><sub>Tickets 640×960</sub></td><td><img src="site/bilder/andere/de_640x960_karte.png" width="170" alt="Karte 640×960"><br><sub>Karte 640×960</sub></td></tr></table>
+
+<table><tr><td><img src="site/bilder/andere/de_480x640_ruhe.png" width="190" alt="Ruhebildschirm 480×640"><br><sub>Ruhebildschirm 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_menue.png" width="190" alt="Menü 480×640"><br><sub>Menü 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_telefon.png" width="190" alt="Anrufliste 480×640"><br><sub>Anrufliste 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_wiedergabe.png" width="190" alt="Wiedergabe 480×640"><br><sub>Wiedergabe 480×640</sub></td></tr></table>
 
 ## Überblick
 Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.2.1** (22.12.2026)
@@ -34,6 +69,8 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Statusbalken (Uhrzeit, WLAN, Empfang, Akku) | Punkts Statusmenü | ✓ seit 2.1.1 |
 | Ruhebildschirm mit Weckerglocke, wahlweise Wetter / Weltuhr | Punkts Aufbau | ✓ seit 2.1.1 |
 | Chat mit offener Leitung, Rauschfilter, Kontakte in Chat/Kalender/Karte | ✓ seit 2.1 | ✓ seit 2.1 |
+| Kontakte mit iCloud, Termine anlegen und ändern, Fahrkartenkontrolle mit * lang | ✓ in `main` | ✓ in `main` |
+| Schnellzugriff bei gesperrtem Telefon | ✓ in `main` | – |
 | Farben (Grün / Schwarz / Hell, Signalfarbe) | ✓ | ✓ |
 | Entsperren im Assistenten (experimentell) | ✓ seit 2.0.3 | nicht nötig |
 | Eigene Apps des Telefons im Ordner Anwendungen, # holt eine ins Menü | – (feste Liste) | ✓ seit 2.2 (Vorschau) |
@@ -55,46 +92,66 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Akku | Tiefschlaf (Doze) ganz abgeschaltet | an – bestätigt |
 | Akku | Akkuwarnung erst bei 15 % | 20 % – bestätigt |
 | Akku | GPS-Wachhalter, Update, ANT, eMBMS, Kika, BlackBerry-Prüfdienst liefen umsonst | aus – bestätigt |
+| Akku | Punkts Updater SystemFota weckte das Telefon etwa alle 67 Minuten | aus – an einem MP02 gemessen, in `main` |
 | Anrufe | Anrufliste: Telefonbuch je Eintrag abgefragt, Abfragen nie geschlossen | Androids Nummernsuche – *im Test* |
 | Anrufe | Lautstärke im Gespräch hinter zweimal Hoch versteckt | hoch/runter direkt – *im Test* |
 | Anrufe | USB-C-Headsets nicht fürs Telefonieren angemeldet | Audio-Policy – *im Test* |
+| Anrufe | Auflegen beendete auch den Startbildschirm von kuckuck | `sys/auflegen.sh` (Systemabbild) – bestätigt, in `main` |
 | Anrufe | Ohne Näherungssensor blieb der Bildschirm am Ohr an | Bewegungssensor sperrt Bildschirm und Tasten – *im Test* |
+| Speicher | Nach dem Löschen legt Android 8.1 /data nur mit 1,6 statt 13 GB an | `speicher.sh`, experimentell – auf einem MP02 von Hand gelungen, in `main` |
 
 **Bekannte Probleme**
-- Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Seit #13 umgeht die App den Fehler; dafür bleibt der Prozessor beim Abspielen wach (mehr Akkuverbrauch).
+- Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Die App umgeht den Fehler; dafür bleibt der Prozessor beim Abspielen wach (mehr Akkuverbrauch).
 - Entsperren (2.0.3) ist experimentell: Es löscht alle Daten. Hängt das MP02 danach, hilft `retten.sh` (Fastboot-Tastenkombination, erst an einem Gerät beobachtet).
 - Der Chat braucht eine eigene Matrix-Gateway (`server/mp02-gateway`); ohne sie hat er keinen Server.
-- Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02. Die Neuerungen aus 2.2 für andere Telefone liefen nur im Emulator (480×640 und 640×960), nicht auf einem echten Qin.
+- Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02. Die Neuerungen aus 2.2 für andere Telefone liefen nur im Emulator (480×640, 640×960 und 720×1280), nicht auf einem echten Qin.
 - AnkiDroid im Paket ist nur 32 Bit; auf Telefonen ohne 32-Bit-Unterstützung überspringt der Installer es mit Hinweis (AnkiDroid selbst installieren).
 - Die Weltuhr auf dem Ruhebildschirm nutzt kuckucks eigene Weltuhr und fehlt deshalb auf dem MP02, wo Punkts Uhr-App läuft.
 
 ## Apps
 Die eine Liste aller Apps ist `apps.txt` (Ordner, Paketname, Bau, Umfang); alle Skripte lesen sie.
-Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `VOR_ORT.md`, Abschnitt „Ungetestet am Gerät“).
+Was am Gerät noch zu prüfen ist, steht in [TESTING.md](TESTING.md).
 
 | Ordner | App | Zweck |
 |---|---|---|
-| `start/` | Startbildschirm | Uhr, Menü (Reihenfolge und sichtbare Apps einstellbar), Statusmenü, Benachrichtigungen wie bei Punkt und von Apps – ohne Dauer-Sensor; eigene Apps vor Punkts Apps |
-| `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch mit Halten, Vorlagen beim Ablehnen, „Später erinnern“ |
+| `start/` | Startbildschirm | Uhr, Menü (Reihenfolge und sichtbare Apps einstellbar), Statusmenü, Benachrichtigungen wie bei Punkt und von Apps, Musiksteuerung und Schnellzugriff; kein Sensor im Dauerbetrieb |
+| `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch mit Halten und zweitem Anruf, Ablehnen mit Vorlage, „Später erinnern“, Nummer blockieren |
 | `kontakte/` | Kontakte | Suche (Androids Kontaktsuche, Buchstaben durch Mehrfachdruck), Favoriten, Kurzwahl 2–9 (gilt auch am Startbildschirm und im Wählfeld), Abgleich mit iCloud (CardDAV) |
-| `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen; MMS werden nur gemeldet |
-| `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Weltuhr, Schlafenszeit, „Guten Morgen“ |
-| `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen` |
-| `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone, ersetzt dort Punkts eigenen) |
-| `kalender/` | Kalender | iCloud per CalDAV: ansehen, anlegen, ändern, löschen; Erinnerungen; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
-| `karte/` | Karten | Dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |
-| `wetter/` | Wetter | Jetzt, 24 Stunden mit Regen, 10 Tage, mehrere Orte; `0` = Wetter hier |
-| `hoeren/` | Hören | Hörbücher (Ordner „Hörbücher“) und Podcasts (`Podcasts/feeds.txt`); Wiedergabe über den Audiochip; neue Folgen nur im WLAN beim Laden |
-| `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) – Wartezeit über den Systemwecker |
-| `diktat/` | Diktat | Sprachnotizen als .m4a in „Sprachnotizen“ |
-| `karten/` | Anki | Karteikarten über AnkiDroid im Hintergrund |
-| `tickets/` | Tickets | Wallet-, PDF-Tickets und BahnCard offline zeigen; PDF-Leser nach FOX Gleis Light, MIT (braucht libs/zxing-core.jar, liegt nicht im Repo) |
+| `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen, mehrere Empfänger; MMS werden nur gemeldet |
+| `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Weltuhr, Schlafenszeit, „Guten Morgen“ mit Wetter und Terminen |
+| `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen`, mit Erinnerung und „Als SMS senden“ |
+| `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone; auf dem MP02 bleibt Punkts eigener) |
+| `kalender/` | Kalender | iCloud oder ein anderer CalDAV-Kalender: ansehen, anlegen, ändern, löschen; Erinnerungen, Geburtstage; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
+| `karte/` | Karten | dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |
+| `wetter/` | Wetter | jetzt, 24 Stunden mit Regen, 10 Tage, mehrere Orte; `0` = Wetter hier |
+| `hoeren/` | Hören | Musik, Hörbücher (Ordner „Hörbücher“), Podcasts (`Podcasts/feeds.txt`) und Radio (`Podcasts/radio.txt`); Kapitel, Tempo, Schlaf-Timer; neue Folgen nur im WLAN beim Laden |
+| `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) |
+| `diktat/` | Diktat | Sprachnotizen als .m4a in „Sprachnotizen“, mit Rauschfilter |
+| `karten/` | Anki | Karteikarten über AnkiDroid im Hintergrund, Unterstapel einzeln oder zusammen |
+| `tickets/` | Tickets | Wallet- und PDF-Tickets, BahnCard, Deutschlandticket und Kundenkarten offline zeigen, dazu Fahrkartenkontrolle mit * lang; PDF-Leser nach FOX Gleis Light, MIT (braucht libs/zxing-core.jar, liegt nicht im Repo) |
 | `codes/` | Codes | Zwei-Faktor-Codes, ohne Internet |
-| `listen/` | Listen | Einkauf, Erledigen – Abgleich über den eigenen Server (nicht im Release-Paket) |
+| `chat/` | Chat | Signal, Telegram und andere über die eigene Matrix-Gateway (`server/mp02-gateway`), Sprachnachrichten, Archiv; Beitrag von remowashere |
+| `helfer/` | Helfer | Einstellungen (Helligkeit, warmes Licht, Ruhemodus, Farben, Sprache), Tasten beim Klingeln, im Gespräch und für den Schnellzugriff bei gesperrtem Telefon, Tastenkürzel, **Ersteinrichtung** (eigener Menüeintrag) |
+| `listen/` | Listen | Einkauf, Erledigen; Abgleich über den eigenen Server (nicht im Release-Paket) |
 | `frage/` | Claude | Fragen an Claude über den eigenen Server (nicht im Release-Paket) |
-| `helfer/` | Helfer | Licht, Ruhe, Lautlos, Farben, Anleitung; Tasten nur beim Klingeln und im Gespräch; **Ersteinrichtung** (eigener Menüeintrag) |
-| `common/` | – | gemeinsame Oberfläche (`Punkt`), Eingabe, Netz, Ortung, `Apps` (eigene App zuerst) |
-| `overlay/` | Übersetzungen | Deutsche Texte für die Punkt-Apps als feste Overlays im Vendor-Abbild |
+| `begleiter/` | kuckuck für den Mac | Begleit-App: Musik, Hörbücher, Podcasts, Karten und Zugänge per Kabel aufs Telefon ([mehr](begleiter/README.md)) |
+| `common/` | – | gemeinsame Oberfläche (`Punkt`, `Zeichen`, Vollbilder auf `Schirm`), Eingabe, Netz, Ortung, `Apps` (eigene App zuerst) |
+| `overlay/` | Übersetzungen | deutsche Texte für Punkts Apps als feste Overlays im Vendor-Abbild |
+
+## Neu seit 2.2.1
+Schon in `main`, aber noch in keinem Release-Paket: Wer es jetzt will, baut selbst (siehe „Bauen und Aufspielen“). Einzelheiten in [CHANGELOG.de.md](CHANGELOG.de.md).
+
+- **Schnellzugriff:** * lang zeigt sofort den Code für die Fahrkartenkontrolle, Zurück lang das zuletzt Gehörte. Auf dem MP02 geht beides auch bei gesperrtem Telefon.
+- **Kontakte mit iCloud:** Abgleich um 0 und 12 Uhr. Schreiben nach iCloud ist ab Werk aus und sichert vorher beide Seiten.
+- **Kalender:** Termine anlegen, ändern und löschen, Notizen im Termin.
+- **Telefon:** Ablehnen mit Vorlage, „Später erinnern“, Nummer blockieren, nach dem Gespräch der Grund und „Erneut anrufen“.
+- **Nachrichten:** Verlauf und Schreibmenü wie bei Punkt, mehrere Empfänger, „Inhalt nutzen“. Wahlweise eine Kopie der SMS auf dem eigenen Server.
+- **Hören:** 4/6 wechselt Titel oder Kapitel, 1/3 springt 30 s. Musik lässt sich vom Startbildschirm steuern.
+- **Anki:** Unterstapel auf eigener Seite, „Alle zusammen“ lernt alles darin.
+- **kuckuck für den Mac:** Musik, Hörbücher, Podcasts, Karten und Zugänge per Kabel aufs Telefon ([begleiter/](begleiter/README.md)).
+- **Zuhause melden:** sagt Home Assistant auf Wunsch, ob du zu Hause bist (eigener Server nötig, ab Werk aus).
+- **Tastatur:** TT9 hat die Tasten von Punkts eigener Tastatur: * öffnet die Sonderzeichen, # schaltet groß und klein, # lang wechselt die Sprache.
+- **Zurück und Auflegen:** Zurück geht überall genau eine Ebene zurück und legt nicht mehr auf.
 
 ## Beispieltelefone
 Getestet nur auf dem Punkt MP02. Die anderen sollten laufen (Android 8 oder neuer, Tastatur), sind aber **ungetestet**; Angaben aus den verlinkten Datenblättern.

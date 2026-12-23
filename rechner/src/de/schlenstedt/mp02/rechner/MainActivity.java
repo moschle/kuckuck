@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.rechner;
 
-import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -21,7 +20,7 @@ import java.math.RoundingMode;
  * Tasten wie bei Punkt: Ziffern tippen · * wechselt durch + − × ÷ · # wechselt durch . ( ) % · Punkt-Taste rechnet aus ·
  * runter fuehrt zu Loeschen/Hilfe/Beenden · Zurueck loescht ein Zeichen.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String OPS = "+−×÷", ZEICHEN = ".()%";
     String formel = "";       // laufende Rechnung
     String letzte = "";       // Rechnung vor dem letzten „=“
@@ -39,6 +38,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onResume() { super.onResume(); Punkt.fenster(this); anzeige.invalidate(); }
+
+    @Override protected boolean zurueckGehalten() { return zeile == 0 && !formel.isEmpty(); }   // gehalten: weiter loeschen
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         if (hilfe) { hilfe = false; anzeige.invalidate(); return true; }
