@@ -54,6 +54,7 @@ Connect to the Wi-Fi as usual. If it wants a sign-in, the idle screen says "Wi-F
 - If that does not work: **Show page**. Up/down jumps from button to button, 2 4 6 8 move the pointer, OK taps.
 - "Not secure. Open anyway?": the page's certificate is wrong. Do not enter a password then.
 - If the sign-in expires later, the phone notices when the screen is switched on (every 3 min at most).
+- The idle screen can only say so if Android looks for sign-in pages. On the MP02 this is off by default; open the app by hand then, it checks for itself. To turn it on from a computer: `adb shell settings put global captive_portal_mode 1` (back: `0`), then Wi-Fi off and on. The phone then briefly asks Google on every network connection. For another address set `captive_portal_http_url` (it has to answer with 204) and `captive_portal_use_https 0`.
 
 ## Phone (call log and dial pad)
 OK opens the entry, OK again shows the time of each call; down: Call, Send message, Save number (new or existing contact) or Show contact, Delete · call key calls right away · a digit opens the dial pad · above the list: Delete all, Missed calls

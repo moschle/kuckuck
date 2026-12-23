@@ -297,7 +297,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (!altText.equals(l.get(sel).text)) for (int i = 0; i < l.size(); i++) if (altText.equals(l.get(i).text)) { sel = i; break; }
         }
         liste.status("");
-        if (vonVorn || liste.size() == 0) liste.set(l, sel); else { int d = sel - liste.selected(); liste.auffrischen(l); if (d != 0) liste.set(l, sel); }
+        // Nur eine schon sichtbare Liste auffrischen: auffrischen() liesse Rahmen und Ueberschrift einer Rueckfrage stehen
+        if (vonVorn || zustand != LISTE || liste.size() == 0) liste.set(l, sel); else { int d = sel - liste.selected(); liste.auffrischen(l); if (d != 0) liste.set(l, sel); }
         String name = WlanName.jetzt(this);
         liste.ueberschrift = name != null ? name : getString(R.string.app_name);
         ansicht(LISTE);
