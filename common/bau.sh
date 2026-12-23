@@ -4,6 +4,7 @@
 #
 # Anpassbar ueber Umgebungsvariablen:
 #   ANDROID_SDK      Android-SDK mit platforms/android-27 und build-tools/34.0.0   (Standard: <repo>/sdk)
+#   MP02_WERKSTATT   Hauptordner, dessen sdk/ und Schluessel ein Arbeitsbaum ohne eigene mitbenutzt (Standard: ~/Projects/mp02)
 #   BUILD_TOOLS      Version der build-tools                                       (Standard: 34.0.0)
 #   JAVA_HOME        JDK 17 (Standard: Homebrew openjdk@17, falls vorhanden, sonst das java im PATH)
 #   MP02_KEYSTORE, MP02_KEYPASS, MP02_KEY_ALIAS   Signaturschluessel, siehe common/schluessel.sh
@@ -13,6 +14,9 @@
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [ -z "${JAVA_HOME:-}" ] && [ -d /opt/homebrew/opt/openjdk@17 ]; then export JAVA_HOME=/opt/homebrew/opt/openjdk@17; fi
 if [ -n "${JAVA_HOME:-}" ]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
+# Arbeitsbaeume neben dem Hauptordner (git worktree) haben kein eigenes sdk/ und keinen Schluessel: dann die des Hauptordners.
+WERKSTATT="${MP02_WERKSTATT:-$HOME/Projects/mp02}"
+if [ -z "${ANDROID_SDK:-}" ] && [ ! -d "$ROOT/sdk" ] && [ -d "$WERKSTATT/sdk" ]; then ANDROID_SDK="$WERKSTATT/sdk"; fi
 SDK="${ANDROID_SDK:-$ROOT/sdk}"
 BT="$SDK/build-tools/${BUILD_TOOLS:-34.0.0}"
 JAR="$SDK/platforms/android-27/android.jar"

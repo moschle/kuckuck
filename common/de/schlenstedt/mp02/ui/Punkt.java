@@ -228,6 +228,13 @@ public final class Punkt {
         return new java.text.SimpleDateFormat(muster, java.util.Locale.getDefault()).format(d).replace(".", "");
     }
 
+    /** Eine gestellte Uhrzeit (Wecker, Schlafenszeit) nach der Einstellung des Telefons: „07:30“ oder „7:30 AM“. */
+    public static String uhr(Context c, int h, int m) {
+        if (android.text.format.DateFormat.is24HourFormat(c)) return String.format(java.util.Locale.ROOT, "%02d:%02d", h, m);
+        java.util.Calendar k = java.util.Calendar.getInstance(); k.set(java.util.Calendar.HOUR_OF_DAY, h); k.set(java.util.Calendar.MINUTE, m);
+        return new java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(k.getTime());
+    }
+
     public static String uhrzeit(Context c) {
         return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm", java.util.Locale.getDefault()).format(new java.util.Date());
     }
