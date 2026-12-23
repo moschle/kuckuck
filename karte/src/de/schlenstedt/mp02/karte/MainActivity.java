@@ -451,6 +451,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 sel = selTrip; hint = getString(R.string.hint_trips);
                 break;
             case ABSCHNITTE:
+                if (kaufbar()) it.add(new Punkt.Item(getString(R.string.buy_ticket), null, KAUFEN));
                 for (Leg g : fahrt == null ? new ArrayList<Leg>() : fahrt.legs) {
                     if (g.fuss()) it.add(new Punkt.Item(getString(R.string.walk_leg, Math.max(1, g.mins), g.nach.name), hm(g.start), g));
                     else {
@@ -471,6 +472,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             default: return;
         }
         liste.set(it, sel);
+        if (modus == ABSCHNITTE && kaufbar()) liste.trenner = 1;
         liste.hint = hint;
         liste.invalidate();
     }
@@ -1343,13 +1345,42 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 if (!loeschen) { loeschen = true; h.removeCallbacks(meldungWeg); meldung = getString(R.string.press_0_again_delete); karte.invalidate(); return true; }
                 loeschen = false; zielLoeschen(); return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
-                if (fahrt != null) { selAbschnitt = Math.min(abschnitt, fahrt.legs.size() - 1); zeige(ABSCHNITTE); }
+                if (fahrt != null) { selAbschnitt = Math.min(abschnitt, fahrt.legs.size() - 1) + (kaufbar() ? 1 : 0); zeige(ABSCHNITTE); }
                 else if (!schritte.isEmpty()) { selWeg = schritt; zeige(WEG); }
                 else if (!trips.isEmpty()) zeige(FAHRTEN);
                 else zeige(SUCHE);
                 return true;
         }
         return super.onKeyDown(c, e);
+    }
+
+    static final Object KAUFEN = "kaufen";
+    static final String BAHN = "de.schlenstedt.mp02.bahn";
+
+    /** „Ticket kaufen“ steht nur da, wenn die Bahn-App installiert ist und die Fahrt einen Abschnitt mit Bus oder Bahn hat. */
+    boolean kaufbar() {
+        if (fahrt == null) return false;
+        boolean zug = false;
+        for (Leg g : fahrt.legs) if (!g.fuss()) {
+            if (linie(g).toLowerCase(java.util.Locale.ROOT).startsWith("fl")) return false;   // FlixBus und FlixTrain (FLX) verkauft die Bahn nicht
+            zug = true;
+        }
+        return zug && getPackageManager().getLaunchIntentForPackage(BAHN) != null;
+    }
+
+    static boolean zug(Leg g) { return g.mode.contains("RAIL") || g.mode.equals("LONG_DISTANCE") || g.mode.equals("SUBURBAN"); }
+
+    /** Uebergibt die Verbindung an Bahn: erster Einstieg, letzter Ausstieg, planmaessige Abfahrt. Faehrt ein Zug, zaehlen nur die
+     *  Zuege: Tram und Bus davor und danach plant die Bahn anders, die Verbindung faende sich dort sonst nicht wieder. */
+    void kaufen() {
+        Leg a = null, z = null;
+        for (Leg g : fahrt.legs) if (!g.fuss()) { if (a == null) a = g; z = g; }
+        Leg za = null, zz = null;
+        for (Leg g : fahrt.legs) if (!g.fuss() && zug(g)) { if (za == null) za = g; zz = g; }
+        if (za != null) { a = za; z = zz; }
+        if (a == null) return;
+        startActivity(new android.content.Intent().setClassName(BAHN, BAHN + ".MainActivity")
+            .putExtra("von", a.von.name).putExtra("nach", z.nach.name).putExtra("zeit", a.plan > 0 ? a.plan : a.start).putExtra("an", z.end));
     }
 
     /** Punkt in einer Liste. */
@@ -1365,6 +1396,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 if (it != null && it.tag instanceof Trip) { selTrip = liste.selected(); zeigeFahrt((Trip) it.tag); }
                 break;
             case ABSCHNITTE:
+                if (it != null && it.tag == KAUFEN) { kaufen(); break; }
                 if (it != null && it.tag instanceof Leg) {
                     Leg g = (Leg) it.tag;
                     if (!Double.isNaN(g.von.lat)) { lat = g.von.lat; lon = g.von.lon; folgen = false; }

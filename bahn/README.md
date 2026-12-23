@@ -1,0 +1,28 @@
+# Bahn
+
+Eigene Oberfläche im Punkt-Look für den DB Navigator: Fahrten, D-Ticket, BahnCard, Komfort Check-in, dazu der Kauf einer Verbindung aus Karten. Der DB Navigator läuft unverändert dahinter; `Dienst` (Bedienungshilfe) liest ihn aus und drückt.
+
+## Einrichten
+- DB Navigator installieren (Originalsignatur prüfen), dann `bahn/build.sh` und `einrichten.sh`; das schaltet die Bedienungshilfe zusätzlich zum Tastendienst des Helfers ein.
+- Von Hand **anhängen**, nicht ersetzen, sonst fällt der Tastendienst aus:
+  `settings put secure enabled_accessibility_services de.schlenstedt.mp02.helfer/.Tasten:de.schlenstedt.mp02.bahn/.Dienst`
+- Die App nicht zwangsweise beenden (`am force-stop`): Android 8.1 bindet den Dienst danach erst nach einem Neustart wieder.
+- Zur Anmeldung öffnet der DB Navigator den Browser (Fennec); die Liste tritt dann zur Seite.
+
+## Regeln
+- Kein Kauf ohne Rückfrage: jede Schaltfläche mit kaufen, buchen, zahlen, bestellen oder einlösen fragt vorher (deutsch und englisch), *Nein* steht vorn. Das Ja gilt nur, solange Schaltfläche und Preis dieselben sind. Stehen mehrere Preise da und kein Gesamtpreis, fragt sie ohne Betrag. Auch vor „Reservieren“, „Bestätigen“ und auf Bezahlseiten vor jedem Druck fragt sie: „Ticket kaufen?“
+- Felder im DB Navigator (etwa bei „Auftrag hinzufügen“) füllt die eigene Eingabeseite `Tippen`; die Liste gibt dafür nie Tasten an den DB Navigator weiter, und gespeichert wird nichts.
+- Von selbst drückt der Dienst nichts, das Geld kostet, und nichts außerhalb des DB Navigators.
+- D-Ticket und BahnCard kommen immer aus dem DB Navigator: Der Dienst blättert unter „Reisen“ zur Karte, öffnet sie und schiebt den Code in die Mitte des Bildschirms (Fahrten: in die Mitte unter den Reitern). Klappt das binnen 30 Sekunden nicht, nachdem er offen ist, zeigt Tickets die gespeicherte Kopie (Extras `zeige`, `kopie`), mit Hinweis.
+- Die Ticketkontrolle (\* lang, `tickets/Kontrolle`) geht für das D-Ticket denselben Weg, sofern Dienst und DB Navigator da sind. Über der Sperre zeigt sich der DB Navigator nicht: Ohne PIN schließt sie vorher auf, mit PIN bleibt es bei der Kopie.
+- Gehaltene Tasten zählen einmal.
+- Der DB Navigator startet außerhalb der Liste der letzten Apps: Auflegen beendet ihn am MP02 sonst jedes Mal, und ein Kaltstart dauert bis zum Code rund 40 Sekunden.
+- Solange der Code zu sehen ist, ist der Bildschirm ganz hell und bleibt an.
+- Übergabe aus Karten: Extras `von`, `nach`, `zeit` (planmäßige Abfahrt in Millisekunden), `an` (Ankunft). Fährt ein Zug, zählen nur die Züge, ohne Tram und Bus davor und danach. Passen mehrere Verbindungen, entscheidet die Ankunft, sonst wählt man selbst. Keine Übergabe bei FlixBus und FlixTrain.
+
+## Geprüft (23.12.2026)
+- Im Emulator, abgemeldet: Startseite; eine Verbindung aus Karten bis zu den Angeboten mit Preis; Prüfseite; Rückfrage, auch direkt nach dem Rollen; Weg zur Anmeldung und zurück; Texteingabe in zwei Felder mit Fehlermeldung; D-Ticket mit einem Testticket.
+- Am MP02, angemeldet: Fahrten; D-Ticket (4 bis 7 Sekunden) und Ticket einer Fahrt, Codes ganz im Bild; BahnCard (rund 12 Sekunden, nur an der gemeldeten Lage geprüft, die Seite sperrt Bildschirmfotos); Ticketkontrolle mit \* lang, offen und über der Sperre ohne PIN, ohne Netz; Zurück und Auflegen; „Ticket kaufen“ aus Karten bis zu den Angeboten mit BahnCard-Rabatt und zurück; Zahlungsseite bis vor „Jetzt kaufen“ (frühere Fassung).
+
+## Ungeprüft
+Echter Kauf (geprüft bis zur Schaltfläche „Jetzt kaufen“), Komfort Check-in während einer Fahrt, Reservieren und Bestätigen, die englische Fassung.
