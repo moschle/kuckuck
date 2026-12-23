@@ -82,7 +82,7 @@ final class Seiten {
     }
 
     static final class Abschnitt { String von, ab, gleis, zug, hin, nach, an; }
-    static final Pattern TEIL = Pattern.compile("(?:^| · )([^·]+?) geplante (Abfahrt|Ankunft) (\\d{1,2}:\\d{2})(?:[^·]*? (?:Gleis|Gl\\.) ([^ ·,]+))?|(?:^| · )mit ([^·]+?) nach ([^·]+?), \\d");
+    static final Pattern TEIL = Pattern.compile("(?:^| · )([^·]+?) geplante (Abfahrt|Ankunft) (\\d{1,2}:\\d{2})(?:[^·]*? (?:Gleis|Gl\\.) ([^ ·,]+))?|(?:^| · )mit ([^·,]+?)(?: nach ([^·]+?))?, (?:\\d|eine?r? )");
     /** Die Zuege einer Fahrt aus dem Text des Reiseplans; leer, wenn er nicht zu erkennen ist. */
     static java.util.List<Abschnitt> plan(String t) {
         java.util.List<Abschnitt> l = new java.util.ArrayList<>(); Abschnitt a = null;
@@ -90,7 +90,8 @@ final class Seiten {
         for (int i = 0; m.find(i); i = m.end()) {
             if (m.group(5) != null) { if (a != null) { a.zug = m.group(5).split(" / ")[0]; a.hin = m.group(6); } }
             else if (m.group(2).equals("Abfahrt")) { a = new Abschnitt(); a.von = m.group(1); a.ab = m.group(3); a.gleis = m.group(4); }
-            else if (a != null) { a.nach = m.group(1); a.an = m.group(3); if (a.zug != null) l.add(a); a = null; }
+            else if (a != null) { a.nach = m.group(1); a.an = m.group(3); if (a.hin == null) a.hin = a.nach;   // solange die Bahn den Fahrplan anpasst, fehlt die Richtung
+                if (a.zug != null) l.add(a); a = null; }
         }
         return l;
     }

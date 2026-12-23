@@ -558,7 +558,7 @@ public class Dienst extends AccessibilityService {
                 if (!Pattern.compile("(Jetzt|Now|Just) ?(aktualisiert|updated)|updated (just )?now", Pattern.CASE_INSENSITIVE).matcher(alles(w)).find() && android.os.SystemClock.uptimeMillis() - begonnenDb < 15000) { nachher(700); return true; }
             }
             // Die Liste kommt erst nach dem Laden, und beim Laden baut die Bahn sie neu: so lange nicht anfangen
-            if ((l == null || LAEDT.matcher(alles(w)).find()) && android.os.SystemClock.uptimeMillis() - begonnenDb < 20000) { nachher(500); return true; }
+            if ((l == null || LAEDT.matcher(alles(w)).find()) && android.os.SystemClock.uptimeMillis() - begonnenDb < (l == null && suche(w, "dbSystemError") != null ? 6000 : 20000)) { nachher(500); return true; }
             if (l != null && !oben) { if (!hoch(l)) { nachher(800); return true; } oben = true; }
             // Im Bild steht immer nur etwa eine Fahrt: einmal ganz durchgehen
             boolean ende = false;
@@ -655,7 +655,7 @@ public class Dienst extends AccessibilityService {
             huelle.text.add(offen.tag); if (offen.zeiten != null) huelle.text.add(offen.zeiten.split(" ")[0]); huelle.text.add(offen.nach);
         }
         AccessibilityNodeInfo k = suche(w, "ticketWebViewContainer"); List<String> l = new ArrayList<>(); text(k == null ? w : k, l);
-        for (String x : l) if (x.length() > 1 && x.length() < 200 && !CODE.matcher(x).find() && !x.matches("Zurück|Schließen|Back|Close|Weitere Optionen|Reisedetails|Reiseplan|Ticket|BahnCard|Nach oben") && !beginnt(x, REITER)) huelle.angaben.add(x);
+        for (String x : l) if (x.length() > 1 && x.length() < 200 && !CODE.matcher(x).find() && !x.matches("Zurück|Schließen|Back|Close|Weitere Optionen|Reisedetails|Reiseplan|Ticket|BahnCard|Nach oben") && !beginnt(x, REITER)) huelle.angaben.add(x.replaceAll("(?<!Bahn)(?<=\\p{Ll})(?=\\p{Lu})", " "));
         huelle.code(a);
     }
     /** Zurueck von der Fahrkarte: bei einer Fahrt auf ihr Menue, sonst schliesst der DB Navigator die Karte. */
