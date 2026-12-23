@@ -131,6 +131,7 @@ Wer dieses Risiko nicht tragen will, lässt den Schritt aus.
 | Akku-Warnung 20 %, dunkelste Helligkeit | | `overlay/system_build.sh` |
 | Sperrbildschirm-Uhr minütlich | statt jede Sekunde | `sys/dexwechsel.sh` (SystemUI) |
 | Sperrbildschirm meldet sich nur einmal beim Akkuzähler an | statt immer wieder von neuem, was mit der Zeit bremst. **Noch auf keinem Gerät gelaufen** | `sys/sperrbild.sh` (SystemUI) |
+| Auflegen führt zuverlässig zum Startbildschirm | Punkts System beendet dabei alle Anwendungen und nahm den Startbildschirm von kuckuck manchmal mit. **Noch auf keinem Gerät gelaufen** | `sys/auflegen.sh` (services.jar) |
 | Startbild von kuckuck: Eule und Schriftzug, der Kuckucksruf beginnt mit dem ersten Bild | liegt dem Paket bei; der Assistent setzt es vor dem Aufspielen ins `system.img`. Ton: Punkts „Koko“, aus dem eigenen Abbild gelesen (braucht ffmpeg, sonst bleibt es stumm) | `sys/startbild.sh` |
 | Ruhemodus schaltet mobile Daten ab | braucht Systemrecht für den Helfer | `patch/system_apps.sh` |
 

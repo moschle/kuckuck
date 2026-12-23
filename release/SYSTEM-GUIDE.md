@@ -130,6 +130,7 @@ Then, in the bootloader, run `zurueck.sh` without `FULL`. If you do not want to 
 | Battery warning 20 %, darkest brightness | | `overlay/system_build.sh` |
 | Lock screen clock every minute | instead of every second | `sys/dexwechsel.sh` (SystemUI) |
 | Lock screen registers with the battery meter only once | instead of again and again, which slows the phone down over time. **Not yet run on any device** | `sys/sperrbild.sh` (SystemUI) |
+| The hang-up key reliably leads to the home screen | Punkt's system closes all apps on hang-up and sometimes took the kuckuck home screen with it. **Not yet run on any device** | `sys/auflegen.sh` (services.jar) |
 | kuckuck start screen: owl and lettering, the cuckoo call starts with the first frame | included in the package; the assistant puts it into `system.img` before flashing. Sound: Punkt's "Koko", read from your own image (needs ffmpeg, otherwise silent) | `sys/startbild.sh` |
 | Quiet mode switches off mobile data | needs system rights for the Helper | `patch/system_apps.sh` |
 
