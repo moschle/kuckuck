@@ -12,6 +12,7 @@
     <string name="show_page">Show page</string>
     <string name="accept_terms">Accept the terms?</string>
     <string name="not_yet">Something is still missing above</string>
+    <string name="changed">Page has changed, please choose again</string>
     <string name="not_secure">Not secure. Open anyway?</string>
     <string name="not_there">Page cannot be opened</string>
     <string name="nothing">Nothing to select here</string>

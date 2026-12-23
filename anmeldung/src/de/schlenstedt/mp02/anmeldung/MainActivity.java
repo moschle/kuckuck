@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.anmeldung;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.net.Network;
 import android.net.Uri;
@@ -46,10 +45,14 @@ import java.util.regex.Pattern;
  * Nach jedem Schritt wird geprueft, ob das Internet geht; dann erfaehrt es Android sofort und die App schliesst sich.
  * Laesst sich eine Seite so nicht bedienen: „Seite zeigen“, dort hoch/runter von Knopf zu Knopf, 2 4 6 8 schieben den Zeiger.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int LISTE = 0, FRAGE = 1, TEXT = 2, SEITE = 3, AUSWAHL = 4, FELD = 5, STILL = 6;
     static final Pattern BEDINGUNGEN = Pattern.compile("(?i)\\bAGBs?\\b|nutzungsbedingung|geschäftsbedingung|nutzungsordnung|benutzungsordnung|\\bterms\\b|conditions of use|acceptable use");
     static final Pattern ZUSTIMMEN = Pattern.compile("(?i)akzeptier|zustimm|stimme|einverstanden|anerkenn|annehmen|accept|agree|consent");
+    /** Lehnt ab oder gilt nur Cookies, auch wenn „akzeptieren“ darin steht. */
+    static final Pattern ABLEHNEN = Pattern.compile("(?i)ablehn|\\bnicht\\b|\\bohne\\b|cookie|notwendig|necessary|reject|decline|disagree|\\bnot\\b|don.t");
+    /** Ein Link mit so einer Aufschrift fuehrt ins Netz, nicht zu den AGB oder zum Impressum. */
+    static final Pattern HINEIN = Pattern.compile("(?i)verbinden|surfen|weiter|\\blos\\b|starten|einloggen|anmelden|internet|online|connect|continue|proceed|\\bstart\\b|log ?in|sign ?in|^ok(ay)?$");
     static final Pattern HARMLOS = Pattern.compile("(?i)ablehn|abbrech|abbruch|zurück|cookie|notwendig|sprache|schließen|menü|mehr|hilfe|reject|decline|cancel|back|close|menu|language|necessary|more|help|^(de|en|deutsch|english|x|×)$");
 
     int zustand = STILL;
@@ -60,7 +63,9 @@ public class MainActivity extends Activity {
     Runnable beiJa;
     final java.util.ArrayDeque<String> weg = new java.util.ArrayDeque<>();   // Seiten, von denen ein Link wegfuehrte
     SslErrorHandler ssl; String sslHost, erlaubt;
-    boolean vonSeite, laedt, sichtbar, offen, prueft, bedingungenBestaetigt;
+    boolean vonSeite, laedt, sichtbar, offen, prueft;
+    final java.util.Set<String> bestaetigt = new java.util.HashSet<>();   // Aufschriften, bei denen „AGB annehmen?“ schon bejaht wurde
+    String hakenAuf;               // Seite, auf der der Nutzer den Haken bei den Bedingungen selbst gesetzt hat
     long naechstePruefung, eiligBis, geladenSeit;
     boolean frisch;                // seit dem letzten Blick hat eine Seite neu geladen
     String letzteAntwort;          // „Passwort falsch“, falls dieselbe Seite noch einmal so antwortet
@@ -68,7 +73,7 @@ public class MainActivity extends Activity {
     boolean rest;                // das Loslassen der Punkt-Taste, die ein Feld beendet hat, steht noch aus
     long feldZu;
     int feldTaste, platz; String platzText;
-    int marke = -1;              // Teil unter dem Zeiger
+    Seite.Teil marke;            // Teil unter dem Zeiger, null = frei geschoben
     final Handler h = new Handler();
 
     @Override protected void onCreate(Bundle b) {
@@ -157,7 +162,7 @@ public class MainActivity extends Activity {
 
     void beginnen() {
         weg.clear();
-        seite = null; offen = false; erlaubt = null; bedingungenBestaetigt = false;
+        seite = null; offen = false; erlaubt = null; bestaetigt.clear(); hakenAuf = null;
         warten(R.string.wait);
         netz = Netzprobe.wlan(this);
         if (netz == null) { stoerung(getString(R.string.no_wifi)); return; }
@@ -256,7 +261,7 @@ public class MainActivity extends Activity {
             if (!laedt) frisch = false;
             if ((!neu && !wieder) || (zustand != LISTE && zustand != STILL)) return;   // waehrend einer Eingabe oder Frage nichts verschieben
             boolean andere = seite == null || !s.text.equals(seite.text);
-            String antwort = andere && seite != null ? neuerSatz(seite.text, s.text) : wieder ? letzteAntwort : null;
+            String antwort = andere && seite != null ? neuerSatz(seite.text, s) : wieder ? letzteAntwort : null;
             if (andere) letzteAntwort = antwort;
             seite = s;
             zeichnen(andere && zustand == STILL && antwort == null);
@@ -265,12 +270,14 @@ public class MainActivity extends Activity {
     }
 
     /** Antwortet dieselbe Seite mit einem Satz („Passwort falsch“), steht er in der Liste sonst nirgends: kurz als Meldung zeigen. */
-    static String neuerSatz(String alt, String neu) {
-        List<String> a = java.util.Arrays.asList(alt.split("\n")), n = java.util.Arrays.asList(neu.split("\n"));
+    static String neuerSatz(String alt, Seite neu) {
+        List<String> a = java.util.Arrays.asList(alt.split("\n")), n = java.util.Arrays.asList(neu.text.split("\n"));
         int bleibt = 0;
         for (String z : a) if (n.contains(z)) bleibt++;
         if (bleibt * 2 < a.size()) return null;   // eine andere Seite
-        for (String z : n) if (z.length() > 7 && z.length() < 90 && !a.contains(z)) return z;
+        List<String> bedienbar = new ArrayList<>();   // neue Knoepfe und Felder stehen schon in der Liste
+        for (Seite.Teil t : neu.teile) bedienbar.add(t.text);
+        for (String z : n) if (z.length() > 7 && z.length() < 90 && !a.contains(z) && !bedienbar.contains(z)) return z;
         return null;
     }
 
@@ -329,6 +336,7 @@ public class MainActivity extends Activity {
 
     void fragen(String frage, Runnable ja) {
         beiJa = ja;
+        if (zustand == FELD) { feld.setText(""); feld.hideKeyboard(); }
         liste.status("");
         liste.fragen(frage, null, null);
         ansicht(FRAGE);
@@ -345,54 +353,79 @@ public class MainActivity extends Activity {
             return;
         }
         if (zustand == AUSWAHL) {
-            web.evaluateJavascript(Seite.waehlen(teil.nr, liste.selected()), null);
-            zurListe(); return;
+            web.evaluateJavascript(Seite.waehlen(teil, liste.selected()), this::pruefeGetan);
+            if (vonSeite) zurSeite(); else zurListe();
+            return;
         }
         if ("neu".equals(it.tag)) { beginnen(); return; }
         if ("ende".equals(it.tag)) { finish(); return; }
         merken();
         if ("text".equals(it.tag)) { lesen.setText(seite.text); rolle.scrollTo(0, 0); ansicht(TEXT); return; }
-        if ("seite".equals(it.tag)) { marke = -1; ansicht(SEITE); return; }
+        if ("seite".equals(it.tag)) { marke = null; vonSeite = false; ansicht(SEITE); return; }
         if (!(it.tag instanceof Seite.Teil)) return;
         final Seite.Teil t = (Seite.Teil) it.tag;
         if (t.gesperrt) { liste.status(getString(R.string.not_yet)); return; }
         switch (t.art) {
             case Seite.FELD: feldAuf(t); return;
-            case Seite.WAHL: {
-                teil = t;
-                List<Punkt.Item> l = new ArrayList<>();
-                for (int i = 0; i < t.optionen.size(); i++) { Punkt.Item o = new Punkt.Item(t.optionen.get(i)); o.haken = i == t.gewaehlt ? 2 : 1; l.add(o); }
-                if (l.isEmpty()) return;
-                liste.set(l, Math.max(0, t.gewaehlt));
-                liste.ueberschrift = t.text.isEmpty() ? getString(R.string.select) : t.text;
-                ansicht(AUSWAHL);
-                return;
-            }
-            case Seite.KNOPF:
-                if (fragtBedingungen(t)) { fragen(getString(R.string.accept_terms), () -> { bedingungenBestaetigt = true; druecke(t); }); return; }
-                // sonst wie ein Link
-            default: druecke(t);
+            case Seite.WAHL: auswahlAuf(t); return;
+            default:
+                vonSeite = false;
+                if (fragtBedingungen(t.art, t.text)) fragen(getString(R.string.accept_terms), () -> { bestaetigt.add(t.text); druecke(t); });
+                else druecke(t);
         }
     }
 
-    /** Mit diesem Knopf nimmt man Nutzungsbedingungen an, ohne vorher selbst einen Haken gesetzt zu haben. */
-    boolean fragtBedingungen(Seite.Teil t) {
-        if (bedingungenBestaetigt || HARMLOS.matcher(t.text).find()) return false;
+    void auswahlAuf(Seite.Teil t) {
+        if (t.optionen.isEmpty()) return;
+        teil = t;
+        vonSeite = zustand == SEITE;
+        List<Punkt.Item> l = new ArrayList<>();
+        for (int i = 0; i < t.optionen.size(); i++) { Punkt.Item o = new Punkt.Item(t.optionen.get(i)); o.haken = i == t.gewaehlt ? 2 : 1; l.add(o); }
+        liste.set(l, Math.max(0, t.gewaehlt));
+        liste.ueberschrift = t.text.isEmpty() ? getString(R.string.select) : t.text;
+        ansicht(AUSWAHL);
+    }
+
+    /** Das gemeinte Element gibt es nicht mehr: nichts ist geschehen, und das muss man wissen. */
+    void pruefeGetan(String antwort) { if (Seite.fehlt(antwort) && !isDestroyed()) Punkt.toast(this, getString(R.string.changed)); }
+
+    /**
+     * Nimmt man damit Nutzungsbedingungen an, ohne vorher selbst einen Haken gesetzt zu haben? art null = steht nicht in der Liste
+     * (freier Zeiger), Aufschrift null = Inhalt einer fremden Adresse, die niemand lesen kann.
+     */
+    boolean fragtBedingungen(String art, String aufschrift) {
+        if (Seite.HAKEN.equals(art) || Seite.EINS.equals(art) || seite == null || seite.dok.equals(hakenAuf)) return false;
+        String t = aufschrift == null ? "" : aufschrift;
+        if (bestaetigt.contains(t)) return false;
+        boolean nimmtAn = ZUSTIMMEN.matcher(t).find() && !ABLEHNEN.matcher(t).find();
+        if (!nimmtAn) {
+            if (HARMLOS.matcher(t).find()) return false;
+            // Links und Unbekanntes gibt es viele (Impressum, die AGB selbst): nur, was hineinfuehrt
+            if (aufschrift != null && !Seite.KNOPF.equals(art) && !HINEIN.matcher(t).find()) return false;
+        }
         boolean genannt = BEDINGUNGEN.matcher(seite.text).find();
-        boolean zustimmen = ZUSTIMMEN.matcher(seite.text).find();
+        boolean zustimmen = nimmtAn || ZUSTIMMEN.matcher(seite.text).find();
         for (Seite.Teil x : seite.teile) {
             // Anmeldung mit Passwort, die Ordnung ist nur verlinkt: damit nimmt man nichts an
             if ("password".equals(x.typ) && !zustimmen) return false;
-            if (!BEDINGUNGEN.matcher(x.text).find()) continue;
-            if (Seite.HAKEN.equals(x.art)) return false;   // den Haken setzt der Nutzer selbst, das ist die Zustimmung
-            genannt = true;
+            if (BEDINGUNGEN.matcher(x.text).find()) genannt = true;
         }
         return genannt;
     }
 
+    /** Den Haken bei den Bedingungen setzt der Nutzer selbst, das ist die Zustimmung. Ein von der Seite gesetzter zaehlt nicht. */
+    void hakenMerken(Seite.Teil t) { if (Seite.HAKEN.equals(t.art) && BEDINGUNGEN.matcher(t.text).find()) hakenAuf = t.an ? null : t.dok; }
+
     void druecke(Seite.Teil t) {
-        if (Seite.LINK.equals(t.art) && web.getUrl() != null) weg.push(web.getUrl());
-        web.evaluateJavascript(Seite.druecken(t.nr), null);
+        final String von = Seite.LINK.equals(t.art) ? web.getUrl() : null;
+        hakenMerken(t);
+        web.evaluateJavascript(Seite.druecken(t), a -> {
+            if (isDestroyed() || offen) return;
+            if (!Seite.fehlt(a)) { if (von != null) weg.push(von); return; }
+            if (Seite.HAKEN.equals(t.art)) hakenAuf = null;
+            pruefeGetan(a);
+            if (zustand == STILL) zurListe();
+        });
         eilig();
         if (Seite.HAKEN.equals(t.art) || Seite.EINS.equals(t.art)) { h.postDelayed(this::schauen, 80); return; }
         // Knopf oder Link: der Puls zeigt, dass etwas geschieht; aendert sich nichts, steht nach 5 s wieder die Liste da
@@ -409,8 +442,14 @@ public class MainActivity extends Activity {
     }
 
     void nein() {
-        if (ssl != null) { SslErrorHandler x = ssl; ssl = null; x.cancel(); finish(); return; }
-        zurListe();
+        if (ssl != null) {   // eine Ebene zurueck: auf die Seite davor, oder gab es keine, zur Wahl „Noch einmal“ und „Beenden“
+            SslErrorHandler x = ssl; ssl = null; x.cancel();
+            web.stopLoading(); laedt = false;
+            if (seite == null) { stoerung(getString(R.string.not_there)); return; }
+            if (!weg.isEmpty() && weg.peek().equals(web.getUrl())) weg.pop();
+            zurListe(); return;
+        }
+        if (vonSeite) zurSeite(); else zurListe();
     }
 
     // ---------- Felder ----------
@@ -443,7 +482,7 @@ public class MainActivity extends Activity {
     void feldFertig() {
         if (zustand != FELD) return;
         feldZu = SystemClock.uptimeMillis(); gedrueckt = 0;
-        web.evaluateJavascript(Seite.schreiben(teil.nr, feld.getText().toString()), null);
+        web.evaluateJavascript(Seite.schreiben(teil, feld.getText().toString()), this::pruefeGetan);
         feld.setText("");
         if (vonSeite) { zurSeite(); return; }
         zurListe();
@@ -458,30 +497,55 @@ public class MainActivity extends Activity {
     /** Zum naechsten oder vorigen bedienbaren Teil; gibt es keins, rollt die Seite. */
     void springe(int d) {
         if (seite == null || seite.teile.isEmpty()) { web.scrollBy(0, d * 120); return; }
-        marke = marke < 0 ? (d > 0 ? 0 : seite.teile.size() - 1) : Math.max(0, Math.min(seite.teile.size() - 1, marke + d));
-        final int nr = seite.teile.get(marke).nr;
-        web.evaluateJavascript(Seite.zeigen(nr), x -> h.postDelayed(() -> web.evaluateJavascript(Seite.LESEN, a -> {
+        int i = -1, letztes = seite.teile.size() - 1;
+        if (marke != null) for (int n = 0; n <= letztes; n++) if (seite.teile.get(n).nr == marke.nr && seite.teile.get(n).dok.equals(marke.dok)) i = n;
+        i = i < 0 ? (d > 0 ? 0 : letztes) : Math.max(0, Math.min(letztes, i + d));
+        final Seite.Teil ziel = marke = seite.teile.get(i);
+        web.evaluateJavascript(Seite.zeigen(ziel), x -> h.postDelayed(() -> web.evaluateJavascript(Seite.LESEN, a -> {
             Seite s = Seite.aus(a);
-            if (s == null || zustand != SEITE) return;
+            if (s == null || zustand != SEITE || marke != ziel) return;
             seite = s;
-            for (Seite.Teil t : s.teile) if (t.nr == nr) { @SuppressWarnings("deprecation") float f = web.getScale(); zeiger.hin(t.x * f, t.y * f); }
+            for (Seite.Teil t : s.teile) if (t.nr == ziel.nr && t.dok.equals(ziel.dok)) { marke = t; @SuppressWarnings("deprecation") float f = web.getScale(); zeiger.hin(t.x * f, t.y * f); }
         }), 120));
     }
 
     void schiebe(int dx, int dy) {
-        marke = -1;
+        marke = null;
         float ny = zeiger.y + dy * 20;
         if (ny > zeiger.getHeight() - 12) web.scrollBy(0, 60); else if (ny < 12 && web.getScrollY() > 0) web.scrollBy(0, -Math.min(60, web.getScrollY()));
         zeiger.hin(zeiger.x + dx * 20, ny);
     }
 
+    /** Punkt unter „Seite zeigen“: erst lesen, was jetzt wirklich unter dem Zeiger liegt, dann wie in der Liste behandeln. */
     void tippe() {
-        if (seite != null && marke >= 0 && marke < seite.teile.size()) {
-            Seite.Teil t = seite.teile.get(marke);
-            if (Seite.FELD.equals(t.art)) { feldAuf(t); return; }
-        }
+        @SuppressWarnings("deprecation") final float f = web.getScale();
+        final float x = zeiger.x, y = zeiger.y;
+        web.evaluateJavascript(Seite.LESEN, b -> {
+            final Seite s = Seite.aus(b);
+            if (s == null || zustand != SEITE || offen) return;
+            seite = s;
+            web.evaluateJavascript(Seite.unter(x / f, y / f), a -> {
+                if (zustand != SEITE || offen) return;
+                Seite.Teil t = null;
+                for (Seite.Teil z : s.teile) if (String.valueOf(z.nr).equals(a)) t = z;
+                if (t != null && Seite.FELD.equals(t.art)) { feldAuf(t); return; }
+                if (t != null && Seite.WAHL.equals(t.art)) { auswahlAuf(t); return; }
+                final String text = t != null ? t.text : Seite.zeichenkette(a);
+                if (!fragtBedingungen(t == null ? null : t.art, text)) { if (t != null) hakenMerken(t); beruehre(x, y); return; }
+                vonSeite = true;
+                fragen(getString(R.string.accept_terms), () -> {
+                    bestaetigt.add(text == null ? "" : text);
+                    zurSeite();
+                    // Inzwischen kann sich die Seite verschoben haben: nur tippen, wenn noch dasselbe dort liegt
+                    web.evaluateJavascript(Seite.unter(x / f, y / f), c -> { if (a.equals(c)) beruehre(x, y); else Punkt.toast(this, getString(R.string.changed)); });
+                });
+            });
+        });
+    }
+
+    void beruehre(float x, float y) {
         long t = SystemClock.uptimeMillis();
-        MotionEvent a = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, zeiger.x, zeiger.y, 0), b = MotionEvent.obtain(t, t + 60, MotionEvent.ACTION_UP, zeiger.x, zeiger.y, 0);
+        MotionEvent a = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0), b = MotionEvent.obtain(t, t + 60, MotionEvent.ACTION_UP, x, y, 0);
         web.dispatchTouchEvent(a); web.dispatchTouchEvent(b);
         a.recycle(); b.recycle();
         eilig();
@@ -491,7 +555,11 @@ public class MainActivity extends Activity {
 
     static boolean punkt(int c) { return c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER; }
 
+    /** Im Feld loescht gehaltenes Zurueck weiter. */
+    @Override protected boolean zurueckGehalten() { return zustand == FELD && feld.length() > 0; }
+
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
         int c = e.getKeyCode();
         if (zustand == FELD) {
             if (punkt(c) || c == KeyEvent.KEYCODE_DPAD_DOWN) {
@@ -527,7 +595,7 @@ public class MainActivity extends Activity {
 
     /** Eine Taste ausserhalb der Felder; wiederholt = wievielte Wiederholung beim Halten. */
     void taste(int c, int wiederholt) {
-        if (c == KeyEvent.KEYCODE_BACK) { if (wiederholt == 0) zurueck(); return; }
+        if (c == KeyEvent.KEYCODE_BACK) { zurueck(); return; }
         if (punkt(c)) {
             if (wiederholt == 0) punktTaste();
             return;
@@ -551,7 +619,8 @@ public class MainActivity extends Activity {
         switch (zustand) {
             case FRAGE: beiJa = null; nein(); return;
             case FELD: feldZu = SystemClock.uptimeMillis(); if (vonSeite) { zurSeite(); return; } zurListe(); return;
-            case TEXT: case SEITE: case AUSWAHL: zurListe(); return;
+            case AUSWAHL: if (vonSeite) { zurSeite(); return; } zurListe(); return;
+            case TEXT: case SEITE: zurListe(); return;
             case STILL: if (seite != null && !offen) zurListe(); else finish(); return;
             default:
                 // Vom Impressum oder den AGB zurueck zur Anmeldung (die WebView selbst ueberspringt Seiten ohne echte Beruehrung)

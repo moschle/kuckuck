@@ -12,6 +12,7 @@
     <string name="show_page">Seite zeigen</string>
     <string name="accept_terms">AGB annehmen?</string>
     <string name="not_yet">Oben fehlt noch etwas</string>
+    <string name="changed">Seite hat sich geändert, bitte neu wählen</string>
     <string name="not_secure">Unsicher. Trotzdem öffnen?</string>
     <string name="not_there">Seite lässt sich nicht öffnen</string>
     <string name="nothing">Hier gibt es nichts zu wählen</string>
