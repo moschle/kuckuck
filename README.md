@@ -27,7 +27,7 @@ follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 **Out and about**
 
 <table>
-<tr><td><img src="site/bilder/en/karte.png" width="200" alt="Map"><br><sub>Map</sub></td><td><img src="site/bilder/en/verbindungen.png" width="200" alt="Connections"><br><sub>Connections</sub></td><td><img src="site/bilder/en/wetter.png" width="200" alt="Weather"><br><sub>Weather</sub></td><td><img src="site/bilder/en/kontrolle.png" width="200" alt="Ticket check: long *"><br><sub>Ticket check: long *</sub></td></tr>
+<tr><td><img src="site/bilder/en/karte.png" width="200" alt="Map"><br><sub>Map (Esri, HERE, Garmin, © OpenStreetMap)</sub></td><td><img src="site/bilder/en/verbindungen.png" width="200" alt="Connections"><br><sub>Connections</sub></td><td><img src="site/bilder/en/wetter.png" width="200" alt="Weather"><br><sub>Weather</sub></td><td><img src="site/bilder/en/kontrolle.png" width="200" alt="Ticket check: long *"><br><sub>Ticket check: long *</sub></td></tr>
 </table>
 
 **Listening, learning, winding down**

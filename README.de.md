@@ -25,7 +25,7 @@ Die Apps folgen der Sprache des Telefons (Deutsch oder Englisch), der Einrichtun
 **Unterwegs**
 
 <table>
-<tr><td><img src="site/bilder/karte.png" width="200" alt="Karte"><br><sub>Karte</sub></td><td><img src="site/bilder/verbindungen.png" width="200" alt="Verbindungen"><br><sub>Verbindungen</sub></td><td><img src="site/bilder/wetter.png" width="200" alt="Wetter"><br><sub>Wetter</sub></td><td><img src="site/bilder/kontrolle.png" width="200" alt="Fahrkartenkontrolle: * lang"><br><sub>Fahrkartenkontrolle: * lang</sub></td></tr>
+<tr><td><img src="site/bilder/karte.png" width="200" alt="Karte"><br><sub>Karte (Esri, HERE, Garmin, © OpenStreetMap)</sub></td><td><img src="site/bilder/verbindungen.png" width="200" alt="Verbindungen"><br><sub>Verbindungen</sub></td><td><img src="site/bilder/wetter.png" width="200" alt="Wetter"><br><sub>Wetter</sub></td><td><img src="site/bilder/kontrolle.png" width="200" alt="Fahrkartenkontrolle: * lang"><br><sub>Fahrkartenkontrolle: * lang</sub></td></tr>
 </table>
 
 **Hören, lernen, zur Ruhe kommen**
