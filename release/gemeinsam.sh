@@ -140,7 +140,7 @@ einstellungen_setzen() {
   s system accelerometer_rotation 0
   s secure location_providers_allowed +gps   # GPS an: nur Karten und Wetter fragen ihn ab, und nur auf Knopfdruck
   s system screen_off_timeout 30000
-  # Tastatur: TT9 (aus dem Paket), sonst Punkts eigene; # wechselt deutsch / 123 / abc (Mehrfachdruck)
+  # Tastatur: TT9 (aus dem Paket), sonst Punkts eigene; Tasten wie bei Punkts Tastatur (* Sonderzeichen, # gross/klein, # lang Sprache)
   local ime=io.github.sspanak.tt9/.ime.TraditionalT9
   adb shell pm list packages io.github.sspanak.tt9 </dev/null | grep -q tt9 || { ime=com.iqqijni.dv12key/.keyboard_service.view.HDKeyboardService; adb shell pm enable com.iqqijni.dv12key </dev/null >/dev/null 2>&1; }
   adb shell ime enable $ime </dev/null >/dev/null 2>&1; adb shell ime set $ime </dev/null >/dev/null 2>&1
