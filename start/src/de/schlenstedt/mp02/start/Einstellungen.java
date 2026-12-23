@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.start;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -24,7 +23,7 @@ import java.util.Set;
  *  Schieben     hoch/runter verschiebt die App unter den Apps oben, Punkt oder Zurueck beendet
  *  Melden       je App an/aus; ohne Zugriff zuerst „Zugriff erlauben“
  */
-public class Einstellungen extends Activity {
+public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
     static final int UEBERSICHT = 0, APPS = 1, APP = 2, SCHIEBEN = 3, MELDEN = 4;
     static final String ZUGRIFF = " zugriff", VERSCHIEBEN = " verschieben";
 

@@ -15,7 +15,7 @@ import android.view.accessibility.AccessibilityEvent;
 
 /**
  * Systemweite Helfer ohne eigene Rechenarbeit: Android ruft den Dienst nur bei Tastendruck, Fensterwechsel
- * und Akku-Aenderungen auf. Tasten sieht er nur beim Klingeln und im Gespraech (Annehmen-Taste, Lautstaerke);
+ * und Akku-Aenderungen auf. Tasten sieht er nur beim Klingeln, im Gespraech (Annehmen-Taste, Lautstaerke) und auf der Sperre (Schnell);
  * auf dem Startbildschirm gehen alle Tasten direkt an Punkt (keine Kuerzel mit # oder * lang mehr).
  * Telefonieren: Bildschirm aus am Ohr, an beim Herunternehmen (Bewegungssensor, nur waehrend des Gespraechs).
  * Laden: bei 80 % einmal kurz vibrieren und Hinweis zeigen, damit der Akku geschont wird.
@@ -74,6 +74,7 @@ public class Tasten extends AccessibilityService {
         } catch (Exception ignored) { } // Recht zum Aendern fehlt
     }
 
+    private Schnell schnell;
     private Ohr ohr;
     private Annehmen heben;
     private volatile boolean ringing, offhook;
@@ -112,17 +113,18 @@ public class Tasten extends AccessibilityService {
         heben = new Annehmen(this);
         Vorwecker.plan(this);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_CALL_STATE); } catch (Exception ignored) { }
+        schnell = new Schnell(this, this::filtern);
         filtern();
     }
 
     /**
-     * Tasten laufen nur dann ueber den Helfer, wenn er sie braucht (Anruf, Gespraech).
+     * Tasten laufen nur dann ueber den Helfer, wenn er sie braucht (Anruf, Gespraech, Sperre: siehe Schnell).
      * Sonst gehen sie direkt an die App: kein Umweg, keine Verzoegerung, und der Sperrbildschirm bekommt den
      * ersten Druck auf die Punkt-Taste selbst (vorher erst beim zweiten).
      */
     private boolean filtert = true;
     private void filtern() {
-        boolean soll = ringing || offhook || callHeld; // Startbildschirm nicht: dort verschluckte der Umweg den ersten Druck
+        boolean soll = ringing || offhook || callHeld || (schnell != null && schnell.noetig()); // Startbildschirm nicht: dort verschluckte der Umweg den ersten Druck
         if (soll == filtert) return;
         android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
         if (info == null) return;
@@ -138,19 +140,21 @@ public class Tasten extends AccessibilityService {
         getContentResolver().unregisterContentObserver(drehung);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_NONE); } catch (Exception ignored) { }
         uhr.removeCallbacks(lautWeg); lautWeg();
+        if (schnell != null) schnell.ende();
         if (ohr != null) ohr.stop();
         if (heben != null) heben.aus(); // Bewegungssensor nicht weiterlaufen lassen
         super.onDestroy();
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) filtern();
+        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) { if (schnell != null) schnell.fenster(e.getPackageName()); filtern(); }
     }
 
     @Override public void onInterrupt() { }
 
     @Override protected boolean onKeyEvent(KeyEvent e) {
         if (ohr != null && ohr.atEar()) { ohr.off(); return true; } // Wange am Ohr: Taste schlucken, Bildschirm gleich wieder aus
+        if (schnell != null && schnell.taste(e, ringing || offhook)) return true;
         int k = e.getKeyCode();
         if (offhook && !ringing && (k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN)) {   // Tasten am Kopfhoerer
             if (e.getAction() == KeyEvent.ACTION_DOWN) laut(k == KeyEvent.KEYCODE_VOLUME_UP ? 1 : -1);

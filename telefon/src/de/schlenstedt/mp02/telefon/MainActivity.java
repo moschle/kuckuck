@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.telefon;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -32,7 +31,7 @@ import java.util.Map;
  * selbst zeigt die einzelnen Anrufe mit Art und Dauer (Punkts CallTimeListActivity). Anruftaste = sofort anrufen, Ziffern = Waehlfeld.
  * Besser als das Original: Namen ueber PhoneLookup (+49… = 0…), eine Abfrage je Nummer, im Hintergrund, Cursor geschlossen.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String[] RECHTE = {Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALL_LOG,
         Manifest.permission.WRITE_CALL_LOG, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE,
         Manifest.permission.ANSWER_PHONE_CALLS};

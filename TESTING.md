@@ -106,6 +106,9 @@ machen“ im Assistenten.
 ## Weitere Prüfpunkte
 - [ ] Karten (Bus und Bahn): „Mein Standort“ einmal draußen testen (wie lange braucht die erste Ortung ohne Google-Dienste?)
 - [ ] Helfer-App: Ruhemodus „nur Favoriten“ testen (Anruf von Nicht-Favorit bleibt still, zweiter Anruf binnen 15 min klingelt)
+- [ ] Schnellzugriff auf Punkts Sperre (bisher nur im Emulator mit Androids Sperre geprüft): Punkt lang entsperrt weiter beim ersten Mal, Ziffern öffnen weiter das Notruf-Wählfeld
+- [ ] Schnellzugriff, gesperrt, mit und ohne PIN: Zurück = laufende Wiedergabe, Zurück lang = zuletzt Gehörtes, * lang = Code; Zurück führt jeweils zur Sperre
+- [ ] Fahrkartenkontrolle: Code an einem echten Lesegerät, Helligkeit reicht
 - [ ] Helfer: „Warmes Licht“ einschalten – wird der Bildschirm gelblich? (sonst schaltet Punkt das Nachtlicht im Vendor-Teil ab)
 - [ ] Gespräch mit digitalem USB-C-Headset: Bildschirm darf nicht schwarz werden
 - [ ] Hören: Hörbuch mit mehreren Dateien bei ausgeschaltetem Bildschirm über ein Dateiende laufen lassen (Kapitelwechsel muss klappen); Schlaf-Timer 15 min testen

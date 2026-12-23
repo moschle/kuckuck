@@ -200,8 +200,11 @@ public class PlayerService extends Service {
     void open(Lib.Track t) { open(t, false); }
 
     /** weiter = "Weiterhoeren" oder Schlafenszeit: auch ein Musikalbum setzt an der gespeicherten Stelle fort. */
-    void open(Lib.Track t, boolean weiter) {
-        if (track != null && track.key.equals(t.key)) { if (!playing()) play(); return; }
+    void open(Lib.Track t, boolean weiter) { open(t, weiter, true); }
+
+    /** spielen = false: nur an der gespeicherten Stelle bereitlegen (Startbildschirm und Sperre, Zurueck lang). */
+    void open(Lib.Track t, boolean weiter, boolean spielen) {
+        if (track != null && track.key.equals(t.key)) { if (spielen && !playing()) play(); return; }
         save();
         track = t;
         // Music albums (key "m:") start fresh from track 1 when chosen from the list - resuming mid-track is unexpected for music.
@@ -212,7 +215,7 @@ public class PlayerService extends Service {
         try { i = Integer.parseInt(p[0]); ms = Long.parseLong(p[1]); } catch (Exception ignored) { }
         if (i < 0 || i >= t.uris.length) { i = 0; ms = 0; }
         pos.edit().putString("_last", t.key).putString("_lastTitle", t.title).apply();
-        load(i, ms, true);
+        load(i, ms, spielen);
     }
 
     private void load(int i, long startMs, boolean autoplay) {

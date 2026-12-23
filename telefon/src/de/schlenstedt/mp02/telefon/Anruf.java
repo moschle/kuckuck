@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.telefon;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.media.AudioManager;
 import android.net.Uri;
@@ -23,11 +22,11 @@ import java.util.Map;
  * Gespraech wie bei Punkt (SimInCallActivity): Zustand („Eingehender Anruf“, „Anruf...“, „Im Gespräch“) mit Dauer, darunter
  * gross der Name; er ist beim Oeffnen gewaehlt, OK tut dort nichts. Runter fuehrt in die Liste der Handlungen, hoch auf dem
  * Namen zeigt die Lautstaerke. Anruftaste = annehmen, im Gespraech halten/fortsetzen bzw. wechseln, lang = Lautsprecher;
- * Zurueck = ablehnen/auflegen, Ziffern = Tastentoene direkt (stehen hinter der Nummer), * halten = stumm.
+ * Auflegen = ablehnen/auflegen, Zurueck = eine Ebene zurueck (beim Klingeln: still), Ziffern = Tastentoene direkt (stehen hinter der Nummer), * halten = stumm.
  * Rueckfragen, Vorlagen und „Später erinnern“ liegen als Blatt darueber. Nach dem Ende stehen kurz der Grund und „Erneut anrufen“.
  * Bildschirm am Ohr: macht der Helfer ueber den Bewegungssensor (das MP02 hat keinen Annaeherungssensor).
  */
-public class Anruf extends Activity {
+public class Anruf extends de.schlenstedt.mp02.ui.Seite {
     // Feste Schluessel der Auswahl; angezeigt wird die Uebersetzung (tafel.namen, in onCreate gefuellt)
     static final String ANNEHMEN = "Annehmen", ABLEHNEN = "Ablehnen", STILL = "Klingeln aus", AUFLEGEN = "Auflegen",
         LAUT_AN = "Lautsprecher anschalten", LAUT_AUS = "Lautsprecher ausschalten", STUMM = "Stumm",
@@ -156,7 +155,7 @@ public class Anruf extends Activity {
             if (Dienst.ich != null && !Dienst.lautsprecher()) Dienst.ich.setAudioRoute(CallAudioState.ROUTE_SPEAKER);
         }
         if (s == Call.STATE_RINGING) {
-            // Wie Punkt (sim_incoming_options); annehmen mit der Anruftaste, ablehnen mit Zurueck. Klopft einer an, steht „Ablehnen“ oben
+            // Wie Punkt (sim_incoming_options); annehmen mit der Anruftaste, ablehnen mit Auflegen. Klopft einer an, steht „Ablehnen“ oben
             if (Dienst.anrufe.size() > 1) p.add(ABLEHNEN);
             p.add(STILL); if (!nummer(h).isEmpty()) p.add(NACHRICHT); p.add(SPAETER); if (!nummer(h).isEmpty()) p.add(SPERREN);
         } else {
@@ -404,8 +403,15 @@ public class Anruf extends Activity {
                 if (wahl) lautWeg.run(); else ausfuehren(h, tafel.gewaehlt());
                 return true;
             case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_STAR: lang = false; e.startTracking(); return true;
-            case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_ENDCALL:
-                if (wahl && c == KeyEvent.KEYCODE_BACK) { lautWeg.run(); return true; }
+            case KeyEvent.KEYCODE_BACK:
+                // Zurueck fasst den Anruf nie an, wie bei Punkt: beenden und ablehnen kann nur Auflegen. Klingelt es, macht Zurueck still;
+                // im Gespraech geht es eine Ebene zurueck, das Gespraech laeuft weiter (vom Start fuehren Zurueck und Annehmen wieder her).
+                // Bei gesperrtem Bildschirm liegt nichts darunter, was man bedienen koennte: hier bleiben
+                if (wahl) lautWeg.run();
+                else if (klingelt) ausfuehren(h, STILL);
+                else if (!((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked()) moveTaskToBack(true);
+                return true;
+            case KeyEvent.KEYCODE_ENDCALL:
                 if (klingelt) h.reject(false, null); else h.disconnect();
                 return true;
             default: break;

@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.telefon;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.provider.CallLog;
@@ -19,7 +18,7 @@ import java.util.List;
  * Zurueck = letzte Ziffer loeschen (halten = alles), leer = schliessen. Anruftaste oder Punkt auf der Nummer = anrufen;
  * Anruftaste bei leerem Feld holt die zuletzt gewaehlte Nummer.
  */
-public class Waehlen extends Activity {
+public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
     // Feste Schluessel der Auswahl; angezeigt wird die Uebersetzung (tafel.namen)
     static final String ANRUFEN = "Anrufen", SMS = "Nachricht senden", SPEICHERN = "Nummer speichern",
         NEU = "Neuer Kontakt", VORHANDEN = "Zu Kontakt hinzufügen", LAND = "Ländervorwahl", WECKER = "Wecker stellen", TIMER = "Timer stellen";
@@ -170,6 +169,8 @@ public class Waehlen extends Activity {
         MainActivity.waehlen(this, nr.toString());
         finish();
     }
+
+    @Override protected boolean zurueckGehalten() { return laender == null && !sichern && nr.length() > 0; }   // gehalten: alles loeschen
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         char z = zeichen(c, e);
