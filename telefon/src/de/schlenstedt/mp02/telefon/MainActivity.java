@@ -164,13 +164,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
     }
 
-    String wann(long t) {
+    String wann(long t) { return wann(t, false); }
+
+    /** kurz: „Gestern 11:16“, damit die Uhrzeit auch in der grossen Zeile ganz dasteht. */
+    String wann(long t, boolean kurz) {
         Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
         b.setTimeInMillis(t);
         String zeit = android.text.format.DateFormat.getTimeFormat(this).format(new Date(t));   // wie die Uhrzeit rechts: Format des Telefons
-        if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return getString(R.string.today_at, zeit);
+        if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return getString(kurz ? R.string.today_short : R.string.today_at, zeit);
         a.add(Calendar.DAY_OF_YEAR, -1);
-        if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return getString(R.string.yesterday_at, zeit);
+        if (a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)) return getString(kurz ? R.string.yesterday_short : R.string.yesterday_at, zeit);
         return new SimpleDateFormat(getString(R.string.date_time_pattern), Locale.getDefault()).format(new Date(t));
     }
 
@@ -273,7 +276,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             liste.hint = "";
         } else if (m == ANRUFZEITEN) {   // eigene Seite: der Zeitpunkt gross, Art und Dauer klein darueber
             for (long[] a : offen.anrufe) {
-                Punkt.Item z = new Punkt.Item(wann(a[2]), null, null);
+                Punkt.Item z = new Punkt.Item(wann(a[2], true), null, null);
                 String art = art((int) a[1]);
                 z.ueber = art.substring(0, 1).toUpperCase(Locale.getDefault()) + art.substring(1) + (a[3] > 0 ? ", " + dauer(a[3]) : "");
                 it.add(z);

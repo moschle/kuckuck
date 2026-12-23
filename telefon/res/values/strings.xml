@@ -92,4 +92,6 @@
     <string name="in_10_minutes">In 10 minutes</string>
     <string name="in_30_minutes">In 30 minutes</string>
     <string name="in_1_hour">In one hour</string>
+    <string name="today_short">Today %1$s</string>
+    <string name="yesterday_short">Yesterday %1$s</string>
 </resources>

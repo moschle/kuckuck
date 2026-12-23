@@ -233,8 +233,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override protected void onDestroy() { bg.shutdown(); super.onDestroy(); }
 
+    /** Aus einer anderen App geoeffnet („Als SMS senden“, „Nachricht senden“): Zurueck fuehrt wieder dorthin, nicht in die eigene Liste. */
+    boolean vonAussen;
+
     void zeige(int m) {
-        if (m == LISTE) mehrere.clear();
+        if (m == LISTE) { mehrere.clear(); vonAussen = false; }
         if (modus != m) druck.wechsel();
         modus = m;
         fadenView.aktiv(m != SCHREIBEN);
@@ -283,6 +286,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Aufruf von aussen: sms:/smsto:-Adresse, Text teilen, oder Tippen auf die Mitteilung. */
     void absicht(Intent i) {
         if (i == null) return;
+        vonAussen = false;
         final long f = i.getLongExtra("faden", -1);
         String text = i.getStringExtra("sms_body");
         if (text == null && Intent.ACTION_SEND.equals(i.getAction())) text = i.getStringExtra(Intent.EXTRA_TEXT);
@@ -298,8 +302,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 final String nn = n;
                 if (nn != null) runOnUiThread(() -> oeffnen(f, nn));
             });
-        } else if (an != null) { mitText = text; mehrere.clear(); neuAn(an); }
-        else if (text != null) { mitText = text; kontakte(); }
+        } else if (an != null) { vonAussen = true; mitText = text; mehrere.clear(); neuAn(an); }
+        else if (text != null) { vonAussen = true; mitText = text; kontakte(); }
+        else if (i.getBooleanExtra("liste", false) && modus != LISTE) { mitText = null; umzugVon = -1; kontakteZurueck = null; zeige(LISTE); }   // „2 neue Nachrichten“ am Startbildschirm: zur Liste, nicht ins zuletzt offene Gespraech
         setIntent(new Intent()); // nicht noch einmal ausfuehren
     }
 
@@ -382,9 +387,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void schliessen() {
+        final boolean weg = vonAussen;
         if (faden >= 0) { gewaehlt = faden; hinZurOffenen = true; }
         faden = -1;
         zeige(LISTE);
+        if (weg) { finish(); return; }
         ladeListe();
     }
 
@@ -685,6 +692,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     k.add(new Punkt.Item(q.getString(0) == null ? q.getString(1) : q.getString(0), null, q.getString(1)));
                 }
             } catch (Exception ignored) { }
+            for (int i = 0; i < k.size(); i++)   // zwei Nummern unter einem Namen: gewaehlt steht die Nummer darunter
+                if (i > 0 && k.get(i - 1).text.equals(k.get(i).text) || i + 1 < k.size() && k.get(i + 1).text.equals(k.get(i).text))
+                    k.set(i, new Punkt.Item(k.get(i).text, (String) k.get(i).tag, k.get(i).tag));
             runOnUiThread(() -> {
                 kontakte = k;
                 if (modus == KONTAKTE) { Punkt.Item c = liste.current(); empfaenger(c == null ? "such" : c.tag, false); }
@@ -706,7 +716,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             String nr0 = (String) k.tag;
             if (s.isEmpty() && simNummern.contains(nr0) && gewaehlteNr(nr0) == null) continue; // nur ueber die Suche
             if (!s.isEmpty() && !k.text.toLowerCase(Locale.getDefault()).contains(s) && !nr0.replace(" ", "").contains(s)) continue;
-            Punkt.Item x = new Punkt.Item(k.text, null, nr0);
+            Punkt.Item x = new Punkt.Item(k.text, k.sub, nr0);
             if (!erster) x.haken = gewaehlteNr(nr0) != null ? 2 : 1;
             it.add(x);
         }
@@ -756,7 +766,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void empfaengerZurueck() {
         mitText = null; umzugVon = -1;
         if (kontakteZurueck != null) { Runnable r = kontakteZurueck; kontakteZurueck = null; r.run(); return; }
-        if (!erster && faden >= 0) schreiben(); else { zeige(LISTE); ladeListe(); }
+        if (!erster && faden >= 0) schreiben(); else if (vonAussen) { zeige(LISTE); finish(); } else { zeige(LISTE); ladeListe(); }
     }
 
     /** „Senden an …“ mit allen Namen. */

@@ -537,7 +537,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         switch (k) {
             case "anrufe": anrufliste(); break;
             case "musik": musik.oeffne(); break;
-            case "sms": oeffne(start(NACHRICHTEN), komp("com.android.mms", "com.android.mms.ui.ConversationListMain"), start("com.android.mms")); break;
+            case "sms": Intent neue = start(NACHRICHTEN); if (neue != null) neue.putExtra("liste", true); oeffne(neue, komp("com.android.mms", "com.android.mms.ui.ConversationListMain"), start("com.android.mms")); break;
             case "wecker": oeffne(start(WECKER), komp("com.android.deskclock", "com.android.deskclock.AlarmMain"), new Intent(AlarmClock.ACTION_SHOW_ALARMS)); break;
             default:
                 if (k.startsWith("app:") && !Meldungen.oeffne(this, k.substring(4)) && Meldungen.finde(k.substring(4)) != null) hinweis(getString(R.string.app_not_installed));
