@@ -264,7 +264,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             float f = t < in ? (float) t / in : 1f - (float) (t - in) / (all - in);
             f = (float) (0.5 - 0.5 * Math.cos(Math.PI * f));
             float cx = getWidth() / 2f, cy = getHeight() / 2f + 8 * k;
-            float rad = 10 + f * (getHeight() / 2f - 30 * k);
+            float rad = 10 + f * Math.min(getHeight() / 2f - 30 * k, getWidth() / 2f - 10 - 5 * k); // hohe Bildschirme: die Breite begrenzt
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(Punkt.FG);
             c.drawCircle(cx, cy, rad, p);
             text(c, getString(t < in ? R.string.breathe_in : R.string.breathe_out), Punkt.ROW_X, 28 * k, Punkt.ROW_T, Punkt.DIM);

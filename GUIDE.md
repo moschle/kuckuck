@@ -10,6 +10,14 @@ Also on the phone: **Helper › Key shortcuts**. Applies to kuckuck's own apps (
 Starts once by itself after installing (afterwards: menu › **First-time setup**). Ten steps, each opens the existing place: time zone and time · Wi-Fi · home (Maps: type the address, OK searches, 0 saves) · weather places · calendar (Apple ID and app password) · contact and calendar sync (DAVx5, if installed) · speed dial · alarms and bedtime · Anki (AnkiWeb sign-in, if installed) · colours.
 OK = open · Back or "Later" = skip · after returning, the next step follows. At the end `/sdcard/MP02/eingerichtet.txt` is written.
 
+## Writing text (TT9)
+The keys are those of Punkt's own keyboard.
+- **Star:** table of symbols. Each key writes the symbol in its place, star turns the page, up/down and OK select, Back closes. Long: emojis.
+- **Hash:** upper and lower case while writing, for this word only (in abc for this letter). With nothing started: predictive text, abc, 123. Long: change the language.
+- **0:** space; twice quickly after a word: full stop and space. **1:** punctuation marks, press repeatedly.
+- **Digit held:** the digit itself. **Up/down:** select a suggestion, **OK** accepts it. **Back:** delete one character, held everything.
+- In number and phone fields star and hash write themselves; in phone fields 0 held is a +.
+
 ## Home screen
 Our own home screen, laid out like Punkt's.
 

@@ -25,6 +25,11 @@ machen“ im Assistenten.
 - [ ] Verpasster Anruf: Zähler am Startbildschirm, verschwindet nach dem Öffnen der Anrufliste
 - [ ] Notruf: 112 im Wählfeld eingeben – „Anrufen“ wird angeboten. **Nicht wirklich anrufen** (Notrufe nie zum Testen auslösen).
 - [ ] Helfer: Bildschirm am Ohr (Vorhang) funktioniert auch mit unserem Gesprächsbildschirm
+### Tastatur (TT9)
+- [ ] Sternchen öffnet die Tafel, auch in Passwortfeldern und in AnkiDroid; jede Taste schreibt ihr Zeichen, Sternchen blättert, Zurück schließt nur die Tafel
+- [ ] Raute im Wort: groß, ganz groß, klein; danach geht es normal weiter; ohne Wort: Worterkennung, abc, 123; lang: Sprache wechselt
+- [ ] 0 zweimal schnell nach einem Wort: Punkt und Leerzeichen, das nächste Wort beginnt groß; Zurück lang löscht alles
+- [ ] Nach dem Update sind Deutsch und Englisch ohne neues Laden da
 ### Nachrichten
 - [ ] Als Standard setzen; SMS empfangen bei geschlossenem App-Prozess (nach Neustart): gespeichert, **ein** Ton, Zähler am Startbildschirm
 - [ ] SMS senden: „Wird gesendet …“ wird zu gesendet; im Flugmodus „Nachricht nicht gesendet“ und „Erneut versuchen“

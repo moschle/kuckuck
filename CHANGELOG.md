@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **Changed – Keyboard:** TT9 now has the keys of Punkt's own keyboard. Star opens the table of symbols, long the emojis, in password fields, too. Hash switches between upper and lower case while you write, otherwise between predictive text, abc and 123; long changes the language. 0 is only the space; twice quickly after a word turns it into a full stop and a space. 1 goes through the punctuation marks, Back held deletes the whole text, up and down select suggestions. Dictionaries already loaded are kept when updating.
 - **New – contacts with iCloud:** sync via CardDAV at midnight and noon, using the sign-in from the calendar. Writing to iCloud is off by default and backs up both sides first; contacts merged on the phone become one card there, too. Search uses Android's contact search.
 - **New – Calendar:** create, change and delete events (CalDAV). Notes are shown in the event.
 - **New – Phone:** in-call screen like Punkt's (name, actions below), reject with a template, "remind me later", block a number, the reason at the end with "call again", a page for the times of each call.
@@ -43,6 +44,8 @@
 - **Changed (MP02, battery):** the installer (Settings step) switches off three Punkt services that only cost battery: the updater SystemFota (`com.dtinfo.tools`, woke the phone about every 67 minutes, and an update would overwrite the unlocked system), ANT and the unread counter of Punkt's old home screen. It also logs less (`persist.log.tag I`). `deinstallieren.sh` switches everything back on. Measured on one MP02: the updater's wakeup is gone after the change.
 - **Changed – Back and hang-up key:** Back goes exactly one level back everywhere, even when held too long. During a call Back no longer hangs up, it only leaves the screen; while ringing it silences the ringer. Maps can be left again with a connection selected. In Messages and Chat, Back leads from the conversation to the list. On the home screen Back opens the player only after a short rest. Drafts and snooze survive the hang-up key.
 - **New (MP02, system image):** `sys/auflegen.sh` stops Punkt's system from closing the kuckuck home screen along with the apps when you press the hang-up key.
+- **Fixed – other phones:** the breathing circle in Focus is no longer cut off on tall screens; "Good morning" also shows events with long titles, not only their time.
+- **Docs:** README and website redone: current screenshots for the MP02 and for 480×640, 640×960 and 720×1280, in German and English, all apps and features described.
 
 ## 2.2.1 – 22 Dec 2026
 - **Fixed (MP02, important):** `zurueck.sh` only erased cache. The MP02 does not create cache itself, so the start then stayed on the first Punkt picture. cache is now recreated as ext4 and read back.

@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Geändert – Tastatur:** TT9 hat jetzt die Tasten von Punkts eigener Tastatur. Sternchen öffnet die Tafel mit Sonderzeichen, lang die Emojis, auch in Passwortfeldern. Raute schaltet beim Schreiben groß und klein, sonst zwischen Worterkennung, abc und 123; lang wechselt sie die Sprache. 0 ist nur noch das Leerzeichen, zweimal schnell nach einem Wort wird daraus Punkt und Leerzeichen. 1 geht die Satzzeichen durch, Zurück lang löscht den ganzen Text, hoch und runter wählen Vorschläge. Geladene Wörterbücher bleiben beim Update erhalten.
 - **Neu – Kontakte mit iCloud:** Abgleich über CardDAV um 0 und 12 Uhr, mit der Anmeldung aus dem Kalender. Schreiben nach iCloud ist ab Werk aus und sichert vorher beide Seiten; am Telefon Zusammengeführtes wird auch dort eine Karte. Suche nach Androids Kontaktsuche.
 - **Neu – Kalender:** Termine anlegen, ändern und löschen (CalDAV). Notizen stehen im Termin.
 - **Neu – Telefon:** Gespräch wie bei Punkt (Name, darunter die Handlungen), Ablehnen mit Vorlage, „Später erinnern“, Nummer blockieren, Grund am Ende mit „Erneut anrufen“, eigene Seite für die Anrufzeiten.
@@ -43,6 +44,8 @@
 - **Geändert (MP02, Akku):** Der Assistent (Schritt Einstellungen) schaltet drei Dienste von Punkt aus, die nur Akku kosten: den Updater SystemFota (`com.dtinfo.tools`, weckte das Telefon etwa alle 67 Minuten, und ein Update würde das entsperrte System überschreiben), ANT und den Zähler für Punkts alten Startbildschirm. Außerdem schreibt er weniger Protokoll (`persist.log.tag I`). `deinstallieren.sh` schaltet alles wieder ein. An einem MP02 gemessen: der Wecker des Updaters ist danach weg.
 - **Geändert – Zurück und Auflegen:** Zurück geht überall genau eine Ebene zurück, auch wenn man die Taste zu lange hält. Im Gespräch legt Zurück nicht mehr auf, es verlässt nur den Bildschirm; beim Klingeln schaltet es den Ton aus. Aus der Karte kommt man auch mit gewählter Verbindung wieder hinaus. In Nachrichten und Chat führt Zurück aus dem Verlauf zur Liste. Vom Startbildschirm öffnet Zurück die Wiedergabe erst nach kurzer Ruhe. Entwürfe und Schlummern überstehen das Auflegen.
 - **Neu (MP02, Systemabbild):** `sys/auflegen.sh` behebt, dass Punkts System beim Auflegen auch den Startbildschirm von kuckuck beendet.
+- **Behoben – andere Telefone:** Der Atemkreis in Fokus ist auf hohen Bildschirmen nicht mehr abgeschnitten; „Guten Morgen“ zeigt auch Termine mit langem Titel, nicht nur deren Uhrzeit.
+- **Doku:** README und Website überarbeitet: aktuelle Bildschirmfotos für das MP02 und für 480×640, 640×960 und 720×1280, deutsch und englisch, alle Apps und Funktionen beschrieben.
 
 ## 2.2.1 – 22.12.2026
 - **Behoben (MP02, wichtig):** `zurueck.sh` löschte cache nur. Das MP02 legt cache nicht selbst an, der Start blieb danach beim ersten Punkt-Bild stehen. Jetzt wird cache als ext4 neu angelegt und zurückgelesen.
