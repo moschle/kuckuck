@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Neu – Emojis:** 81 neuere Emojis (🙂 🤣 🤔 🥰 🤷 🤝 🧡 …), einfarbig in der Art von Punkts Emojis gezeichnet, in allen eigenen Apps und in der Tafel der Tastatur. Hauttöne werden weggelassen. In fremden Apps fehlen sie auf dem MP02 weiter.
 - **Geändert – Karten:** Unter der Karte steht ein Feld mit zwei Zeilen statt des Laufbands: groß das Nächste (Entfernung mit Richtungspfeil, Abfahrt und Linie, Halte bis zum Ausstieg), darunter wohin. Verbindungen lesen sich wie ein Fahrplan: jede Zeile beginnt mit der Uhrzeit, über der gewählten steht, wo es losgeht, darunter Richtung und Ausstieg. In der Auswahl steht über den Zeiten, in wie vielen Minuten es losgeht. Die Schritte eines Fußwegs tragen Pfeile, groß steht die Straße. Auf der Karte sind Fußwege gepunktet, Fahrten durchgezogen, Ein- und Ausstieg ein Ring.
 - **Geändert – Karten:** Die Abfahrten einer Haltestelle sind eine Liste wie alle anderen, mit zwei Schriftgrößen: groß, wann und womit, darüber die Haltestelle, darunter Richtung, Verspätung und Gleis; in den übrigen Zeilen Linie und Richtung, rechts die Minuten.
 - **Behoben – Karten:** Zu Fuß unterwegs blieb die Karte fast schwarz. Sie kippt nicht mehr, sondern dreht sich in Gehrichtung und rückt näher heran. Fehlt eine Kachel noch, steht dort der gröbere Ausschnitt. Fußwege kommen auf dem MP02 wieder an (der Wegedienst nimmt nur noch TLS 1.3 an, das Android 8.1 nicht spricht; dort rechnet jetzt Transitous).

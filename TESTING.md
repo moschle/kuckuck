@@ -25,6 +25,9 @@ machen“ im Assistenten.
 - [ ] Verpasster Anruf: Zähler am Startbildschirm, verschwindet nach dem Öffnen der Anrufliste
 - [ ] Notruf: 112 im Wählfeld eingeben – „Anrufen“ wird angeboten. **Nicht wirklich anrufen** (Notrufe nie zum Testen auslösen).
 - [ ] Helfer: Bildschirm am Ohr (Vorhang) funktioniert auch mit unserem Gesprächsbildschirm
+### Emojis
+- [ ] Nachricht mit 🙂 🤣 🤔 👍🏽 ❤️ in Nachrichten und Chat: alle einfarbig, keine Kästchen, Zeilenhöhe wie sonst
+- [ ] Sternchen lang, dann hoch: letzte Seite mit den neueren Emojis; ein Druck schreibt das Zeichen
 ### Tastatur (TT9)
 - [ ] Sternchen öffnet die Tafel, auch in Passwortfeldern und in AnkiDroid; jede Taste schreibt ihr Zeichen, Sternchen blättert, Zurück schließt nur die Tafel
 - [ ] Raute im Wort: groß, ganz groß, klein; danach geht es normal weiter; ohne Wort: Worterkennung, abc, 123; lang: Sprache wechselt

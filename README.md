@@ -126,6 +126,7 @@ What still needs checking on a device is in [TESTING.md](TESTING.md) (German).
 | `fokus/` | Focus | breathing, meditation, pomodoro, soundscapes (`/sdcard/Klangraeume`, sleep timer) |
 | `diktat/` | Dictation | voice notes as .m4a in "Sprachnotizen", with noise filter |
 | `karten/` | Anki | flashcards via AnkiDroid in the background, subdecks one by one or together |
+| `bahn/` | Bahn | trips, D-Ticket, BahnCard and Komfort Check-in from DB Navigator (must be installed), buying a connection handed over by Maps, always asking first; not in the package, only via `einrichten.sh` ([details, in German](bahn/README.md)) |
 | `tickets/` | Tickets | show wallet and PDF tickets, BahnCard, Deutschlandticket and loyalty cards offline, ticket inspection with long *; PDF reading ported from FOX Gleis Light, MIT (needs libs/zxing-core.jar, not in the repo) |
 | `codes/` | Codes | two-factor codes, without internet |
 | `chat/` | Chat | Signal, Telegram and others through your own Matrix gateway (`server/mp02-gateway`), voice messages, archive; contributed by remowashere |

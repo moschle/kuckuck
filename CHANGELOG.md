@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **New – Emojis:** 81 newer emojis (🙂 🤣 🤔 🥰 🤷 🤝 🧡 …), drawn in one colour in the manner of Punkt's emojis, in all kuckuck apps and in the keyboard's table. Skin tones are left out. In other apps on the MP02 they are still missing.
 - **Changed – Maps:** Below the map there is a field with two lines instead of the ticker: large what comes next (distance with a direction arrow, departure and line, stops until you get off), below it where to. Connections read like a timetable: every line starts with the time, above the selected one stands where it leaves, below it direction and exit. In the list of connections the minutes until departure stand above the times. Walking steps carry arrows, the street is set large. On the map walks are dotted, rides solid, boarding and exit a ring.
 - **Changed – Maps:** The departures of a stop are a list like all others, with two type sizes: large when and what, above it the stop, below it direction, delay and platform; the other lines show line and direction, the minutes at the right end.
 - **Fixed – Maps:** While walking the map stayed almost black. It no longer tilts; it turns to the walking direction and moves closer. Where a tile is still missing, the coarser cut-out stands in. Walking routes arrive again on the MP02 (the routing service only accepts TLS 1.3, which Android 8.1 does not speak; Transitous calculates there now).

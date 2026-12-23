@@ -53,6 +53,8 @@ public class Dienst extends AccessibilityService {
     boolean bildDa; int leere, runter, blatt, bildVersuche; long begonnen, begonnenDb;
     boolean gesagt, startet;            // DB Navigator noch nicht vorn gewesen
     long seitBeginn() { return android.os.SystemClock.uptimeMillis() - begonnen; }
+    int schwung;                // so oft schon nach oben gewischt
+    boolean oben;               // „Fahrten“: Liste schon nach oben gerollt
     boolean gesprungen;         // Reiter bzw. Verbindung schon angesteuert
     Ziel tippt;                 // Feld, fuer das gerade die Eingabeseite (Tippen) offen ist
     String feldName;            // seine Beschriftung: daran wird es wiedergefunden, denn wie viele Felder gerade da sind, wechselt beim Rollen
@@ -87,7 +89,7 @@ public class Dienst extends AccessibilityService {
     }
 
     void auftrag(int w) {
-        was = w; aufTicket = 0; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
+        was = w; oben = false; schwung = 0; aufTicket = 0; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
         startet = true; gesagt = false;
         weg(); hell(false);
         // Liste gleich davor, mit Punkt: Der Kaltstart dauert am MP02 um die 12 s. Ohne ein Fenster, das Tasten annimmt,
@@ -328,15 +330,37 @@ public class Dienst extends AccessibilityService {
         for (Ziel x : z) if (beginnt(x.alles, reiter)) {
             if (x.n != null && !x.n.isSelected()) { if (vonSelbst(x.n)) return true; gesprungen = true; return false; }
             // „Fahrten“ faengt bei den Fahrten an: D-Ticket und BahnCard stehen im DB Navigator darueber und haben hier eigene Eintraege
-            AccessibilityNodeInfo l = was == MainActivity.FAHRTEN ? suche(w, "TESTTAG_REISEN_LIST") : null, erste = suche(w, "TESTTAG_MEINE_REISEN_REISE_ITEM_HEADER_");
+            AccessibilityNodeInfo l = was == MainActivity.FAHRTEN ? suche(w, "TESTTAG_REISEN_LIST") : null, erste = ersteFahrt(l);
+            // Die Liste steht noch, wo man zuletzt war, vielleicht bei einer spaeteren Fahrt: erst ganz nach oben
+            if (l != null && !oben) { if (!hoch(l)) { nachher(800); return true; } oben = true; }
             if (l != null) {
                 android.graphics.Rect r = new android.graphics.Rect(), rl = new android.graphics.Rect(); l.getBoundsInScreen(rl);
                 if (erste != null) erste.getBoundsInScreen(r);
-                if ((erste == null || !erste.isVisibleToUser() || r.top > rl.centerY()) && geblaettert++ < 6) { wische(l, 110); nachher(800); return true; }
+                if ((erste == null || !erste.isVisibleToUser() || r.top > rl.centerY()) && geblaettert++ < 10) { wische(l, 110); nachher(800); return true; }
             }
             gesprungen = true; return false;
         }
         return false;
+    }
+
+    /** Mit sechs schnellen Wischen nach oben; einzelne Rollschritte dauern von weit unten Sekunden. true = oben bei den Karten. */
+    boolean hoch(AccessibilityNodeInfo l) {
+        if (suche(l, "TESTTAG_MEINE_REISEN_ZEITKARTEN_UND_ABOS_PAGER") != null) return true;
+        if (++schwung > 6) return !l.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);   // keine Karten im Konto
+        android.graphics.Rect r = new android.graphics.Rect(); l.getBoundsInScreen(r);
+        android.graphics.Path weg = new android.graphics.Path(); weg.moveTo(r.centerX(), r.top + 15); weg.lineTo(r.centerX(), r.bottom - 5);
+        android.accessibilityservice.GestureDescription.Builder g = new android.accessibilityservice.GestureDescription.Builder();
+        for (int i = 0; i < 6; i++) g.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(weg, i * 100, 70));
+        dispatchGesture(g.build(), null, null);
+        nachher(800);
+        return false;
+    }
+    /** Kopf der ersten Fahrt. D-Ticket und BahnCard heissen im DB Navigator genauso, stehen aber im Karussell: das zaehlt nicht. */
+    static AccessibilityNodeInfo ersteFahrt(AccessibilityNodeInfo n) {
+        if (n == null || id(n).contains("ZEITKARTEN_UND_ABOS_PAGER")) return null;
+        if (id(n).contains("REISE_ITEM_HEADER_")) return n;
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo e = ersteFahrt(n.getChild(i)); if (e != null) return e; }
+        return null;
     }
 
     /** D-Ticket und BahnCard liegen unter „Reisen“ ganz oben nebeneinander: Karte suchen, dabei seitlich blaettern, und oeffnen.
@@ -365,7 +389,7 @@ public class Dienst extends AccessibilityService {
             leere = 0;
             if (blatt++ < 12) nebeneinander.performAction(blatt <= 6 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
             else ersatz();
-        } else if (!liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) && ++blatt == 6)   // ganz oben, aber keine Karten: vielleicht zugeklappt
+        } else if (hoch(liste) && ++blatt == 6)   // ganz oben, aber keine Karten: vielleicht zugeklappt
             for (Ziel x : z) if (x.n != null && x.alles.startsWith("BahnCards, Zeitkarten")) vonSelbst(x.n);
         return true;
     }
