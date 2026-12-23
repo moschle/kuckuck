@@ -34,15 +34,14 @@ import java.util.Set;
 /**
  * Karte ohne Netz: zeichnet Kacheln aus Kartendateien in /sdcard/MP02/karten (*.map, Mapsforge-Format; der Stil passt zu
  * OpenAndroMaps V5 mit Hoehenlinien und Wanderwegen). Die Dateien laedt jeder selbst, sie gehoeren nicht zur App.
- * Grau wie Esris Karte, damit derselbe Farbfilter Punkts Farben daraus macht. Alles ausser {@link #neuSuchen} laeuft nur
- * im Kachel-Thread. Ohne Kartendatei kostet das nichts: Mapsforge wird erst mit der ersten Datei geladen.
+ * Grau wie Esris Karte, damit derselbe Farbfilter Punkts Farben daraus macht. Alles laeuft nur im Kachel-Thread. Ohne Kartendatei kostet das nichts: Mapsforge wird erst mit der ersten Datei geladen.
  */
 final class Offline {
     static final File ORDNER = new File(Environment.getExternalStorageDirectory(), "MP02/karten");
 
     private final Application app;
     private final Runnable geaendert; // andere Dateien als vorher: gezeichnete Kacheln verwerfen
-    private volatile boolean suchen = true;
+    private boolean suchen = true;
     private String stand = "";       // Namen, Groessen und Zeiten der geladenen Dateien
     private final LruCache<String, Boolean> voll = new LruCache<>(200);
     private MultiMapDataStore daten; // null: keine brauchbare Datei
@@ -54,8 +53,8 @@ final class Offline {
 
     Offline(Application app, Runnable geaendert) { this.app = app; this.geaendert = geaendert; }
 
-    /** Beim naechsten Zeichnen nachsehen, ob Dateien dazugekommen oder verschwunden sind. */
-    void neuSuchen() { suchen = true; }
+    /** Nachsehen, ob Dateien dazugekommen oder verschwunden sind. */
+    void neuSuchen() { suchen = true; bereit(); }
 
     /** Liegt die ganze Kachel in einer Datei? Dann braucht sie kein Netz. */
     boolean ganz(int z, int x, int y) { return bereit() && daten.supportsFullTile(new Tile(x, y, (byte) z, 256)) && voll(z, x, y); }

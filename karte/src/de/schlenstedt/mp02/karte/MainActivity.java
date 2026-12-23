@@ -268,7 +268,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         Punkt.fenster(this);
         karte.invalidate(); liste.invalidate();
         kachelnAb = android.os.SystemClock.uptimeMillis() + 1000;
-        offline.neuSuchen();
+        kachelPool.execute(offline::neuSuchen);
         if (gpsMeldung) { meldung = ""; gpsMeldung = false; }
         try {
             Location l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
