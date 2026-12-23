@@ -27,7 +27,7 @@ machen“ im Assistenten.
 - [ ] Helfer: Bildschirm am Ohr (Vorhang) funktioniert auch mit unserem Gesprächsbildschirm
 ### Tastatur (TT9)
 - [ ] Sternchen öffnet die Tafel, auch in Passwortfeldern und in AnkiDroid; jede Taste schreibt ihr Zeichen, Sternchen blättert, Zurück schließt nur die Tafel
-- [ ] Raute im Wort: groß, ganz groß, klein; danach geht es normal weiter; ohne Wort: Worterkennung, abc, 123; lang: Sprachliste
+- [ ] Raute im Wort: groß, ganz groß, klein; danach geht es normal weiter; ohne Wort: Worterkennung, abc, 123; lang: Sprache wechselt
 - [ ] 0 zweimal schnell nach einem Wort: Punkt und Leerzeichen, das nächste Wort beginnt groß; Zurück lang löscht alles
 - [ ] Nach dem Update sind Deutsch und Englisch ohne neues Laden da
 ### Nachrichten
