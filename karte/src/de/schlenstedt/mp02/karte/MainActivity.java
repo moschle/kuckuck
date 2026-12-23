@@ -109,6 +109,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     int selTreffer, selMenue, trefferZurueck = KARTE, fahrtenZurueck = KARTE; // fahrtenZurueck: woher die Verbindungen aufgerufen wurden
     Ort gewaehlt;
     final List<Ort> ziele = new ArrayList<>(); // letzte Ziele, neuestes zuerst
+    String wegeText;    // Suchtext fuer die Zeile „Wanderwege“ in den Treffern; null = keine Zeile
+    List<Ort> ohneWege; // die Liste zeigt Wanderwege: die Treffer davor, fuer Zurueck
     boolean letzte, loeschenZiel; // die Treffer sind die letzten Ziele; 0 zweimal entfernt eines
     // Bus und Bahn
     Ort von, nach;
@@ -445,7 +447,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     void letzteZiele() {
         eingabe.hideKeyboard();
-        treffer.clear(); treffer.addAll(ziele); selTreffer = 0; trefferZurueck = SUCHE; letzte = true;
+        treffer.clear(); treffer.addAll(ziele); selTreffer = 0; trefferZurueck = SUCHE; letzte = true; wegeText = null; ohneWege = null;
         zeige(TREFFER);
     }
 
@@ -462,6 +464,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 break;
             case TREFFER:
                 for (Ort o : treffer) it.add(new Punkt.Item(o.name, o.sub, o));
+                if (wegeText != null && ohneWege == null) it.add(Math.min(WEGE_ZEILE, it.size()), new Punkt.Item(getString(R.string.trails_search), null, WANDERWEGE));
                 sel = selTreffer; hint = getString(letzte ? R.string.hint_recent : R.string.hint_results);
                 if (einrichtung) liste.status(getString(R.string.setup_home_pick)); // auch ohne Tastenhilfe sichtbar
                 break;
@@ -619,9 +622,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         final String haltOhne = getString(R.string.stop_plain);
         final String sprache = Locale.getDefault().getLanguage();
         final String halteFormat = getString(R.string.stop_distance), nichts = getString(R.string.nothing_found), keine = getString(R.string.common_no_connection);
-        // Wanderwege gleichzeitig fragen, damit die Suche nicht laenger dauert; bei der Ersteinrichtung (Zuhause) nicht
-        final java.util.concurrent.FutureTask<List<Ort>> wege = einrichtung ? null : new java.util.concurrent.FutureTask<>(() -> wanderwege(q));
-        if (wege != null) new Thread(wege, "wanderwege").start();
         pool.execute(() -> {
             final List<Ort> orte = new ArrayList<>(), halte = new ArrayList<>();
             boolean netz = false;
@@ -682,17 +682,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             // Haltestellen sind dann oft nur aehnlich geschrieben und weit weg)
             final List<Ort> r = new ArrayList<>(kontakte);
             int vorn = ersatz ? 0 : Math.min(3, halte.size());
-            List<Ort> wander = new ArrayList<>();
-            if (wege != null) try { wander = wege.get(6, TimeUnit.SECONDS); netz = true; } catch (Exception ignored) { }
-            for (Ort w : wander) if (genauso(w, q)) r.add(w);   // heisst ein Weg genau so, steht er oben, sonst hinter den Orten
             r.addAll(halte.subList(0, vorn));
             r.addAll(orte);
-            for (Ort w : wander) if (!genauso(w, q)) r.add(w);
             r.addAll(halte.subList(vorn, halte.size()));
             final String f = !r.isEmpty() ? "" : netz ? nichts : keine;
             h.post(() -> {
                 if (zu) return;
                 treffer.clear(); treffer.addAll(r); selTreffer = 0; trefferZurueck = KARTE; letzte = false;
+                wegeText = einrichtung ? null : q; ohneWege = null;
                 zeige(TREFFER); liste.status(f);
             });
         });
@@ -710,7 +707,26 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         return norm(w.name).equals(n) || w.kurz != null && norm(w.kurz).replace(" ", "").equals(n.replace(" ", ""));
     }
 
-    /** Hoechstens vier Wanderwege, deren Name alle gesuchten Woerter enthaelt, weite vor oertlichen. Der Dienst sieht Suchtext und IP-Adresse. */
+    /** Nur auf ausdruecklichen Wunsch: sonst saehe der Dienst jede Adresse, nach der jemand sucht. */
+    void sucheWege() {
+        final String q = wegeText, nichts = getString(R.string.trails_none), keine = getString(R.string.common_no_connection);
+        final int nr = ++wegNr;
+        liste.status(getString(R.string.searching));
+        pool.execute(() -> {
+            List<Ort> w = null;
+            try { w = wanderwege(q); } catch (Exception ignored) { }
+            final List<Ort> r = w;
+            h.post(() -> {
+                if (zu || nr != wegNr || modus != TREFFER || !q.equals(wegeText)) return; // inzwischen woanders
+                if (r == null || r.isEmpty()) { liste.status(r == null ? keine : nichts); return; }
+                ohneWege = new ArrayList<>(treffer);
+                treffer.clear(); treffer.addAll(r); selTreffer = 0;
+                zeige(TREFFER);
+            });
+        });
+    }
+
+    /** Hoechstens acht Wanderwege, deren Name alle gesuchten Woerter enthaelt, weite vor oertlichen. Der Dienst sieht Suchtext und IP-Adresse. */
     List<Ort> wanderwege(String q) throws Exception {
         JSONArray a = new JSONObject(text(get(WEGE + "list/search?limit=20&query=" + enc(q)))).getJSONArray("results");
         final List<Ort> r = new ArrayList<>();
@@ -734,7 +750,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             rang.put(w, (genauso(w, q) ? 0 : 10) + "INT NAT REG LOC".indexOf(o.optString("group", "LOC")) / 4);
         }
         Collections.sort(r, (v, w) -> rang.get(v) - rang.get(w));
-        return r.size() > 4 ? new ArrayList<>(r.subList(0, 4)) : r;
+        return r.size() > 8 ? new ArrayList<>(r.subList(0, 8)) : r;
     }
 
     File wegDatei(long id) { return new File(getFilesDir(), "wege/" + id + ".json"); }
@@ -873,7 +889,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             h.post(() -> {
                 if (zu) return;
                 if (r.isEmpty()) { liste.status(fehlerText); return; }
-                treffer.clear(); treffer.addAll(r); selTreffer = 0; trefferZurueck = FAVORITEN; letzte = false;
+                treffer.clear(); treffer.addAll(r); selTreffer = 0; trefferZurueck = FAVORITEN; letzte = false; wegeText = null; ohneWege = null;
                 zeige(TREFFER); liste.status(fehlerText);
             });
         });
@@ -1807,6 +1823,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     // Von der Verbindung auf der Karte fuehrt Zurueck hierher. Ohne das Vergessen der gewaehlten Fahrt ginge es im
                     // Kreis (Karte, Verbindungen, Karte ...) und nie hinaus. Die Liste bleibt, Punkt auf der Karte oeffnet sie wieder.
                     if (modus == FAHRTEN) fahrt = null;
+                    if (modus == TREFFER && ohneWege != null) {   // von den Wanderwegen zurueck zu den Treffern
+                        treffer.clear(); treffer.addAll(ohneWege); ohneWege = null; selTreffer = Math.min(WEGE_ZEILE, treffer.size());
+                        zeige(TREFFER); return true;
+                    }
                     if (modus == MENUE && vomWeg && wander != null) { wegMenue(); return true; }   // Stelle am Wanderweg: zurueck zu dessen Menue
                     if (modus == MENUE && gewaehlt != null && gewaehlt.weg != 0) { zeige(KARTE); return true; }
                     zeige(modus == MENUE ? TREFFER : modus == TREFFER ? trefferZurueck : modus == FAHRTEN ? fahrtenZurueck : KARTE); return true;   // eine Ebene zurueck
@@ -1897,7 +1917,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         return super.onKeyDown(c, e);
     }
 
-    static final Object KAUFEN = "kaufen", ANKUNFT = "ankunft";
+    static final int WEGE_ZEILE = 3; // „Wanderwege“ steht hinter den ersten drei Treffern, damit man nicht durch die ganze Liste muss
+    static final Object WANDERWEGE = "wanderwege", KAUFEN = "kaufen", ANKUNFT = "ankunft";
     static final String BAHN = "de.schlenstedt.mp02.bahn";
 
     /** „Ticket kaufen“ steht nur da, wenn die Bahn-App installiert ist und die Fahrt einen Abschnitt mit Bus oder Bahn hat. */
@@ -1930,7 +1951,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     void zeileGewaehlt() {
         Punkt.Item it = liste.current();
         switch (modus) {
-            case TREFFER: if (it != null && it.tag instanceof Ort) { Ort o = (Ort) it.tag; if (o.weg != 0) zeigeWeg(o); else menue(o); } break;
+            case TREFFER: if (it != null && it.tag instanceof Ort) { Ort o = (Ort) it.tag; if (o.weg != 0) zeigeWeg(o); else menue(o); }
+                else if (it != null && it.tag == WANDERWEGE) sucheWege();
+                break;
             case MENUE: if (it != null && it.tag instanceof Integer) menuePunkt((Integer) it.tag); break;
             case WEG:
                 if (it != null && it.tag instanceof Schritt) { Schritt s = (Schritt) it.tag; lat = s.lat; lon = s.lon; z = 16; folgen = false; gehen = false; dreh = 0; zeige(KARTE); }

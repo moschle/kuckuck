@@ -90,4 +90,6 @@
     <string name="trail_left">noch %1$s</string>
     <string name="trail_away">%1$s entfernt</string>
     <string name="trail_too_big">Weg zu groß</string>
+    <string name="trails_search">Wanderwege</string>
+    <string name="trails_none">Kein Wanderweg gefunden</string>
 </resources>

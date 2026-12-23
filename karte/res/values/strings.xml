@@ -90,4 +90,6 @@
     <string name="trail_left">%1$s left</string>
     <string name="trail_away">%1$s away</string>
     <string name="trail_too_big">Trail too large</string>
+    <string name="trails_search">Hiking trails</string>
+    <string name="trails_none">No hiking trail found</string>
 </resources>
