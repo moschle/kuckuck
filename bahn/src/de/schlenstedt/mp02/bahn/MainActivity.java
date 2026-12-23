@@ -27,6 +27,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Punkt.fenster(this);
         liste = new Punkt.Liste(this);
         setContentView(liste);
+        liste.setFocusableInTouchMode(true); liste.requestFocus();   // sonst schluckt Android die erste Taste: der Dienst wischt, das gilt als Beruehrung
         liste.addOnLayoutChangeListener((v, l, o, r, u, a1, b1, c1, d1) -> Karte.merken(this, r - l > u - o));
         List<Punkt.Item> it = new ArrayList<>();
         it.add(new Punkt.Item(getString(R.string.trips), null, FAHRTEN));
@@ -49,7 +50,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void uebergabe(Intent i) {
         int e = i == null ? -1 : i.getIntExtra("ersatz", -1);
-        if (e >= 0) { i.removeExtra("ersatz"); ersatz(e); return; }
+        if (e >= 0) { i.removeExtra("ersatz");
+            // Der DB Navigator hat die Karte, sie gilt aber gerade nicht: dann auch keine Kopie zeigen
+            if (i.getBooleanExtra("ungueltig", false)) { Dienst.kontrolle = false; Punkt.toast(this, getString(R.string.keine_karte)); } else ersatz(e);
+            return; }
         if (i != null && i.getBooleanExtra("kontrolle", false)) {
             i.removeExtra("kontrolle");
             karte(DTICKET, true); return;
@@ -82,7 +86,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (Dienst.da == null) { Punkt.toast(this, getString(R.string.kein_dienst)); return; }
         if (i == null) i = getPackageManager().getLaunchIntentForPackage(DB);
         Dienst.da.vonKarten = false; Dienst.da.neueFahrt = null;
-        Dienst.da.auftrag(was);
+        Dienst.da.auftrag(was == CHECKIN ? FAHRTEN : was); Dienst.da.checkin = was == CHECKIN;
         // Auflegen beendet am MP02 alles aus der Liste der letzten Apps. Der DB Navigator bleibt draussen und damit im Speicher:
         // ein Kaltstart dauert bis zum Code um die 40 s, sonst sind es 4 bis 7
         startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));

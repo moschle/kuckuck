@@ -120,4 +120,22 @@ final class Seiten {
         return zug == null ? storno : storno == null ? zug : zug + "\n" + storno;
     }
     private Seiten() { }
+
+    static final Pattern ZEITRAUM = Pattern.compile("^(Von|From|Bis|Until|To): ?(\\d{2})\\.(\\d{2})\\.(\\d{4})(?:, ?(\\d{2}):(\\d{2}))?");
+    /** Gilt die Karte auf dieser Seite jetzt? -1 = abgelaufen, 1 = noch nicht, 0 = ja oder die Seite nennt keinen Zeitraum. */
+    static int gueltig(java.util.List<String> texte, java.time.LocalDateTime jetzt) {
+        int e = 0;
+        for (String x : texte) {
+            Matcher m = ZEITRAUM.matcher(x); if (!m.find()) continue;
+            boolean von = m.group(1).matches("Von|From");
+            java.time.LocalDateTime d;
+            try {
+                java.time.LocalDate tag = java.time.LocalDate.of(Integer.parseInt(m.group(4)), Integer.parseInt(m.group(3)), Integer.parseInt(m.group(2)));
+                d = m.group(5) != null ? tag.atTime(Integer.parseInt(m.group(5)), Integer.parseInt(m.group(6))) : von ? tag.atStartOfDay() : tag.plusDays(1).atStartOfDay();
+            } catch (java.time.DateTimeException f) { continue; }
+            if (von && jetzt.isBefore(d)) e = 1;
+            if (!von && !jetzt.isBefore(d)) return -1;
+        }
+        return e;
+    }
 }

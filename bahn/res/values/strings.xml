@@ -26,7 +26,7 @@
     <string name="common_no_connection">No connection</string>
     <string name="common_home">Home</string>
     <string name="kopie">Saved copy only</string>
-    <string name="keine_karte">Not found in DB Navigator</string>
+    <string name="keine_karte">No valid ticket. Open it online</string>
     <string name="nicht_eingesetzt">Text not entered</string>
     <string name="startet">Starting DB Navigator</string>
     <string name="kaufen">Buy</string>
@@ -70,4 +70,6 @@
     <string name="bahn_hakt">No answer from Deutsche Bahn</string>
     <string name="storno_unklar">Not confirmed</string>
     <string name="storno_betrag">Cancel? %1$s back</string>
+    <string name="code_zu_gross">The code does not fit on this screen</string>
+    <string name="checkin_frueh">Check-in not possible yet</string>
 </resources>

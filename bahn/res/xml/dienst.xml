@@ -5,4 +5,5 @@
     android:notificationTimeout="150"
     android:canRetrieveWindowContent="true"
     android:canPerformGestures="true"
+    android:canControlMagnification="true"
     android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows" />

@@ -6,7 +6,6 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -15,17 +14,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Fahrkarte im eigenen Bild: Alles ist schwarz, nur um den Code bleibt ein Fenster frei. Dahinter steht der echte Code des
+ * Fahrkarte im eigenen Bild: nur der Code, so gross wie der Bildschirm, ringsum weiss. Wofuer er ist, zeigt Runter; Punkt wechselt zwischen Ticket und BahnCard. Dahinter steht der echte Code des
  * unveraenderten DB Navigators, sonst ist von ihm nichts zu sehen. Er zeigt ihn nur hochkant, das Telefon haelt man quer:
  * Der Text steht darum gedreht im Bild.
  */
 class Karte extends FrameLayout {
-    static final int RUHE = 8;   // heller Rand um den Code, den Lesegeraete brauchen
     static int quer = -1;   // Drehung des Bildschirms, wenn unsere Startseite quer steht; -1 = noch nicht geholt, -2 = sie steht hochkant
 
     final Dienst dienst;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), frei = new Paint();
-    final List<String> text = new ArrayList<>(), angaben = new ArrayList<>();
+    final List<String> angaben = new ArrayList<>();
     Rect loch;            // Lage des Codes auf dem Bildschirm, null = laedt noch
     final Punkt.Liste haupt;
     boolean zeigtCode;
@@ -51,7 +49,7 @@ class Karte extends FrameLayout {
     }
     void zeigeCode(boolean an) {
         if (an == zeigtCode) return;
-        zeigtCode = an; if (!an) { zeigeAngaben(false); loch = null; }
+        zeigtCode = an; if (!an) { zeigeAngaben(false); code(null); }
         haupt.setVisibility(an ? INVISIBLE : VISIBLE); requestFocus(); invalidate();
     }
     boolean gedreht() { return getMeasuredWidth() < getMeasuredHeight() && geholt(getContext()) >= 0; }
@@ -62,7 +60,7 @@ class Karte extends FrameLayout {
         return g > 180 ? g - 360 : g;
     }
 
-    void code(Rect r) { if (r == null ? loch == null : r.equals(loch)) return; loch = r == null ? null : new Rect(r); invalidate(); }
+    void code(Rect r) { if (r == null ? loch == null : r.equals(loch)) return; loch = r == null ? null : new Rect(r); if (r == null) dienst.klein(); invalidate(); }
 
     android.widget.TextView hinweis;
     final Runnable still = () -> { if (hinweis != null) removeView(hinweis); hinweis = null; };
@@ -79,7 +77,8 @@ class Karte extends FrameLayout {
 
     void zeigeAngaben(boolean an) {
         if (an == (liste != null) || an && angaben.isEmpty()) return;
-        if (!an) { removeView(liste); liste = null; requestFocus(); invalidate(); return; }
+        if (!an) { removeView(liste); liste = null; requestFocus(); invalidate(); if (loch != null) dienst.gross(loch); return; }
+        dienst.klein();
         liste = new Punkt.Liste(getContext()); liste.setFocusable(false); liste.setBackgroundColor(Punkt.BG);
         List<Punkt.Item> it = new ArrayList<>(); for (String s : angaben) it.add(new Punkt.Item(s));
         liste.set(it, 0); addView(liste); requestFocus(); invalidate();
@@ -103,26 +102,8 @@ class Karte extends FrameLayout {
             if (liste == null) { Punkt.puls(c, p, getWidth() / 2f, getHeight() / 2f, k); postInvalidateDelayed(50); }
             return;
         }
-        int[] o = new int[2]; getLocationOnScreen(o);
-        RectF f = new RectF(loch.left - o[0] - RUHE, loch.top - o[1] - RUHE, loch.right - o[0] + RUHE, loch.bottom - o[1] + RUHE);
-        p.setColor(0xffffffff); c.drawRect(f, p);   // der Rand ist von uns, sonst ragten Zeilen der Seite hinein
-        c.drawRect(f.left + RUHE, f.top + RUHE, f.right - RUHE, f.bottom - RUHE, frei);
-        // Rechnen in der Lage, in der man das Telefon haelt
-        int g = winkel(), w = getWidth(), h = getHeight();
-        RectF s = g == 90 ? new RectF(f.top, w - f.right, f.bottom, w - f.left) : g == -90 ? new RectF(h - f.bottom, f.left, h - f.top, f.right) : f;
-        int breit = g == 0 || g == 180 ? w : h;
-        float links = 5, rechts = s.left - 8;
-        if (breit - s.right > s.left) { links = s.right + 8; rechts = breit - 5; }
-        if (rechts - links < 70 || g == 180 || text.isEmpty()) return;   // Code in der Mitte: daneben ist kein Platz
-        c.save();
-        if (g == 90) { c.translate(w, 0); c.rotate(90); } else if (g == -90) { c.translate(0, h); c.rotate(-90); }
-        p.setTextSize(24 * k); p.setTextAlign(Paint.Align.LEFT);
-        float y = s.centerY() - (text.size() - 1) * 16 * k + 8 * k;
-        for (int i = 0; i < text.size(); i++, y += 32 * k) {
-            p.setColor(i == 0 ? Punkt.FG : Punkt.DIM);
-            c.drawText(android.text.TextUtils.ellipsize(text.get(i), new android.text.TextPaint(p), rechts - links, android.text.TextUtils.TruncateAt.END).toString(), links, y, p);
-        }
-        c.restore();
+        // Ringsum weiss: Der Code bekommt den ganzen Bildschirm, und das Lesegeraet regelt die Helligkeit nach dem Umfeld
+        c.drawColor(0xffffffff, PorterDuff.Mode.SRC); c.drawRect(loch, frei);
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
@@ -134,7 +115,7 @@ class Karte extends FrameLayout {
             if (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_DOWN) liste.move(c == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
             else zeigeAngaben(false);
         } else if (c == KeyEvent.KEYCODE_BACK) dienst.karteZurueck();
-        else if (loch != null && (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER)) zeigeAngaben(true);
+        else if (loch != null && (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_DOWN || !dienst.wechseln())) zeigeAngaben(true);   // Punkt: Ticket und BahnCard im Wechsel
         return true;
     }
 }

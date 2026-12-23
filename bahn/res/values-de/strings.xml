@@ -26,7 +26,7 @@
     <string name="common_no_connection">Keine Verbindung</string>
     <string name="common_home">Zuhause</string>
     <string name="kopie">Nur gespeicherte Kopie</string>
-    <string name="keine_karte">Nicht im DB Navigator</string>
+    <string name="keine_karte">Kein gültiges Ticket. Mit Netz öffnen</string>
     <string name="nicht_eingesetzt">Text nicht eingesetzt</string>
     <string name="startet">DB Navigator startet</string>
     <string name="kaufen">Kaufen</string>
@@ -70,4 +70,6 @@
     <string name="bahn_hakt">Die Bahn antwortet nicht</string>
     <string name="storno_unklar">Nicht bestätigt</string>
     <string name="storno_betrag">Stornieren? %1$s zurück</string>
+    <string name="code_zu_gross">Der Code passt hier nicht ganz ins Bild</string>
+    <string name="checkin_frueh">Check-in noch nicht möglich</string>
 </resources>
