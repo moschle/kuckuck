@@ -26,6 +26,7 @@ cd "$(dirname "$0")"
 
 . ./aussehen.sh    # Farben, Meldungen, Drehzeichen, Warten auf das Telefon (gemeinsam mit zurueck.sh und installer.sh)
 SCHRITTE=7
+SKRIPT=${SKRIPT:-entsperren.sh}; trap abgebrochen INT   # Strg+C sagt, wie es weitergeht
 . ./sicher.sh      # nach aussehen.sh: sicher.sh nimmt dann dessen farbige Meldungen
 
 # --- Telefon: warten, Zustaende ------------------------------------------------------------------------------------
@@ -34,14 +35,14 @@ oem_ist_an() { [ "$(adb shell getprop sys.oem_unlock_allowed 2>/dev/null | tr -d
 ins_bootloader() {
   im_bootloader && return 0
   adb reboot bootloader </dev/null >/dev/null 2>&1
-  warte_bis 60 "$(tx "Starte in den Bootloader" "Restarting into the bootloader")" im_bootloader \
-    || stopp "$(tx "Bootloader nicht erreicht. Telefon startet normal weiter, nichts aufgespielt." "Bootloader not reached. The phone keeps starting normally, nothing was flashed.")"
+  warte_bis 60 "$(tx "Telefon startet in den Bootloader (bis 1 Minute)" "Phone is starting into the bootloader (up to 1 minute)")" im_bootloader \
+    || bootloader_fehlt
   sleep 2   # direkt nach dem Auftauchen kann das erste Kommando noch ins Leere laufen
-  ok "Im Bootloader" "In the bootloader"
+  bootloader_da
 }
 zu_android() {
   fastboot reboot >/dev/null 2>&1
-  android_warten
+  android_neustart
   ok "Android laeuft wieder" "Android is running again"
 }
 # Gelernt: Jedes Loeschen (Schloss 1 wie Schloss 2) schaltet „OEM-Entsperrung“ aus. Ohne sie oeffnet der Bootloader
@@ -53,7 +54,7 @@ oem_an_warten() {
             "“OEM unlocking” is off. On the MP02: Settings › System › Developer options › “OEM unlocking” on.")" \
       "$(tx "(Jedes Loeschen schaltet sie wieder aus.) Das Skript macht von selbst weiter, sobald sie an ist." \
             "(Every erase switches it off again.) The script carries on by itself as soon as it is on.")"
-    warte_bis 0 "$(tx "Warte auf „OEM-Entsperrung“" "Waiting for “OEM unlocking”")" oem_ist_an
+    warte_bis 0 "$(tx "Warte, bis du „OEM-Entsperrung“ einschaltest" "Waiting for you to turn on “OEM unlocking”")" oem_ist_an
   fi
   ok "„OEM-Entsperrung“ ist an" "“OEM unlocking” is on"
 }
@@ -64,19 +65,29 @@ schloss_oeffnen() {
   case "$aus" in
     *FAILED*|*error*) printf '%s\n' "$aus" | sed 's/^/      /'
                       fastboot reboot >/dev/null 2>&1
-                      stopp "$(tx "Der Bootloader hat „fastboot flashing $1“ abgelehnt. Nichts veraendert." "The bootloader refused “fastboot flashing $1”. Nothing changed.")" ;;
+                      stopp "$(tx "Der Bootloader hat „fastboot flashing $1“ abgelehnt. Das Schloss bleibt zu, dabei wurde nichts geloescht." \
+                                 "The bootloader refused “fastboot flashing $1”. The lock stays closed, nothing was erased by this.")" \
+                        "$(tx "Steht oben „not allowed“: am MP02 „OEM-Entsperrung“ einschalten (Einstellungen › System › Entwickleroptionen)." \
+                              "If it says “not allowed” above: turn on “OEM unlocking” on the MP02 (Settings › System › Developer options).")" \
+                        "$(nochmal)" "$(melden)" ;;
   esac
   ok "Bootloader hat „fastboot flashing $1“ angenommen" "The bootloader accepted “fastboot flashing $1”"
   kasten "$C_C" \
-    "$(tx "Das Telefon loescht sich jetzt und startet neu (einige Minuten). Fragt es etwas, mit seinen Tasten bestaetigen." \
-          "The phone now erases itself and restarts (a few minutes). If it asks something, confirm with its keys.")" \
-    "$(tx "Danach am Telefon:" "Then on the phone:")" \
+    "$(tx "Das Telefon loescht sich jetzt und startet neu. Das dauert einige Minuten, der Bildschirm kann dabei" \
+          "The phone now erases itself and restarts. This takes a few minutes; the screen may stay black or")" \
+    "$(tx "schwarz sein oder beim Punkt-Bild stehen. Fragt es etwas, mit seinen Tasten bestaetigen." \
+          "show the Punkt picture meanwhile. If it asks something, confirm with its keys.")" \
+    "" \
+    "$(tx "Jetzt bist du dran, am Telefon:" "Now it is your turn, on the phone:")" \
     "$(tx "  1  Ersteinrichtung durchgehen" "  1  Go through the first-time setup")" \
     "$(tx "  2  Einstellungen › Info › 7× auf „Build-Nummer“" "  2  Settings › About › tap “Build number” 7×")" \
-    "$(tx "  3  Entwickleroptionen › „USB-Debugging“ an, diesen Rechner „Immer zulassen“" "  3  Developer options › “USB debugging” on, “Always allow” this computer")" \
-    "$(tx "  4  Entwickleroptionen › „OEM-Entsperrung“ wieder an (das Loeschen hat sie ausgeschaltet)" "  4  Developer options › “OEM unlocking” on again (the erase switched it off)")" \
-    "$(tx "Das Skript wartet und macht von selbst weiter." "The script waits and carries on by itself.")"
-  android_warten 0
+    "$(tx "  3  Einstellungen › System › Entwickleroptionen › „USB-Debugging“ an, diesen Rechner „Immer zulassen“" "  3  Settings › System › Developer options › “USB debugging” on, “Always allow” this computer")" \
+    "$(tx "  4  Im selben Menue „OEM-Entsperrung“ wieder an (das Loeschen hat sie ausgeschaltet)" "  4  In the same menu, “OEM unlocking” on again (the erase switched it off)")" \
+    "" \
+    "$(tx "Hier am Rechner nichts tun: Das Skript wartet und macht von selbst weiter, sobald 3 und 4 erledigt sind. Es wartet beliebig lange." \
+          "Nothing to do here on the computer: the script waits and carries on by itself once 3 and 4 are done. It waits as long as you need.")"
+  # erst nach 10 Minuten an Kabel und USB-Debugging erinnern: vorher ist das Telefon noch mit sich beschaeftigt
+  android_warten 600 "$(tx "Warte, bis USB-Debugging am Telefon wieder an ist" "Waiting until USB debugging is on again")"
   ok "Telefon ist zurueck" "The phone is back"
   oem_an_warten
   akku_pruefen
@@ -98,13 +109,18 @@ tx "    · eine Vollsicherung deines Telefons (der einzige Weg zurueck)" "    ·
 tx "    · die Installationssperre in Punkts System entfernt (1 Byte, nur in der Kopie deines Telefons)" \
    "    · Punkt's install gate removed (1 byte, only in the copy of your own phone)"
 echo
+tx "  Es sind 7 Schritte. Am Telefon hast du nur in Schritt 3 zu tun (nach dem Loeschen kurz neu einrichten)." \
+   "  There are 7 steps. You only have to do something on the phone in step 3 (brief setup after the erase)."
+tx "  Laeuft vorne das Drehzeichen mit der Zeit, arbeitet das Skript. Dann einfach warten." \
+   "  While the spinner and the time are moving, the script is working. Just wait."
 tx "  Bereits Erledigtes wird erkannt und uebersprungen. Abbrechen jederzeit mit Strg+C, ausser beim Aufspielen." \
    "  Anything already done is detected and skipped. Cancel any time with Ctrl+C, except while flashing."
 kasten "$C_Y" \
-  "$(tx "Faellt beim Aufspielen von system Strom oder Kabel aus, oder startet Android danach nicht, gibt es fuer das MP02" \
-        "If power or the cable fails while system is being flashed, or Android does not start afterwards, the MP02 has")" \
-  "$(tx "nur eine an einem einzigen Geraet beobachtete Tastenkombination fuer Fastboot (retten.sh zeigt sie und repariert)." \
-        "only a key combination for fastboot observed on a single device (retten.sh shows it and repairs).")"
+  "$(tx "Ganz ohne Risiko ist das nicht. Startet Android nach dem Aufspielen nicht mehr (Schritt 7), hilft:" \
+        "This is not entirely without risk. If Android no longer starts after flashing (step 7), use:")" \
+  "  $(befehl retten.sh)" \
+  "$(tx "Es zeigt, welche Tasten du dann halten musst. Dieser Weg ist bisher erst an einem MP02 erprobt." \
+        "It shows which keys to hold. So far this way has been tried on one MP02 only.")"
 # Mac waehrend des Ablaufs wach halten
 command -v caffeinate >/dev/null && { caffeinate -dims -w $$ & }
 GEPRUEFT="EU.02.01.0091"   # Firmware, mit der dieser Weg am echten MP02 lief
@@ -123,7 +139,8 @@ fs_sauber() {
 
 # --- 1 Rechner -------------------------------------------------------------------------------------------------------
 schritt 1 "Rechner pruefen" "Checking the computer"
-for w in "$DBG" "$FSCK"; do [ -x "$w" ] || stopp "$(tx "e2fsprogs fehlt (Mac: brew install e2fsprogs)." "e2fsprogs missing (Mac: brew install e2fsprogs).")"; done
+for w in "$DBG" "$FSCK"; do [ -x "$w" ] || stopp "$(tx "Das Werkzeug e2fsprogs fehlt auf diesem Rechner. Am Telefon wurde nichts veraendert." "The tool e2fsprogs is missing on this computer. Nothing was changed on the phone.")" \
+  "Mac: brew install e2fsprogs · Linux: sudo apt install e2fsprogs" "$(nochmal)"; done
 # vdexExtractor liegt fuer Macs mit Apple-Chip in tools/. Gelernt: die Datei kann fehlen (geloescht, anderer Rechner).
 # Dann aus dem Quelltext bauen. Neuere clang-Fassungen brechen dessen make.sh mit -Werror ab (-Warray-parameter),
 # darum direkt make mit eigenen CFLAGS – so lief es am 22.12.2026 auf macOS.
@@ -143,18 +160,24 @@ if [ ! -x "$VDEX" ]; then
   warn "vdexExtractor fehlt (sollte in tools/ liegen)." "vdexExtractor is missing (it should be in tools/)."
   if command -v git >/dev/null && command -v clang >/dev/null && command -v make >/dev/null \
      && frage "$(tx "Jetzt aus dem Quelltext bauen (github.com/anestisb/vdexExtractor, etwa 30 s)?" "Build it from source now (github.com/anestisb/vdexExtractor, about 30 s)?")"; then
-    laeuft "$(tx "Baue vdexExtractor" "Building vdexExtractor")" vdex_bauen || { log_zeigen; stopp "$(tx "vdexExtractor liess sich nicht bauen." "Could not build vdexExtractor.")"; }
+    laeuft "$(tx "Baue vdexExtractor" "Building vdexExtractor")" vdex_bauen || { log_zeigen; stopp "$(tx "vdexExtractor liess sich nicht bauen. Am Telefon wurde nichts veraendert." "Could not build vdexExtractor. Nothing was changed on the phone.")" \
+      "$(tx "Internetverbindung pruefen." "Check the internet connection.")" "$(nochmal)" "$(melden)"; }
     VDEX="$PWD/tools/vdexExtractor"
   else
-    stopp "$(tx "vdexExtractor fehlt. Bauen: git clone https://github.com/anestisb/vdexExtractor && git -C vdexExtractor checkout $VDEX_COMMIT && make -C vdexExtractor/src CC=clang CFLAGS=\"-std=gnu99 -O2 -Wno-error -Wno-everything -c\", dann vdexExtractor/bin/vdexExtractor nach tools/ kopieren." \
-                "vdexExtractor missing. Build it: git clone https://github.com/anestisb/vdexExtractor && git -C vdexExtractor checkout $VDEX_COMMIT && make -C vdexExtractor/src CC=clang CFLAGS=\"-std=gnu99 -O2 -Wno-error -Wno-everything -c\", then copy vdexExtractor/bin/vdexExtractor into tools/.")"
+    stopp "$(tx "vdexExtractor fehlt. Am Telefon wurde nichts veraendert." "vdexExtractor is missing. Nothing was changed on the phone.")" \
+          "$(tx "Von Hand bauen: git clone https://github.com/anestisb/vdexExtractor && git -C vdexExtractor checkout $VDEX_COMMIT && make -C vdexExtractor/src CC=clang CFLAGS=\"-std=gnu99 -O2 -Wno-error -Wno-everything -c\", dann vdexExtractor/bin/vdexExtractor nach tools/ kopieren." \
+                "Build it by hand: git clone https://github.com/anestisb/vdexExtractor && git -C vdexExtractor checkout $VDEX_COMMIT && make -C vdexExtractor/src CC=clang CFLAGS=\"-std=gnu99 -O2 -Wno-error -Wno-everything -c\", then copy vdexExtractor/bin/vdexExtractor into tools/.")" "$(nochmal)"
   fi
 fi
-command -v python3 >/dev/null || stopp "python3 fehlt / missing"
-command -v zip >/dev/null || stopp "zip fehlt / missing"
-for f in lk2nd.img "$U/patch_install_gate.py" "$U/deploy_to_system.sh"; do [ -f "$f" ] || stopp "$f fehlt / missing"; done
+for w in adb fastboot python3 zip; do
+  command -v "$w" >/dev/null || stopp "$(tx "Das Werkzeug $w fehlt auf diesem Rechner. Am Telefon wurde nichts veraendert." "The tool $w is missing on this computer. Nothing was changed on the phone.")" \
+    "$(case "$w" in adb|fastboot) echo "Mac: brew install android-platform-tools · Linux: sudo apt install adb fastboot" ;; *) echo "Mac: brew install $w · Linux: sudo apt install $w" ;; esac)" "$(nochmal)"
+done
+for f in lk2nd.img "$U/patch_install_gate.py" "$U/deploy_to_system.sh"; do [ -f "$f" ] || stopp "$(tx "$f fehlt im Ordner. Am Telefon wurde nichts veraendert." "$f is missing from the folder. Nothing was changed on the phone.")" \
+  "$(tx "Das kuckuck-Paket noch einmal vollstaendig entpacken." "Unpack the kuckuck package again completely.")" "$(nochmal)"; done
 ok "adb, fastboot, e2fsprogs, python3, zip, vdexExtractor" "adb, fastboot, e2fsprogs, python3, zip, vdexExtractor"
-[ "$(_sha lk2nd.img | cut -d' ' -f1)" = 2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7 ] || stopp "$(tx "lk2nd.img ist nicht die gepruefte Fassung." "lk2nd.img is not the checked version.")"
+[ "$(_sha lk2nd.img | cut -d' ' -f1)" = 2566be7d3c6a624f8bb9c876a01676c415141852d7626614c7967920679938f7 ] || stopp "$(tx "lk2nd.img ist nicht die gepruefte Fassung. Am Telefon wurde nichts veraendert." "lk2nd.img is not the checked version. Nothing was changed on the phone.")" \
+  "$(tx "Das kuckuck-Paket neu herunterladen und lk2nd.img daraus nehmen." "Download the kuckuck package again and use the lk2nd.img from it.")" "$(nochmal)"
 ok "lk2nd.img ist die gepruefte Fassung (sha256 2566be7d…)" "lk2nd.img is the checked version (sha256 2566be7d…)"
 
 # --- 2 Telefon -------------------------------------------------------------------------------------------------------
@@ -165,11 +188,13 @@ if im_bootloader; then
   fastboot reboot >/dev/null 2>&1
 fi
 telefon_warten 20
-warte_bis 0 "$(tx "Android startet" "Android is starting")" android_fertig
-ist_mp02 || stopp "$(tx "Kein MP02 angeschlossen." "No MP02 connected.")"
+android_start_warten
+ist_mp02 || stopp "$(tx "Das angeschlossene Telefon ist kein MP02. Es wurde nichts veraendert." "The connected phone is not an MP02. Nothing was changed.")" \
+  "$(tx "Nur das MP02 anstecken." "Plug in only the MP02.")" "$(nochmal)"
 ok "MP02 ueber ein Datenkabel verbunden" "MP02 connected over a data cable"
 erledigt "Datenkabel: das Telefon wird gefunden (ein reines Ladekabel laedt nur)" "Data cable: the phone is found (a charge-only cable only charges)"
-[ "$(g ro.build.version.sdk)" = 27 ] || stopp "$(tx "Nur fuer das MP02 der 1. Generation (Android 8.1)." "Only for the 1st-generation MP02 (Android 8.1).")"
+[ "$(g ro.build.version.sdk)" = 27 ] || stopp "$(tx "Dieses Skript passt nur zum MP02 der 1. Generation (Android 8.1). Am Telefon wurde nichts veraendert." \
+                                                               "This script only fits the 1st-generation MP02 (Android 8.1). Nothing was changed on the phone.")"
 FP=$(g ro.build.fingerprint); VER=$(g ro.build.display.id)
 case " $GEPRUEFT " in
   *" $VER "*) ok "Firmware $VER (mit diesem Weg erprobt)" "Firmware $VER (tried and tested with this method)" ;;
@@ -180,7 +205,7 @@ esac
 akku_pruefen
 # Laesst das Telefon schon eigene Apps zu? Dann ist alles erledigt (z. B. ein frueherer Lauf ist durchgelaufen).
 if [ -f apps/helfer.apk ]; then
-  laeuft "$(tx "Probe-Installation" "Test install")" mit_frist 120 sperre_pruefen apps/helfer.apk
+  laeuft "$(tx "Probe-Installation (bis 2 Minuten)" "Test install (up to 2 minutes)")" mit_frist 120 sperre_pruefen apps/helfer.apk
   case $? in
     0) ok "Probe-Installation klappt: dieses MP02 ist schon ganz entsperrt. Nichts zu tun." \
           "Test install works: this MP02 is already fully unlocked. Nothing to do."
@@ -190,7 +215,7 @@ if [ -f apps/helfer.apk ]; then
   esac
 fi
 if [ "$(g ro.boot.flash.locked)" != 0 ]; then
-  [ "$(g ro.oem_unlock_supported)" = true ] || stopp "$(tx "Dieses Geraet erlaubt kein Entsperren." "This device does not allow unlocking.")"
+  [ "$(g ro.oem_unlock_supported)" = true ] || stopp "$(tx "Dieses Geraet erlaubt kein Entsperren. Es wurde nichts veraendert." "This device does not allow unlocking. Nothing was changed.")"
 fi
 
 # --- 3 Bootloader -----------------------------------------------------------------------------
@@ -202,6 +227,7 @@ erklaer "verlangen manche Telefone fuer den Start von lk2nd. Es wird nur geoeffn
 BESTAETIGT=; V1=0; V2=0
 while :; do
   ins_bootloader
+  tx "  Lese den Zustand der Schloesser (bis 15 Sekunden) …" "  Reading the state of the locks (up to 15 seconds) …"
   case "$(fastboot getvar unlocked 2>&1)" in *"unlocked: yes"*) S1=offen ;; *) S1=zu ;; esac
   kritisch_lesen
   entsperr_status
@@ -267,11 +293,11 @@ while :; do
   fi
 
   if [ "$S1" = zu ]; then
-    V1=$((V1+1)); [ "$V1" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Schloss 1 ist nach dem Entsperren noch zu." "Lock 1 is still closed after unlocking.")"; }
+    V1=$((V1+1)); [ "$V1" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Schloss 1 ist nach dem Entsperren noch zu. Nichts aufgespielt, das Telefon startet neu." "Lock 1 is still closed after unlocking. Nothing was flashed, the phone is restarting.")" "$(nochmal)" "$(melden)"; }
     tx "  Oeffne Schloss 1 …" "  Opening lock 1 …"
     schloss_oeffnen unlock
   else
-    V2=$((V2+1)); [ "$V2" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Der Bootloader verweigert lk2nd auch nach dem Oeffnen von Schloss 2." "The bootloader still refuses lk2nd after opening lock 2.")"; }
+    V2=$((V2+1)); [ "$V2" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Der Bootloader verweigert lk2nd auch nach dem Oeffnen von Schloss 2. Nichts aufgespielt, das Telefon startet neu." "The bootloader still refuses lk2nd after opening lock 2. Nothing was flashed, the phone is restarting.")" "$(nochmal)" "$(melden)"; }
     tx "  Oeffne Schloss 2 („critical“) …" "  Opening lock 2 (“critical”) …"
     schloss_oeffnen unlock_critical
   fi
@@ -294,14 +320,16 @@ if [ -s "$SICHERUNG/pruefsummen.txt" ] && laeuft "$(tx "Pruefe die vorhandene Si
   ok "Sicherung liegt schon vor in $SICHERUNG/ (Pruefsummen stimmen)" "Backup already in $SICHERUNG/ (checksums match)"
   sicherung_neu=
 else
-  erklaer "boot, recovery, vendor und system vom Telefon in den Ordner $SICHERUNG/ (etwa 5 Minuten)." \
-          "boot, recovery, vendor and system from the phone into the folder $SICHERUNG/ (about 5 minutes)."
+  erklaer "boot, recovery, vendor und system vom Telefon in den Ordner $SICHERUNG/ (zusammen etwa 5 Minuten). Kabel stecken lassen." \
+          "boot, recovery, vendor and system from the phone into the folder $SICHERUNG/ (about 5 minutes in total). Leave the cable in."
   for p in boot recovery vendor system; do
     laeuft "$(tx "Sichere $p" "Backing up $p")" fastboot fetch "$p" "$SICHERUNG/$p.img" \
-      || { log_zeigen; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Sichern von $p fehlgeschlagen. Nichts aufgespielt." "Backing up $p failed. Nothing was flashed.")"; }
+      || { log_zeigen; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Sichern von $p fehlgeschlagen. Nichts aufgespielt, das Telefon startet neu." "Backing up $p failed. Nothing was flashed, the phone is restarting.")" \
+           "$(tx "Kabel direkt am Rechner einstecken und pruefen, ob auf dem Rechner 3 GB frei sind." "Plug the cable straight into the computer and check that the computer has 3 GB free.")" "$(nochmal)" "$(melden)"; }
     soll=$(( $(fastboot getvar "partition-size:$p" 2>&1 | awk -F': ' '/partition-size/{print $2; exit}') ))
     ist=$(wc -c < "$SICHERUNG/$p.img" | tr -d ' ')
-    [ "$soll" -gt 0 ] && [ "$ist" = "$soll" ] || { fastboot reboot >/dev/null 2>&1; stopp "$(tx "$p.img hat $ist statt $soll Bytes. Nichts aufgespielt." "$p.img has $ist instead of $soll bytes. Nothing was flashed.")"; }
+    [ "$soll" -gt 0 ] && [ "$ist" = "$soll" ] || { fastboot reboot >/dev/null 2>&1; stopp "$(tx "Die Sicherung ist unvollstaendig: $p.img hat $ist statt $soll Bytes. Nichts aufgespielt, das Telefon startet neu." "The backup is incomplete: $p.img has $ist instead of $soll bytes. Nothing was flashed, the phone is restarting.")" \
+      "$(tx "Kabel direkt am Rechner einstecken und pruefen, ob auf dem Rechner 3 GB frei sind." "Plug the cable straight into the computer and check that the computer has 3 GB free.")" "$(nochmal)" "$(melden)"; }
     mb=$(( ist / 1048576 ))
     ok "$p.img  ${mb} MB, vollstaendig  ($(zeit "$LAUF_ZEIT"))" "$p.img  ${mb} MB, complete  ($(zeit "$LAUF_ZEIT"))"
   done
@@ -310,7 +338,8 @@ else
   laeuft "$(tx "Sichere den Anfang von boot" "Backing up the start of boot")" fastboot fetch lk2nd "$SICHERUNG/boot-anfang.img" \
     || rm -f "$SICHERUNG/boot-anfang.img"
   laeuft "$(tx "Berechne Pruefsummen" "Computing checksums")" pruefsummen_schreiben \
-  || { fastboot reboot >/dev/null 2>&1; stopp "$(tx "Pruefsummen liessen sich nicht schreiben. Nichts aufgespielt." "Could not write the checksums. Nothing was flashed.")"; }
+  || { fastboot reboot >/dev/null 2>&1; stopp "$(tx "Pruefsummen liessen sich nicht schreiben. Nichts aufgespielt, das Telefon startet neu." "Could not write the checksums. Nothing was flashed, the phone is restarting.")" \
+      "$(tx "Pruefen, ob auf dem Rechner noch Platz frei ist." "Check that there is free space on the computer.")" "$(nochmal)"; }
   ok "Sicherung in $SICHERUNG/ mit pruefsummen.txt" "Backup in $SICHERUNG/ with pruefsummen.txt (checksums)"
   kasten "$C_C" "$(tx "Diesen Ordner gut aufheben (am besten zusaetzlich woanders hin kopieren):" "Keep this folder safe (ideally copy it somewhere else too):")" \
                 "  $PWD/$SICHERUNG" \
@@ -318,22 +347,28 @@ else
   sicherung_neu=1
 fi
 erledigt "Vollsicherung in $SICHERUNG/ (boot, recovery, system, vendor + Pruefsummen)" "Full backup in $SICHERUNG/ (boot, recovery, system, vendor + checksums)"
+erklaer "Das Telefon startet jetzt wieder normal (etwa 1 Minute, manchmal laenger). Du musst nichts tun." \
+        "The phone now starts normally again (about 1 minute, sometimes longer). There is nothing for you to do."
 fastboot reboot >/dev/null 2>&1
-android_warten
+android_neustart
 ok "Android laeuft wieder" "Android is running again"
 laeuft "$(tx "Pruefe das Dateisystem der Sicherung" "Checking the backup's file system")" fs_sauber "$SICHERUNG/system.img" \
-  || stopp "$(tx "system.img der Sicherung ist nicht sauber lesbar. Nichts aufgespielt." "The backed-up system.img is not readable. Nothing was flashed.")"
+  || stopp "$(tx "system.img der Sicherung ist nicht sauber lesbar. Nichts aufgespielt, das Telefon laeuft normal." "The backed-up system.img is not readable. Nothing was flashed, the phone runs normally.")" \
+       "$(tx "Den Ordner $PWD/$SICHERUNG umbenennen, damit neu gesichert wird." "Rename the folder $PWD/$SICHERUNG so that a new backup is made.")" "$(nochmal)" "$(melden)"
 SFP=$("$DBG" -R "cat /build.prop" "$SICHERUNG/system.img" 2>/dev/null | sed -n 's/^ro.build.fingerprint=//p')
-[ -n "$SFP" ] && [ "$SFP" = "$(g ro.build.fingerprint)" ] || stopp "$(tx "Die Sicherung in $SICHERUNG/ stammt nicht von dieser Firmware ($SFP). Nichts aufgespielt." \
-                                                                       "The backup in $SICHERUNG/ is not from this firmware ($SFP). Nothing was flashed.")"
+[ -n "$SFP" ] && [ "$SFP" = "$(g ro.build.fingerprint)" ] || stopp "$(tx "Die Sicherung in $SICHERUNG/ gehoert zu einer anderen Firmware ($SFP). Nichts aufgespielt, das Telefon laeuft normal." \
+                                                                       "The backup in $SICHERUNG/ belongs to a different firmware ($SFP). Nothing was flashed, the phone runs normally.")" \
+  "$(tx "Den Ordner $PWD/$SICHERUNG umbenennen (nicht loeschen), damit neu gesichert wird." "Rename the folder $PWD/$SICHERUNG (do not delete it) so that a new backup is made.")" "$(nochmal)"
 ok "Sicherung lesbar und passt zur Firmware des Telefons" "Backup is readable and matches the phone's firmware"
 
 # --- 6 Installationssperre in der Kopie patchen (remowasheres Weg) --------------------------------------------------
 schritt 6 "Installationssperre in der Kopie entfernen" "Removing the install gate in the copy"
-erklaer "Punkt sperrt „adb install“ in services.jar. Geaendert wird 1 Byte – nur in einer Kopie deiner Sicherung." \
-        "Punkt blocks “adb install” in services.jar. 1 byte is changed – only in a copy of your backup."
+erklaer "Punkt sperrt „adb install“ in services.jar. Geaendert wird 1 Byte – nur in einer Kopie deiner Sicherung. Das Telefon ist dabei unbeteiligt." \
+        "Punkt blocks “adb install” in services.jar. 1 byte is changed – only in a copy of your backup. The phone is not involved."
 rm -rf "$ARB"; mkdir -p "$ARB/dequick" "$ARB/jar"
-abbruch() { stopp "$1"; }
+# bis Schritt 7 wird nur am Rechner gearbeitet
+abbruch() { stopp "$1" "$(tx "Am Telefon wurde nichts aufgespielt, es laeuft normal. Deine Sicherung bleibt in $SICHERUNG/." \
+                           "Nothing was flashed to the phone, it runs normally. Your backup stays in $SICHERUNG/.")" "$(melden)"; }
 "$DBG" -R "dump /framework/services.jar $ARB/services.jar" "$SICHERUNG/system.img" >/dev/null 2>&1
 "$DBG" -R "dump /framework/oat/arm/services.vdex $ARB/services.vdex" "$SICHERUNG/system.img" >/dev/null 2>&1
 [ -s "$ARB/services.jar" ] && [ -s "$ARB/services.vdex" ] || abbruch "$(tx "services.jar/vdex nicht im Abbild gefunden." "services.jar/vdex not found in the image.")"
@@ -370,34 +405,42 @@ erledigt "Installationssperre in der Kopie entfernt und geprueft (1 Byte)" "Inst
 # --- 7 Aufspielen ----------------------------------------------------------------------------------------------------
 schritt 7 "Aufspielen und testen" "Flashing and testing"
 AKKU_MIN=70 akku_pruefen
-[ "$(g ro.build.fingerprint)" = "$SFP" ] || stopp "$(tx "Firmware hat sich geaendert. Nichts aufgespielt." "Firmware changed. Nothing was flashed.")"
+[ "$(g ro.build.fingerprint)" = "$SFP" ] || stopp "$(tx "Die Firmware am Telefon ist nicht mehr die aus der Sicherung. Nichts aufgespielt." "The firmware on the phone is no longer the one in the backup. Nothing was flashed.")" \
+  "$(tx "Ist noch dasselbe Telefon angesteckt?" "Is the same phone still plugged in?")" "$(nochmal)"
 ok "Firmware unveraendert seit der Sicherung" "Firmware unchanged since the backup"
 kasten "$C_R" \
   "$(tx "Jetzt wird system aufgespielt (etwa 1 Minute)." "system is flashed now (about 1 minute).")" \
-  "$(tx "Kabel und Telefon NICHT beruehren, Rechner nicht zuklappen, nicht abbrechen." "Do NOT touch the cable or the phone, do not close the computer, do not cancel.")"
-frage "$(tx "Los?" "Go?")" || { tx "  Abgebrochen, nichts aufgespielt." "  Cancelled, nothing flashed."; exit 0; }
+  "$(tx "Kabel und Telefon NICHT beruehren, Rechner nicht zuklappen, nicht abbrechen." "Do NOT touch the cable or the phone, do not close the computer, do not cancel.")" \
+  "$(tx "Danach startet das Telefon von selbst neu." "Afterwards the phone restarts by itself.")"
+frage "$(tx "Jetzt aufspielen?" "Flash now?")" || { tx "  Abgebrochen, nichts aufgespielt. Die Sicherung bleibt. Weiter: $(befehl "$SKRIPT")" "  Cancelled, nothing flashed. The backup stays. To carry on: $(befehl "$SKRIPT")"; exit 0; }
 ins_bootloader
 bootloader_vorbereiten
 trap '' INT     # waehrend des Aufspielens kein Strg+C
 laeuft "$(tx "Spiele system auf – nicht beruehren" "Flashing system – do not touch")" fastboot flash system "$ARB/system-entsperrt.img" \
-  || { log_zeigen; stopp "$(tx "Aufspielen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen, zurueck.sh starten." \
-                               "Flashing failed. Do NOT restart the phone, keep the cable in, run zurueck.sh.")"; }
-trap - INT
+  || { log_zeigen; stopp "$(tx "Aufspielen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen." \
+                               "Flashing failed. Do NOT restart the phone, leave the cable plugged in.")" \
+         "$(tx "Jetzt starten: $(befehl zurueck.sh)" "Run this now: $(befehl zurueck.sh)")" \
+         "$(tx "Das spielt deine Sicherung zurueck und loescht alle Daten; das Telefon ist danach wie neu." "It restores your backup and erases all data; the phone is then like new.")"; }
+trap abgebrochen INT
 ok "system aufgespielt ($(zeit "$LAUF_ZEIT"))" "system flashed ($(zeit "$LAUF_ZEIT"))"
 fastboot reboot >/dev/null 2>&1
-erklaer "Der erste Start dauert laenger: Android uebersetzt services.jar neu." "The first start takes longer: Android recompiles services.jar."
-android_warten 0
+erklaer "Der erste Start kann bis zu 10 Minuten dauern, weil Android einen Teil des Systems neu uebersetzt. Nichts druecken." \
+        "The first start can take up to 10 minutes because Android recompiles part of the system. Do not press anything."
+android_neustart
 ok "Android laeuft" "Android is running"
 # Gelernt: direkt nach dem ersten Start kann „adb install“ ohne jede Meldung haengen. Darum erst zur Ruhe kommen
 # lassen, dann mit Frist und bis zu dreimal versuchen.
-warte_bis 0 "$(tx "Telefon kommt nach dem Start zur Ruhe" "The phone is settling after starting")" ruhig
+warte_bis 0 "$(tx "Telefon kommt nach dem Start zur Ruhe (3 Minuten)" "The phone is settling after starting (3 minutes)")" ruhig
 for v in 1 2 3; do
-  laeuft "$(tx "Probe-Installation ($v/3)" "Test install ($v/3)")" mit_frist 120 adb install -r apps/helfer.apk
+  laeuft "$(tx "Probe-Installation, Versuch $v von 3 (je bis 2 Minuten)" "Test install, attempt $v of 3 (up to 2 minutes each)")" mit_frist 120 adb install -r apps/helfer.apk
   grep -q Success "$LAUF_LOG" && break
   warn "Probe-Installation ohne Erfolg:" "Test install did not succeed:"; log_zeigen 2
-  sleep 20
+  [ -s "$LAUF_LOG" ] || erklaer "(keine Antwort vom Telefon)" "(no answer from the phone)"
+  pause_zeigen 20 "$(tx "Kurze Pause" "Short pause")"
 done
-grep -q Success "$LAUF_LOG" || { log_zeigen; stopp "$(tx "Test-Installation schlug fehl. Telefon laeuft; Sicherung liegt in $SICHERUNG/." "Test install failed. The phone runs; your backup is in $SICHERUNG/.")"; }
+grep -q Success "$LAUF_LOG" || { log_zeigen; stopp "$(tx "Das neue System ist aufgespielt, aber die Probe-Installation klappt noch nicht. Das Telefon laeuft." "The new system is flashed, but the test install does not work yet. The phone runs.")" \
+  "$(tx "5 Minuten warten, das Telefon dabei am Kabel lassen. $(nochmal)" "Wait 5 minutes with the phone on the cable. $(nochmal)")" \
+  "$(tx "Das Skript prueft dann zuerst, ob schon alles erledigt ist." "The script then first checks whether everything is already done.")" "$(melden)"; }
 ok "Probe-Installation klappt" "Test install works"
 erledigt "Gepatchtes system aufgespielt, Probe-Installation klappt" "Patched system flashed, test install works"
 

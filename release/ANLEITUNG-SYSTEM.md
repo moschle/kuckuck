@@ -32,7 +32,8 @@ Am Rechner nötig: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor
 Getestet mit Attrappen und der Sicherung eines echten MP02 (Ergebnis Byte für Byte gleich dem am Gerät gelaufenen
 Patch); neu ist nur der automatische Ablauf, bitte berichten. Vor dem Aufspielen prüft es zusätzlich: Firmware passt zur
 Sicherung, nur services.jar geändert (1 Byte Code), Akku ≥ 70 %, lk2nd-Prüfsumme. Fällt beim Aufspielen von system Strom
-oder Kabel aus oder startet Android nicht, gibt es beim MP02 keine bekannte Fastboot-Taste – nur den Notfallmodus über die Platine.
+oder Kabel aus oder startet Android nicht, hilft `retten.sh` mit einer Tastenkombination für Fastboot, die erst an einem
+MP02 beobachtet ist (siehe „Rettung“). Jede Fehlermeldung nennt den nächsten Befehl zum Abtippen.
 
 Danach den Assistenten starten. Die folgenden Reparaturen (Stufe 2) sind weiterhin freiwillig.
 

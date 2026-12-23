@@ -12,6 +12,17 @@ G=$C_G; D=$C_D; A=$C_0
 schritt() { zeile_leeren; echo; echo "${G}● $1${A}"; }   # eigene Fassung: „2/8  Text“ in einem Stueck
 weiter() { read -r -p "${D}  $(tx "Enter = weiter" "Enter = continue") ${A}" _; }
 PAUSE=${PAUSE:-120}
+trap abgebrochen INT   # Strg+C sagt, wie es weitergeht (SKRIPT ist hier installer.sh)
+# grund <Ausgabe von adb install>: die haeufigen Fehler in Klartext, sonst nichts
+grund() {
+  case "$1" in
+    *INSUFFICIENT_STORAGE*) tx "Der Speicher des Telefons ist voll. Am Telefon Fotos, Musik oder Apps loeschen, dann den Assistenten erneut starten." "The phone's storage is full. Delete photos, music or apps on the phone, then start the assistant again." ;;
+    *UPDATE_INCOMPATIBLE*|*INCONSISTENT_CERTIFICATES*) tx "Auf dem Telefon ist dieselbe App aus einer anderen Quelle. Erst dort entfernen (ihre Daten gehen verloren)." "The phone has the same app from another source. Remove it there first (its data is lost)." ;;
+    *VERSION_DOWNGRADE*) tx "Auf dem Telefon ist schon eine neuere Fassung. Nichts zu tun." "The phone already has a newer version. Nothing to do." ;;
+    *OLDER_SDK*) tx "Die App braucht ein neueres Android, als das Telefon hat." "The app needs a newer Android than the phone has." ;;
+    *"no devices"*|*"not found"*|*offline*) tx "Die Verbindung zum Telefon ist weg. Kabel pruefen." "The connection to the phone is gone. Check the cable." ;;
+  esac
+}
 
 clear
 if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
@@ -22,6 +33,9 @@ if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
    ausser wenn der Assistent darum bittet. Apps kommen einzeln mit Pausen aufs
    Telefon, damit der alte Akku keine Lastspitzen sieht.
 
+   Laeuft vorne das Drehzeichen mit der Zeit, arbeitet der Assistent: einfach warten.
+   Abbrechen jederzeit mit Strg+C, erneut starten setzt fort.
+
 TXT
 else cat <<'TXT'
 
@@ -31,21 +45,27 @@ else cat <<'TXT'
    unless the assistant asks. Apps go onto the phone one at a time with pauses,
    so the old battery sees no load peaks.
 
+   While the spinner and the time are moving, the assistant is working: just wait.
+   Cancel any time with Ctrl+C; starting again carries on.
+
 TXT
 fi
 weiter
 
 schritt "1/8  $(tx "Werkzeug pruefen" "Checking tools")"
 if ! command -v adb >/dev/null; then
-  if command -v brew >/dev/null && frage "$(tx "adb fehlt. Jetzt mit Homebrew installieren?" "adb is missing. Install it now with Homebrew?")"; then brew install android-platform-tools || stopp "$(tx "Installation fehlgeschlagen" "Installation failed")"
-  else stopp "$(tx "adb fehlt. Mac: brew install android-platform-tools · Linux: sudo apt install adb" "adb is missing. Mac: brew install android-platform-tools · Linux: sudo apt install adb")"; fi
+  if command -v brew >/dev/null && frage "$(tx "adb fehlt. Jetzt mit Homebrew installieren?" "adb is missing. Install it now with Homebrew?")"; then brew install android-platform-tools || stopp "$(tx "Homebrew konnte adb nicht installieren (Meldung oben). Am Telefon wurde nichts veraendert." "Homebrew could not install adb (see above). Nothing was changed on the phone.")" "$(nochmal)"
+  else stopp "$(tx "Das Werkzeug adb fehlt auf diesem Rechner. Am Telefon wurde nichts veraendert." "The tool adb is missing on this computer. Nothing was changed on the phone.")" \
+         "Mac: brew install android-platform-tools · Linux: sudo apt install adb" "$(nochmal)"; fi
 fi
-echo "  ok"
+ok "adb ist da" "adb is there"
 
 schritt "2/8  $(tx "Telefon verbinden" "Connect the phone")"
 if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
   Am MP02:  Einstellungen › Info › 7× „Build-Nummer“ → Entwickleroptionen an
             Einstellungen › System › Entwickleroptionen › „USB-Debugging“ an
+  Noch nie eigene Apps auf diesem MP02 gehabt? Dann gleich auch „OEM-Entsperrung“ an,
+            sie steht im selben Menue und wird zum Entsperren gebraucht.
   Kabel direkt an den Rechner. Auf dem Telefon „Zulassen“ bestaetigen.
   Mac: Fragt er, ob das Zubehoer verbunden werden darf → „Erlauben“.
   Laedt das Telefon, wird aber nicht gefunden? Dann ist es meist ein reines Ladekabel.
@@ -53,6 +73,8 @@ TXT
 else cat <<'TXT'
   On the MP02:  Settings › About › tap “Build number” 7× → developer options on
                 Settings › System › Developer options › “USB debugging” on
+  Never had your own apps on this MP02? Then also turn on “OEM unlocking” now;
+                it is in the same menu and is needed for unlocking.
   Cable straight into the computer. Confirm “Allow” on the phone.
   Mac: if it asks whether the accessory may connect → “Allow”.
   Phone charges but is not found? Then it is usually a charge-only cable.
@@ -60,7 +82,7 @@ TXT
 fi
 telefon_warten 20   # erklaert unterwegs: „Zulassen“ am Telefon, Ladekabel ohne Daten, Zubehoer-Freigabe am Mac
 modell=$(adb shell getprop ro.product.model </dev/null | tr -d '\r')
-if ist_mp02; then echo "  ok: $modell"
+if ist_mp02; then ok "Verbunden: $modell" "Connected: $modell"
 else
   # Anderes Android-Tastentelefon: nur die Apps, keine System-Eingriffe, keine geaenderten Einstellungen
   tx "  Gefunden: '$modell' – kein MP02. kuckuck kommt als App-Paket darauf: nur die Apps, nichts am System." \
@@ -70,13 +92,14 @@ else
   frage "$(tx "Fortfahren?" "Continue?")" || exit 0
   [ "$PAUSE" = 120 ] && PAUSE=3              # die langen Pausen schonen nur den alten MP02-Akku
 fi
-adb shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' </dev/null
+android_start_warten
 
 schritt "3/8  $(tx "Akku" "Battery")"
 lvl=$(adb shell dumpsys battery </dev/null | awk '/level/{print $2; exit}' | tr -d '\r')
 tx "  Akku: ${lvl:-?} %" "  Battery: ${lvl:-?} %"
 ist_mp02 || lvl=100   # andere Telefone: kein schwacher Altakku, keine Grenze
-[ "${lvl:-0}" -lt 60 ] && stopp "$(tx "Bitte erst auf mindestens 60 % laden, dann neu starten." "Please charge to at least 60 % first, then start again.")"
+[ "${lvl:-0}" -lt 60 ] && stopp "$(tx "Der Akku ist zu leer, noetig sind 60 %. Es wurde nichts veraendert." "The battery is too low, 60 % is needed. Nothing was changed.")" \
+  "$(tx "Telefon am Kabel laden lassen." "Leave the phone on the cable to charge.")" "$(nochmal)"
 
 # Drei Stufen (je weiter, desto mehr kuckuck). Von aussen festlegbar: STUFE=1|2|3
 if [ -z "${STUFE:-}" ]; then
@@ -105,12 +128,15 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
   if frage "$(tx "System jetzt aufspielen? (Telefon startet dabei neu)" "Flash the system now? (the phone restarts)")"; then
     . ./sicher.sh
     sicherung_pruefen; akku_pruefen; oem_pruefen_android
-    cmp -s system.img "$SICHERUNG/system.img" && stopp "$(tx "system.img ist die unveraenderte Sicherung, nichts zu tun." "system.img is the unchanged backup, nothing to do.")"
+    cmp -s system.img "$SICHERUNG/system.img" && stopp "$(tx "system.img ist dieselbe Datei wie in der Sicherung, also ohne Reparaturen. Nichts aufgespielt." "system.img is the same file as in the backup, so it has no repairs. Nothing was flashed.")" \
+      "$(tx "Entweder system.img reparieren (ANLEITUNG-SYSTEM.md) oder erneut starten und Schritt 4 mit n ueberspringen." "Either repair system.img (SYSTEM-GUIDE.md) or start again and skip step 4 with n.")"
     if [ -f startbild.sh ] && [ -f bootanimation.zip ]; then   # Startbild von kuckuck (Eule, Schriftzug, Ruf) ins Abbild
+      tx "  Setze das Startbild ins Abbild (am Rechner, ohne Telefon) …" "  Adding the start screen to the image (on the computer, not the phone) …"
       bash startbild.sh system.img bootanimation.zip >/dev/null; case $? in
         0) tx "  Startbild eingesetzt" "  Start screen added" ;;
         2) tx "  Startbild uebersprungen: debugfs fehlt (Mac: brew install e2fsprogs)" "  Start screen skipped: debugfs is missing (Mac: brew install e2fsprogs)" ;;
-        *) stopp "$(tx "Startbild liess sich nicht einsetzen. Nichts aufgespielt – system.img neu aus der Sicherung kopieren." "Could not add the start screen. Nothing was flashed – copy system.img from your backup again.")" ;;
+        *) stopp "$(tx "Startbild liess sich nicht einsetzen. Nichts aufgespielt, das Telefon laeuft normal." "Could not add the start screen. Nothing was flashed, the phone runs normally.")" \
+             "$(tx "system.img ist jetzt vielleicht unvollstaendig: neu aus der Sicherung kopieren." "system.img may now be incomplete: copy it from your backup again.")" "$(nochmal)" ;;
       esac
     fi
     # WLAN-Call: drei Zeilen in die build.prop des Abbilds (wlancall.sh); eingeschaltet wird in Schritt 7
@@ -127,7 +153,8 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
         bash wlancall.sh system.img >/dev/null; case $? in
           0) WLANCALL=1; tx "  WLAN-Call eingetragen" "  Wi-Fi calling added" ;;
           2) tx "  WLAN-Call uebersprungen: debugfs fehlt (Mac: brew install e2fsprogs)" "  Wi-Fi calling skipped: debugfs is missing (Mac: brew install e2fsprogs)" ;;
-          *) stopp "$(tx "WLAN-Call liess sich nicht eintragen. Nichts aufgespielt – system.img neu aus der Sicherung kopieren." "Could not add Wi-Fi calling. Nothing was flashed – copy system.img from your backup again.")" ;;
+          *) stopp "$(tx "WLAN-Call liess sich nicht eintragen. Nichts aufgespielt, das Telefon laeuft normal." "Could not add Wi-Fi calling. Nothing was flashed, the phone runs normally.")" \
+               "$(tx "system.img ist jetzt vielleicht unvollstaendig: neu aus der Sicherung kopieren." "system.img may now be incomplete: copy it from your backup again.")" "$(nochmal)" ;;
         esac
       else
         bash wlancall.sh system.img aus >/dev/null 2>&1 || true
@@ -135,9 +162,20 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
     fi
     adb reboot bootloader </dev/null; fastboot_warten
     bootloader_vorbereiten
-    fastboot flash system system.img || stopp "$(tx "Aufspielen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen, zurueck.sh starten." "Flashing failed. Do NOT restart the phone, keep the cable in, run zurueck.sh.")"
+    kasten "$C_R" "$(tx "Jetzt wird system aufgespielt (etwa 1 Minute)." "system is flashed now (about 1 minute).")" \
+      "$(tx "Kabel und Telefon NICHT beruehren, Rechner nicht zuklappen, nicht abbrechen." "Do NOT touch the cable or the phone, do not close the computer, do not cancel.")"
+    MITTENDRIN=zurueck.sh
+    fastboot flash system system.img || stopp "$(tx "Aufspielen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen." "Flashing failed. Do NOT restart the phone, leave the cable plugged in.")" \
+      "$(tx "Jetzt starten: $(befehl zurueck.sh)" "Run this now: $(befehl zurueck.sh)")" \
+      "$(tx "Das spielt deine Sicherung zurueck und loescht alle Daten; das Telefon ist danach wie neu." "It restores your backup and erases all data; the phone is then like new.")"
+    MITTENDRIN=
+    ok "system aufgespielt" "system flashed"
+    erklaer "Der erste Start kann bis zu 10 Minuten dauern. Nichts druecken." "The first start can take up to 10 minutes. Do not press anything."
     fastboot reboot
-    android_warten 0
+    android_neustart
+    ok "Android laeuft" "Android is running"
+  else
+    tx "  Uebersprungen, das System bleibt, wie es ist." "  Skipped, the system stays as it is."
   fi
 else
   tx "  Uebersprungen (kein system.img neben dem Assistenten). Siehe ANLEITUNG-SYSTEM.md." "  Skipped (no system.img next to the assistant). See SYSTEM-GUIDE.md."
@@ -145,7 +183,9 @@ fi
 
 schritt "5/8  $(tx "Apps aufspielen (je ${PAUSE} s Pause)" "Installing apps (${PAUSE} s pause each)")"
 up() { adb shell cat /proc/uptime 2>/dev/null </dev/null | cut -d. -f1; }
-while ist_mp02 && [ "$(up)" -lt 300 ] 2>/dev/null; do tx "  Telefon kommt nach dem Start zur Ruhe …" "  Phone is settling down after starting …"; sleep 30; done
+while ist_mp02 && u=$(up) && [ "$u" -lt 300 ] 2>/dev/null; do
+  pause_zeigen "$((300 - u))" "$(tx "Telefon kommt nach dem Start zur Ruhe" "Phone is settling down after starting")"
+done
 # Reihenfolge: AnkiDroid (Voraussetzung fuer Anki), dann die Apps wie in apps.txt; was im Paket fehlt, wird uebersprungen
 dateien=""
 if [ "$STUFE" = 1 ]; then
@@ -174,21 +214,35 @@ ist_mp02 || netzsperre_pruefen
 # Probe: Laesst das Telefon eigene Apps zu? Die kleinste App zuerst (Punkts Firmware sperrt „adb install“).
 probe=$(ls -S $dateien 2>/dev/null | tail -1)
 if [ -n "$probe" ]; then
-  tx "  Probe: $(basename "$probe" .apk) …" "  Test install: $(basename "$probe" .apk) …"
+  tx "  Probe, ob das Telefon eigene Apps zulaesst ($(basename "$probe" .apk), bis 2 Minuten) …" \
+     "  Testing whether the phone accepts your own apps ($(basename "$probe" .apk), up to 2 minutes) …"
   sperre_pruefen "$probe"
   case $? in
+    0) ok "Eigene Apps sind erlaubt" "Your own apps are allowed" ;;
     1) echo
-       if ist_mp02 && [ -f entsperren.sh ] && frage "$(tx "Jetzt entsperren? (gleiche Schritte wie am echten MP02, jetzt automatisch; loescht alle Daten)" "Unlock now? (same steps as done on a real MP02, now automatic; erases all data)")"; then
+       if ist_mp02 && [ -f entsperren.sh ] && frage "$(tx "Jetzt entsperren? Das LOESCHT ALLE DATEN auf dem Telefon; vor dem Loeschen fragt das Skript noch einmal." "Unlock now? This ERASES ALL DATA on the phone; the script asks once more before erasing.")"; then
+         trap ':' INT          # Strg+C beantwortet entsperren.sh selbst
          bash entsperren.sh || exit 1
-         sperre_pruefen "$probe" || stopp "$(tx "Sperre weiterhin aktiv." "Gate still active.")"
+         trap abgebrochen INT
+         tx "  Zurueck im Assistenten. Pruefe die Sperre noch einmal …" "  Back in the assistant. Checking the block once more …"
+         sperre_pruefen "$probe" || stopp "$(tx "Das Telefon laesst noch keine eigenen Apps zu." "The phone does not accept your own apps yet.")" \
+           "$(tx "Entsperren abgebrochen? Dann fortsetzen: $(befehl entsperren.sh)" "Cancelled the unlocking? Then carry on with: $(befehl unlock.sh)")" "$(nochmal)"
+       elif ist_mp02; then
+         stopp "$(tx "Ohne Entsperren gehen keine eigenen Apps auf das Telefon. Es wurde nichts aufgespielt." "Without unlocking, your own apps cannot go on the phone. Nothing was installed.")" \
+           "$(tx "Wenn du so weit bist (loescht alle Daten): $(befehl entsperren.sh)" "When you are ready (erases all data): $(befehl unlock.sh)")" "$(nochmal)"
        else
-         stopp "$(tx "Abbruch: erst das Telefon entsperren (Anleitung oben oder entsperren.sh), dann den Assistenten erneut starten." "Stopped: unlock the phone first (guide above or entsperren.sh), then start the assistant again.")"
+         stopp "$(tx "Dieses Telefon laesst keine eigenen Apps ueber USB zu. Es wurde nichts aufgespielt." "This phone does not accept your own apps over USB. Nothing was installed.")" "$(melden)"
        fi ;;
-    2) echo "$SPERRE_AUSGABE" | tail -1 | sed 's/^/  /' ;;
+    2) warn "Die Probe hat nicht geklappt, der Assistent versucht es trotzdem weiter. Antwort des Telefons:" "The test did not work; the assistant carries on anyway. The phone answered:"
+       echo "$SPERRE_AUSGABE" | tail -1 | sed 's/^/      /'
+       grund "$SPERRE_AUSGABE" | sed 's/^/      /' ;;
   esac
 fi
+anzahl=$(set -- $dateien; echo $#); nr=0; fehlt=""
+[ "$anzahl" -gt 0 ] && tx "  Anzahl: $anzahl. Nach jeder App $PAUSE s Pause, zusammen mindestens $(( (anzahl * PAUSE + 59) / 60 )) min. Du musst nichts tun." \
+                          "  Number of apps: $anzahl. $PAUSE s pause after each, at least $(( (anzahl * PAUSE + 59) / 60 )) min in total. Nothing for you to do."
 for f in $dateien; do
-  n=$(basename "$f" .apk)
+  n=$(basename "$f" .apk); nr=$((nr+1))
   if ! apk_passt "$f"; then   # mitgelieferte fremde APK fuer einen anderen Prozessor (z. B. AnkiDroid nur 32 Bit)
     printf "  %-12s " "$n"; tx "uebersprungen: gebaut fuer $APK_ABIS, das Telefon kann $TEL_ABIS." "skipped: built for $APK_ABIS, the phone runs $TEL_ABIS."
     [ "$n" = 0_ankidroid ] && tx "               AnkiDroid bitte selbst installieren (F-Droid oder Play Store); Anki von kuckuck nutzt es dann." \
@@ -196,23 +250,36 @@ for f in $dateien; do
     continue
   fi
   vor=$(up)
-  printf "  %-12s " "$n"; aus=$(adb install -r "$f" 2>&1 </dev/null); echo "$aus" | tail -1
-  case "$aus" in *INSTALL_FAILED_NOT_SUPPORT*) stopp "$(tx "Installationssperre aktiv. Anleitung: $ENTSPERREN_URL" "Install gate active. Guide: $ENTSPERREN_URL")" ;; esac
-  sleep "$PAUSE"
-  nach=$(up); { [ -z "$nach" ] || [ "$nach" -lt "$vor" ]; } && stopp "$(tx "Telefon ist neu gestartet. 5 Minuten warten und den Assistenten erneut starten." "The phone restarted. Wait 5 minutes and start the assistant again.")"
+  laeuft "$(tx "Spiele $n auf ($nr/$anzahl)" "Installing $n ($nr/$anzahl)")" adb install -r "$f"; aus=$(cat "$LAUF_LOG")
+  case "$aus" in
+    *INSTALL_FAILED_NOT_SUPPORT*)
+      stopp "$(tx "Das Telefon laesst keine eigenen Apps zu (Installationssperre). $n wurde nicht aufgespielt." "The phone does not accept your own apps (install block). $n was not installed.")" \
+        "$(tx "Erst entsperren (loescht alle Daten): $(befehl entsperren.sh)" "Unlock it first (erases all data): $(befehl unlock.sh)")" "$(nochmal)" ;;
+    *Success*) ok "$n aufgespielt ($nr/$anzahl)" "$n installed ($nr/$anzahl)" ;;
+    *) warn "$n wurde NICHT aufgespielt ($nr/$anzahl). Antwort des Telefons:" "$n was NOT installed ($nr/$anzahl). The phone answered:"; log_zeigen 1
+       grund "$aus" | sed 's/^/      /'; fehlt="$fehlt $n" ;;
+  esac
+  pause_zeigen "$PAUSE" "$(tx "Pause fuer den Akku, dann geht es weiter" "Pause for the battery, then it carries on")"
+  nach=$(up)
+  [ -z "$nach" ] && stopp "$(tx "Das Telefon antwortet nicht mehr: Kabel locker, oder es startet gerade neu." "The phone no longer answers: loose cable, or it is restarting.")" \
+    "$(tx "Die Apps mit Haken oben bleiben auf dem Telefon, es ist nichts verloren." "The apps ticked above stay on the phone, nothing is lost.")" \
+    "$(tx "Kabel pruefen und 5 Minuten warten. $(nochmal)" "Check the cable and wait 5 minutes. $(nochmal)")"
+  [ "$nach" -lt "${vor:-0}" ] && stopp "$(tx "Das Telefon ist neu gestartet. Bei einem alten Akku passiert das unter Last." "The phone has restarted. With an old battery this happens under load.")" \
+    "$(tx "Die Apps mit Haken oben bleiben auf dem Telefon, es ist nichts verloren." "The apps ticked above stay on the phone, nothing is lost.")" \
+    "$(tx "5 Minuten am Kabel warten. $(nochmal)" "Wait 5 minutes with the phone on the cable. $(nochmal)")"
 done
 
 schritt "6/8  $(tx "Berechtigungen" "Permissions")"
-rechte_vergeben
-echo "  ok"
+laeuft "$(tx "Vergebe Berechtigungen, das kann einige Minuten dauern" "Granting permissions, this can take a few minutes")" rechte_vergeben; cat "$LAUF_LOG"
+ok "Berechtigungen vergeben" "Permissions granted"
 
 schritt "7/8  $(tx "Einstellungen" "Settings")"
-einstellungen_setzen
+laeuft "$(tx "Setze Einstellungen" "Applying settings")" einstellungen_setzen; cat "$LAUF_LOG"
 if [ "${WLANCALL:-0}" = 1 ] && ist_mp02; then
   if wlancall_moeglich; then wlancall_einschalten; tx "  WLAN-Call eingeschaltet (WLAN bevorzugt). Abschalten: deinstallieren.sh" "  Wi-Fi calling turned on (Wi-Fi preferred). To turn it off: deinstallieren.sh"
   else tx "  WLAN-Call: Das Telefon meldet die Freigabe nicht – nicht eingeschaltet." "  Wi-Fi calling: the phone does not report it as available – not turned on."; fi
 fi
-echo "  ok"
+ok "Einstellungen gesetzt" "Settings applied"
 
 schritt "8/8  $(tx "Neue Startseite, Telefon und Nachrichten als Standard" "New home screen, phone and messages as default")"
 if [ "$STUFE" -ge 2 ] && frage "$(tx "Telefon und Nachrichten von kuckuck verwenden (soweit aufgespielt)?" "Use the kuckuck phone and messages?")"; then
@@ -238,7 +305,7 @@ if adb shell pm list packages "$P.kalender" </dev/null | tr -d '\r' | grep -q "p
   read -r -p "  $(tx "CalDAV-Adresse (Enter = iCloud)" "CalDAV address (Enter = iCloud)"): " zurl
   if [ -n "$zu" ] && [ -n "$zp" ]; then
     if zugang_senden "$zu" "$zp" "$zurl"; then tx "  ok: Kalender gleicht jetzt ab" "  ok: calendar is syncing now"
-    else tx "  ✕ nicht angekommen – spaeter am Telefon: Kalender › Anmeldung" "  ✕ did not arrive – later on the phone: Calendar › sign-in"; fi
+    else warn "Nicht angekommen. Spaeter am Telefon eingeben: Kalender › Anmeldung" "Did not arrive. Enter it later on the phone: Calendar › sign-in"; fi
   else tx "  uebersprungen" "  skipped"; fi
   unset zu zp zurl
 fi
@@ -248,9 +315,11 @@ if adb shell pm list packages "$P.chat" </dev/null | tr -d '\r' | grep -q "packa
   read -r -p "  $(tx "Adresse (https://…)" "Address (https://…)"): " cu
   read -r -s -p "  Token ($(tx "unsichtbar" "hidden")): " ct; echo
   if chat_zugang_senden "$cu" "$ct"; then tx "  ok: Chat liest den Zugang beim naechsten Start" "  ok: Chat picks up the account on its next start"
-  else tx "  ✕ nicht angekommen (nur https-Adressen)" "  ✕ did not arrive (https addresses only)"; fi
+  else warn "Nicht angekommen. Die Adresse muss mit https:// beginnen. Den Assistenten spaeter erneut starten." "Did not arrive. The address must start with https://. Start the assistant again later."; fi
   unset cu ct
 fi
+tx "  Am Telefon gehen jetzt kurz mehrere Apps auf und wieder zu (etwa eine halbe Minute). Nichts druecken." \
+   "  Several apps now open and close briefly on the phone (about half a minute). Do not press anything."
 einmal_oeffnen   # sonst kommen nach einem Neustart keine Wecker, Termine und Chat-Meldungen, bis jede App einmal offen war
 
 fi
@@ -272,7 +341,11 @@ if [ "$STUFE" = 3 ]; then
 fi
 
 [ -f VERSION ] && adb shell settings put global mp02_version "$(cat VERSION)" </dev/null >/dev/null 2>&1
-echo; echo "${G}  $(tx "Fertig." "Done.")${A}"
+if [ -n "$fehlt" ]; then
+  warn "Nicht aufgespielt:$fehlt (Grund siehe Schritt 5). Alles andere ist fertig." "Not installed:$fehlt (see step 5 for the reason). Everything else is done."
+  nochmal | sed 's/^/    /'
+fi
+echo; if [ -n "$fehlt" ]; then echo "$C_Y  $(tx "Fertig, bis auf:$fehlt" "Done, except for:$fehlt")${A}"; else echo "${G}  $(tx "Fertig." "Done.")${A}"; fi
 if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
   Jetzt am Telefon: Die Ersteinrichtung folgt automatisch (Uhrzeit, WLAN, Zuhause,
   Kalender, Kurzwahl …). Spaeter jederzeit: Menue › Ersteinrichtung.

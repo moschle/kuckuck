@@ -196,11 +196,11 @@ sperre_pruefen() {
   SPERRE_AUSGABE=$(adb install -r "$1" </dev/null 2>&1)
   case "$SPERRE_AUSGABE" in
     *INSTALL_FAILED_NOT_SUPPORT*)
-      tx "Dieses MP02 laesst noch keine eigenen Apps zu (INSTALL_FAILED_NOT_SUPPORT)." \
-         "This MP02 does not accept your own apps yet (INSTALL_FAILED_NOT_SUPPORT)."
-      tx "Punkts Firmware sperrt „adb install“. Zuerst entsperren: Bootloader, lk2nd und die Installationssperre in services.jar." \
-         "Punkt's firmware blocks “adb install”. Unlock first: bootloader, lk2nd and the install gate in services.jar."
-      tx "Anleitung (von remowashere): $ENTSPERREN_URL" "Guide (by remowashere): $ENTSPERREN_URL"
+      tx "  Dieses MP02 laesst noch keine eigenen Apps zu. Mit Punkts Firmware ist das normal, nichts ist kaputt." \
+         "  This MP02 does not accept your own apps yet. That is normal with Punkt's firmware, nothing is broken."
+      tx "  Es muss einmal entsperrt werden (Meldung des Telefons: INSTALL_FAILED_NOT_SUPPORT)." \
+         "  It has to be unlocked once (the phone's message: INSTALL_FAILED_NOT_SUPPORT)."
+      tx "  Hintergrund (von remowashere): $ENTSPERREN_URL" "  Background (by remowashere): $ENTSPERREN_URL"
       return 1 ;;
     *Success*) return 0 ;;
     *) return 2 ;;
