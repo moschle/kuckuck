@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WLAN-Anmeldung</string>
+    <string name="wait">Anmeldung öffnen…</string>
+    <string name="checking">Prüfen…</string>
+    <string name="no_wifi">Nicht mit einem WLAN verbunden</string>
+    <string name="no_answer">Das WLAN antwortet nicht</string>
+    <string name="again">Noch einmal</string>
+    <string name="online">Internet geht</string>
+    <string name="quit">Beenden</string>
+    <string name="read_text">Text lesen</string>
+    <string name="show_page">Seite zeigen</string>
+    <string name="accept_terms">AGB annehmen?</string>
+    <string name="not_yet">Oben fehlt noch etwas</string>
+    <string name="changed">Seite hat sich geändert, bitte neu wählen</string>
+    <string name="not_secure">Unsicher. Trotzdem öffnen?</string>
+    <string name="not_there">Seite lässt sich nicht öffnen</string>
+    <string name="nothing">Hier gibt es nichts zu wählen</string>
+    <string name="empty_field">Feld</string>
+    <string name="still_offline">Noch kein Internet</string>
+    <string name="select">Auswählen</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_home">Zuhause</string>
+</resources>

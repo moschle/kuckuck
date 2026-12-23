@@ -47,6 +47,16 @@ While the phone is locked and the screen is on, Back, long Back and long * work 
 - **Menu:** choose for each app: *On top*, *In Applications* or *Hidden*. *Move* changes the order of the apps on top: up/down moves, OK finishes. Newly installed apps appear in *Applications*.
 - **Notifications:** switch each app on or off. Apps you installed yourself start on, preinstalled ones off. The installer grants the access; on the MP02 it takes effect after the next restart.
 
+## Wi-Fi with a sign-in page (train, library, hotel)
+Connect to the Wi-Fi as usual. If it wants a sign-in, the idle screen says "Wi-Fi needs sign-in": down, then OK on **Sign in** (also in the status menu or menu › Applications › **Wi-Fi sign-in**).
+- Buttons, check boxes and fields of the page are shown as a list, below them **Read the text** and the links. OK presses the button, ticks the box or opens the field; in a field OK saves.
+- If a button accepts terms of use, the phone asks first. Nothing is accepted or filled in by itself, and nothing is stored.
+- "Internet works": done, the app closes.
+- If that does not work: **Show page**. Up/down jumps from button to button, 2 4 6 8 move the pointer, OK taps.
+- "Not secure. Open anyway?": the page's certificate is wrong. Do not enter a password then.
+- If the sign-in expires later, the phone notices when the screen is switched on (every 3 min at most).
+- The idle screen can only say so if Android looks for sign-in pages. On the MP02 this is off by default; open the app by hand then, it checks for itself. To turn it on from a computer: `adb shell settings put global captive_portal_mode 1` (back: `0`), then Wi-Fi off and on. The phone then briefly asks Google on every network connection. For another address set `captive_portal_http_url` (it has to answer with 204) and `captive_portal_use_https 0`.
+
 ## Phone (call log and dial pad)
 OK opens the entry, OK again shows the time of each call; down: Call, Send message, Save number (new or existing contact) or Show contact, Delete · call key calls right away · a digit opens the dial pad · above the list: Delete all, Missed calls
 **Dial pad:** down = options (Call, Send message, Save, Country code; with matching digits also set an alarm or timer) · up/down inside the number move the cursor first · Back deletes the last digit, long = all · long 0 + · long * pause (,) · long # wait (;) · long 2–9 on an empty field = speed dial · call key on an empty field fetches the last dialled number
