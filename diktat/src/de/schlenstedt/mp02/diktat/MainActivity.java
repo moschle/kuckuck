@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.diktat;
 
-import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -29,7 +28,7 @@ import java.util.Locale;
  * 0 zweimal = Aufnahme loeschen. Waehrend der Aufnahme: Punkt = beenden, 5 = Pause/weiter.
  * Akku: Sprachqualitaet (AAC, 16 kHz, mono, 32 kbit/s); der Bildschirm darf ausgehen – die Aufnahme laeuft weiter.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final File DIR = new File(Environment.getExternalStorageDirectory(), "Sprachnotizen");
 
     Punkt.Liste liste;
@@ -83,7 +82,7 @@ public class MainActivity extends Activity {
 
     void fill(int sel) {
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item(getString(R.string.new_recording), getString(R.string.dot_starts), null));
+        it.add(new Punkt.Item(getString(R.string.new_recording), null, null));
         SimpleDateFormat df = new SimpleDateFormat(getString(R.string.date_time_pattern), Locale.getDefault());
         for (File f : dateien()) it.add(new Punkt.Item(df.format(new Date(f.lastModified())), dauer(f) + " · " + (f.length() / 1024) + " KB", f));
         liste.set(it, sel);

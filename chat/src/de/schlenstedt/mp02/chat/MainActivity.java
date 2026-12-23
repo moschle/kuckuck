@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.chat;
 
 import android.Manifest;
-import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -26,6 +25,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import de.schlenstedt.mp02.ui.Eingabe;
+import de.schlenstedt.mp02.ui.Faden;
 import de.schlenstedt.mp02.ui.Punkt;
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -47,13 +47,14 @@ import org.json.JSONObject;
 /**
  * Chat: Signal, Telegram & Co. ueber die eigene Matrix-Gateway, im Stil der Nachrichten-App.
  *
- * Liste: Gespraeche, neueste oben, Zaehler fuer Ungelesenes. Punkt oeffnet.
+ * Liste: Gespraeche, neueste oben, Zaehler fuer Ungelesenes. Punkt oeffnet. Letzte Zeile „Archiv“ (falls es
+ * archivierte gibt): eigene Liste, Zurueck fuehrt zur Chatliste. Archivierte zaehlen und melden sich nicht.
  * Gespraech: hoch/runter von Nachricht zu Nachricht (oben: aeltere laden), unten raus oder # = schreiben,
  * * = Spraakbericht aufnehmen, Punkt = Aktionen (abspielen, Bild ansehen, antworten). Zurueck = Liste.
  * Schreiben: Punkt sendet, Zurueck behaelt den Entwurf.
  * Aufnahme: Punkt oder * sendet, Zurueck verwirft.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int LISTE = 0, FADEN = 1, SCHREIBEN = 2, MENUE = 3, AUFNAHME = 4, BILD = 5, LEER = 6;
     static final long MAX_AUFNAHME = 2 * 60 * 1000;
 
@@ -70,14 +71,21 @@ public class MainActivity extends Activity {
     Anzeige anzeige;
     ImageView bild;
     int modus = LISTE;
+    static final Object ARCHIV = new Object();   // Marke der Zeile „Archiv“
+    boolean archiv;                              // die Liste zeigt das Archiv
 
     // Zustand
     JSONArray raeume = new JSONArray();
     long version;
     String raum, raumName = "", vorher; // offenes Gespraech, Name, Token fuer aeltere Nachrichten
     final List<Faden.B> nachrichten = new ArrayList<>();
-    final Map<String, String> entwuerfe = new HashMap<>();
+    // gemeinsam fuer alle Instanzen: wer die App waehrend des Sendens neu oeffnet, findet den Text sonst als Entwurf und schickt ihn doppelt
+    static final Map<String, String> entwuerfe = new HashMap<>();
+    static final java.util.Set<String> unterwegs = new java.util.HashSet<>();
     boolean laedtAelter;
+    static final Map<String, String[]> gescheitert = new HashMap<>();       // Raum -> {Text, txn}: gleicher Text noch einmal = gleiche txn, kommt nie doppelt an
+    final Map<String, Runnable> spracheNochmal = new HashMap<>();    // Raum -> nicht gesendete Sprachnachricht erneut senden
+    int anfrage;             // nur die juengste Foto-/Abspiel-Anfrage darf noch etwas zeigen
     volatile boolean sichtbar;
     Thread warter;
     List<Runnable> aktionen = new ArrayList<>();
@@ -134,7 +142,35 @@ public class MainActivity extends Activity {
         toast.setVisibility(View.GONE);
         String[] rechte = {Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE};
         for (String r : rechte) if (checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) { requestPermissions(rechte, 1); break; }
+        for (Map.Entry<String, ?> e : getSharedPreferences("entwuerfe", MODE_PRIVATE).getAll().entrySet()) if (!unterwegs.contains(e.getKey())) entwuerfe.put(e.getKey(), String.valueOf(e.getValue()));
         zeige(LISTE);
+        vonMeldung(getIntent());
+    }
+
+    /** Entwurf merken (leer = loeschen); er ueberlebt auch das Schliessen der App. */
+    void entwurf(String r, String t) {
+        if (r == null) return;
+        // commit statt apply: Auflegen beendet die Anwendung sofort (Punkts System), ein spaeteres Schreiben ginge verloren
+        if (t == null || t.trim().isEmpty()) { entwuerfe.remove(r); getSharedPreferences("entwuerfe", MODE_PRIVATE).edit().remove(r).commit(); }
+        else { entwuerfe.put(r, t); getSharedPreferences("entwuerfe", MODE_PRIVATE).edit().putString(r, t).commit(); }
+    }
+
+    /** Aus der Mitteilung: das eine Gespraech mit Neuem oeffnen, sonst die Liste. */
+    void vonMeldung(android.content.Intent i) {
+        if (i == null || !i.hasExtra("meldung")) return;
+        i.removeExtra("meldung");
+        String r = i.getStringExtra("raum");
+        gw = Gw.laden(this);
+        if (gw == null) return;
+        archiv = false;
+        if (r != null) oeffnen(r, i.getStringExtra("name")); else { raum = null; zeige(LISTE); }
+    }
+
+    @Override protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (modus == SCHREIBEN) entwurf(raum, eingabe.getText().toString());
+        vonMeldung(i);
     }
 
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { verbinden(); }
@@ -154,7 +190,7 @@ public class MainActivity extends Activity {
         super.onPause();
         sichtbar = false;
         Melder.appOffen = false;
-        if (modus == SCHREIBEN && raum != null) entwuerfe.put(raum, eingabe.getText().toString());
+        if (modus == SCHREIBEN && raum != null) entwurf(raum, eingabe.getText().toString());
         if (modus == AUFNAHME) aufnahmeVerwerfen();
         spielStop();
         if (warter != null) warter.interrupt();
@@ -180,7 +216,8 @@ public class MainActivity extends Activity {
                         long v = g.warten(seit, 50);
                         if (v != seit) {
                             seit = v;
-                            runOnUiThread(() -> { ladeListe(); if (modus == FADEN) ladeFaden(false); });
+                            if (!sichtbar) return;      // App inzwischen geschlossen
+                            runOnUiThread(() -> { if (!sichtbar) return; ladeListe(); if (raum != null) ladeFaden(false); });
                         }
                     } catch (Exception e) {
                         try { Thread.sleep(15000); } catch (InterruptedException x) { return; }
@@ -192,8 +229,10 @@ public class MainActivity extends Activity {
     }
 
     void zeige(int m) {
+        if (modus != m) druck.wechsel();
         modus = m;
         boolean schreibt = m == SCHREIBEN;
+        fadenView.aktiv(!schreibt);   // wie in den Nachrichten: beim Schreiben steht der Verlauf klein da
         zeilen.setVisibility(m == LISTE ? View.VISIBLE : View.GONE);
         spalte.setVisibility(m == FADEN || schreibt ? View.VISIBLE : View.GONE);
         box.setVisibility(schreibt ? View.VISIBLE : View.GONE);
@@ -232,6 +271,8 @@ public class MainActivity extends Activity {
         if (e instanceof Gw.Fehler && ((Gw.Fehler) e).code == 401) melde(getString(R.string.no_access));
         else if (e instanceof Gw.Fehler && ((Gw.Fehler) e).code == 403) melde(getString(R.string.blocked_by_access));
         else melde(getString(R.string.no_connection));
+        if (raeume.length() == 0 && zeilen.current() == null) // noch nie geladen: nicht leer stehen bleiben
+            zeilen.set(java.util.Collections.singletonList(new Zeilen.Z(getString(R.string.no_connection), null, 0, false, null)), 0, -1);
     }
 
     // ---------------------------------------------------------------- Liste
@@ -273,21 +314,34 @@ public class MainActivity extends Activity {
         Zeilen.Z alt = zeilen.current();
         Object altTag = alt == null ? null : alt.tag;
         List<Zeilen.Z> l = new ArrayList<>();
-        int sel = 0, ungelesen = 0;
-        for (int i = 0; i < raeume.length(); i++) { JSONObject r = raeume.optJSONObject(i); if (r != null) ungelesen += Math.max(0, r.optInt("unread")); }
+        int sel = 0, ungelesen = 0, archivierte = 0;
+        for (int i = 0; i < raeume.length(); i++) { JSONObject r = raeume.optJSONObject(i); if (r == null) continue; if (r.optBoolean("archived")) archivierte++; else ungelesen += Math.max(0, r.optInt("unread")); }
+        if (archivierte == 0) archiv = false;
         Melder.zaehler(this, ungelesen);
         for (int i = 0; i < raeume.length(); i++) {
             JSONObject r = raeume.optJSONObject(i);
             if (r == null) continue;
             String id = r.optString("id");
             dienste.put(id, r.optString("service"));
+            if (r.optBoolean("archived") != archiv) continue;
             String sub = dienst(r.optString("service")) + (r.optLong("ts") > 0 ? " · " + wann(r.optLong("ts")) : "") + " · " + vorschau(r.optString("preview"));
             boolean entwurf = entwuerfe.get(id) != null && !entwuerfe.get(id).trim().isEmpty();
             if (id.equals(altTag)) sel = l.size();
             l.add(new Zeilen.Z(de.schlenstedt.mp02.ui.Kontakte.name(this, r.optString("name")), sub, r.optInt("unread"), entwurf, id));
         }
+        if (!archiv && archivierte > 0) {
+            if (altTag == ARCHIV) sel = l.size();
+            l.add(new Zeilen.Z(getString(R.string.archive), null, 0, false, ARCHIV));
+        }
         if (l.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_chats), null, 0, false, null));
         zeilen.set(l, sel, -1);
+    }
+
+    /** Zwischen Chatliste und Archiv wechseln; zurueck steht die Auswahl wieder auf „Archiv“. */
+    void archivZeigen(boolean a) {
+        archiv = a;
+        zeilen.set(java.util.Collections.singletonList(new Zeilen.Z("", null, 0, false, a ? null : ARCHIV)), 0, -1);
+        zeigeListe();
     }
 
     /** Anruftaste/„Anrufen“: Nummer aus den Kontakten (oder der Name ist selbst eine Nummer). */
@@ -299,11 +353,13 @@ public class MainActivity extends Activity {
         catch (Exception e) { melde(getString(R.string.no_number)); }
     }
 
-    String vorschau(String p) {
-        if (p.startsWith("🎤")) return getString(R.string.voice_message);
-        if (p.startsWith("🖼")) return getString(R.string.photo);
-        if (p.startsWith("🎞")) return getString(R.string.video);
-        if (p.startsWith("🔒")) return getString(R.string.locked);
+    String vorschau(String p) { return vorschau(this, p); }
+
+    static String vorschau(android.content.Context c, String p) {
+        if (p.startsWith("🎤")) return c.getString(R.string.voice_message);
+        if (p.startsWith("🖼")) return c.getString(R.string.photo);
+        if (p.startsWith("🎞")) return c.getString(R.string.video);
+        if (p.startsWith("🔒")) return c.getString(R.string.locked);
         return p;
     }
 
@@ -324,6 +380,19 @@ public class MainActivity extends Activity {
         ladeListe();
     }
 
+    /** Eine Seite holen. Leere Seiten mit Weiter-Token (nur Reaktionen im Verlauf) ueberspringen. */
+    JSONObject seite(Gw g, String r, String v) throws Exception {
+        JSONObject o = g.nachrichten(r, v);
+        for (int i = 0; i < 20 && r.equals(raum); i++) {
+            JSONArray a = o.optJSONArray("messages");
+            String weiter = o.optString("before", "");
+            if ((a != null && a.length() > 0) || weiter.isEmpty() || weiter.equals(v)) break;
+            v = weiter;
+            o = g.nachrichten(r, v);
+        }
+        return o;
+    }
+
     /** Neueste Nachrichten holen (ersetzt den Faden; aeltere bleiben ueber 'vorher' erreichbar). */
     void ladeFaden(final boolean erstesMal) {
         final String r = raum;
@@ -331,7 +400,7 @@ public class MainActivity extends Activity {
         if (r == null || g == null) return;
         bg.execute(() -> {
             try {
-                JSONObject o = g.nachrichten(r, null);
+                JSONObject o = seite(g, r, null);
                 final List<Faden.B> l = bloecke(o.optJSONArray("messages"));
                 final String weiter = o.optString("before", "");
                 // gelesen vermerken (letzte Nachricht)
@@ -340,12 +409,16 @@ public class MainActivity extends Activity {
                     if (!r.equals(raum)) return;
                     String alteWahl = fadenView.gewaehlt() == null ? null : fadenView.gewaehlt().eid;
                     boolean amEnde = fadenView.fokus < 0 || fadenView.fokus >= nachrichten.size() - 1;
-                    nachrichten.clear();
+                    // schon geladene aeltere Nachrichten behalten, solange die neuen lueckenlos daran anschliessen
+                    int ab = -1;
+                    if (!erstesMal && !l.isEmpty())
+                        for (int i = 0; i < nachrichten.size(); i++) if (nachrichten.get(i).eid.equals(l.get(0).eid)) { ab = i; break; }
+                    if (ab >= 0) nachrichten.subList(ab, nachrichten.size()).clear();
+                    else { nachrichten.clear(); vorher = weiter; }
                     nachrichten.addAll(l);
-                    vorher = weiter;
                     int start = -1;
                     if (!erstesMal && !amEnde && alteWahl != null)
-                        for (int i = 0; i < l.size(); i++) if (l.get(i).eid.equals(alteWahl)) start = i;
+                        for (int i = 0; i < nachrichten.size(); i++) if (nachrichten.get(i).eid.equals(alteWahl)) start = i;
                     fadenView.set(raumName, new ArrayList<>(nachrichten), start);
                 });
             } catch (Exception e) { runOnUiThread(() -> fehler(e)); }
@@ -361,7 +434,7 @@ public class MainActivity extends Activity {
         melde(getString(R.string.loading));
         bg.execute(() -> {
             try {
-                JSONObject o = g.nachrichten(r, v);
+                JSONObject o = seite(g, r, v);
                 final List<Faden.B> l = bloecke(o.optJSONArray("messages"));
                 final String weiter = o.optString("before", "");
                 runOnUiThread(() -> {
@@ -370,7 +443,7 @@ public class MainActivity extends Activity {
                     nachrichten.addAll(0, l);
                     vorher = weiter;
                     fadenView.set(raumName, new ArrayList<>(nachrichten), Math.max(0, l.size() - 1));
-                    if (l.isEmpty()) melde(getString(R.string.start_of_chat));
+                    if (l.isEmpty()) melde(getString(weiter.isEmpty() ? R.string.start_of_chat : R.string.loading));
                 });
             } catch (Exception e) { runOnUiThread(() -> { laedtAelter = false; fehler(e); }); }
         });
@@ -415,6 +488,8 @@ public class MainActivity extends Activity {
         final Faden.B b = fadenView.gewaehlt();
         List<Punkt.Item> it = new ArrayList<>();
         aktionen = new ArrayList<>();
+        final Runnable nochmal = spracheNochmal.get(raum);
+        if (nochmal != null) { it.add(new Punkt.Item(getString(R.string.resend_voice))); aktionen.add(() -> { zeige(FADEN); nochmal.run(); }); }
         if (b != null && b.medium && ("voice".equals(b.art) || "audio".equals(b.art))) {
             it.add(new Punkt.Item(getString(R.string.play))); aktionen.add(() -> abspielen(b));
         }
@@ -450,18 +525,33 @@ public class MainActivity extends Activity {
     void senden() {
         final String t = eingabe.getText().toString().trim();
         if (t.isEmpty()) { melde(getString(R.string.please_enter_message)); return; }
-        final String r = raum, txn = UUID.randomUUID().toString();
+        final String[] alt = gescheitert.remove(raum);
+        final String r = raum, txn = alt != null && alt[0].equals(t) ? alt[1] : UUID.randomUUID().toString();
         final Gw g = gw;
+        entwurf(r, t);           // erst nach dem Senden vergessen
         entwuerfe.remove(r);
+        unterwegs.add(r);
         eingabe.setText("");
         zeige(FADEN);
         melde(getString(R.string.sending));
         bg.execute(() -> {
             try {
                 g.senden(r, t, txn);
-                runOnUiThread(() -> ladeFaden(false));
+                runOnUiThread(() -> { unterwegs.remove(r); if (!entwuerfe.containsKey(r)) entwurf(r, null); if (sichtbar) ladeFaden(false); });
             } catch (Exception e) {
-                runOnUiThread(() -> { entwuerfe.put(r, t); melde(getString(R.string.not_sent)); });
+                runOnUiThread(() -> {
+                    unterwegs.remove(r);
+                    gescheitert.put(r, new String[]{t, txn});
+                    if (modus == SCHREIBEN && r.equals(raum) && !isDestroyed()) {   // schon beim naechsten Text: den alten davorsetzen, nichts geht verloren
+                        String neu = eingabe.getText().toString();
+                        eingabe.setText(neu.trim().isEmpty() ? t : t + "\n" + neu);
+                        eingabe.setSelection(eingabe.getText().length());
+                    } else {
+                        String neu = entwuerfe.get(r);
+                        entwurf(r, neu == null || neu.trim().isEmpty() || neu.equals(t) ? t : t + "\n" + neu);
+                    }
+                    melde(getString(R.string.not_sent));
+                });
             }
         });
     }
@@ -481,7 +571,7 @@ public class MainActivity extends Activity {
         // Signal nimmt Sprachnachrichten nur als AAC (ADTS) an, Telegram u. a. als MP4/M4A
         boolean adts = "signal".equals(dienste.get(raum));
         aufnahmeMime = adts ? "audio/aac" : "audio/mp4";
-        aufnahme = new File(getCacheDir(), adts ? "aufnahme.aac" : "aufnahme.m4a");
+        aufnahme = new File(getCacheDir(), "aufnahme" + System.currentTimeMillis() + (adts ? ".aac" : ".m4a"));
         try {
             rec = new MediaRecorder();
             rec.setAudioSource(de.schlenstedt.mp02.ui.Punkt.rauschfilter(this) ? MediaRecorder.AudioSource.VOICE_COMMUNICATION : MediaRecorder.AudioSource.MIC); // Rauschfilter: Androids Sprachvorverarbeitung (Rauschunterdrueckung, Pegel, Echo)
@@ -539,14 +629,19 @@ public class MainActivity extends Activity {
         if (!ok || ms < 700) { melde(getString(R.string.too_short)); return; }
         final File f = aufnahme;
         final String r = raum, mime = aufnahmeMime;
+        spracheSenden(r, f, ms, mime);
+    }
+
+    void spracheSenden(final String r, final File f, final long ms, final String mime) {
         final Gw g = gw;
+        spracheNochmal.remove(r);
         melde(getString(R.string.sending));
         bg.execute(() -> {
             try {
                 g.sprache(r, f, ms, mime);
                 if (!f.delete()) f.deleteOnExit();
-                runOnUiThread(() -> ladeFaden(false));
-            } catch (Exception e) { runOnUiThread(() -> melde(getString(R.string.not_sent))); }
+                runOnUiThread(() -> { if (sichtbar) ladeFaden(false); });
+            } catch (Exception e) { runOnUiThread(() -> { spracheNochmal.put(r, () -> spracheSenden(r, f, ms, mime)); melde(getString(R.string.voice_not_sent)); }); }
         });
     }
 
@@ -556,11 +651,13 @@ public class MainActivity extends Activity {
         final String r = raum;
         final Gw g = gw;
         final File f = new File(getCacheDir(), "spiel.m4a");
+        final int nr = ++anfrage;
         melde(getString(R.string.loading));
         bg.execute(() -> {
             try {
                 g.medium(r, b.eid, f);
                 runOnUiThread(() -> {
+                    if (nr != anfrage || !sichtbar || modus != FADEN || !r.equals(raum)) return;   // inzwischen woanders
                     try {
                         play = new MediaPlayer();
                         play.setDataSource(f.getPath());
@@ -589,6 +686,7 @@ public class MainActivity extends Activity {
         final String r = raum;
         final Gw g = gw;
         final File f = new File(getCacheDir(), "bild");
+        final int nr = ++anfrage;
         melde(getString(R.string.loading));
         bg.execute(() -> {
             try {
@@ -603,6 +701,8 @@ public class MainActivity extends Activity {
                 final Bitmap bm = BitmapFactory.decodeFile(f.getPath(), o);
                 if (!f.delete()) f.deleteOnExit();
                 runOnUiThread(() -> {
+                    if (nr != anfrage || !sichtbar || modus != FADEN || !r.equals(raum)) return;   // inzwischen woanders
+                    toast.setVisibility(View.GONE);
                     if (bm == null) { melde(getString(R.string.not_viewable)); return; }
                     bild.setImageBitmap(bm);
                     zeige(BILD);
@@ -613,12 +713,16 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- Tasten
 
+    final de.schlenstedt.mp02.ui.Druck druck = new de.schlenstedt.mp02.ui.Druck();
+
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
+        if (druck.alt(e)) return true;
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { senden(); return true; }
-            if (c == KeyEvent.KEYCODE_BACK && eingabe.getText().length() == 0) { entwuerfe.remove(raum); zeige(FADEN); return true; }
-            if (c == KeyEvent.KEYCODE_DPAD_UP && zeile(false) == 0) { entwuerfe.put(raum, eingabe.getText().toString()); zeige(FADEN); return true; }
+            if (c == KeyEvent.KEYCODE_BACK) { entwurf(raum, eingabe.getText().toString()); zeige(FADEN); return true; }
+            if (c == KeyEvent.KEYCODE_DPAD_UP && zeile(false) == 0) { entwurf(raum, eingabe.getText().toString()); zeige(FADEN); return true; }
         }
         return super.dispatchKeyEvent(e);
     }
@@ -646,10 +750,12 @@ public class MainActivity extends Activity {
                     case KeyEvent.KEYCODE_DPAD_UP: zeilen.move(-1); return true;
                     case KeyEvent.KEYCODE_DPAD_DOWN: zeilen.move(1); return true;
                     case KeyEvent.KEYCODE_STAR: ladeListe(); melde(getString(R.string.refreshing)); return true;
-                    case KeyEvent.KEYCODE_CALL: { Zeilen.Z z = zeilen.current(); if (z != null && z.tag != null) anrufen(z.text); return true; }
+                    case KeyEvent.KEYCODE_CALL: { Zeilen.Z z = zeilen.current(); if (z != null && z.tag instanceof String) anrufen(z.text); return true; }
+                    case KeyEvent.KEYCODE_BACK: if (!archiv) break; archivZeigen(false); return true;
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
                         Zeilen.Z z = zeilen.current();
-                        if (z != null && z.tag != null) oeffnen((String) z.tag, z.text);
+                        if (z != null && z.tag == ARCHIV) archivZeigen(true);
+                        else if (z != null && z.tag != null) oeffnen((String) z.tag, z.text);
                         return true;
                     }
                 }
@@ -663,7 +769,7 @@ public class MainActivity extends Activity {
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: nachrichtMenue(); return true;
                     case KeyEvent.KEYCODE_POUND: e.startTracking(); schreibenBeimLoslassen = c; return true;
                     case KeyEvent.KEYCODE_1: e.startTracking(); return true; // lang: Sprachnachricht (Mikrofon auf der 1)
-                    case KeyEvent.KEYCODE_BACK: if (play != null) { spielStop(); melde(getString(R.string.stopped)); } else schliessen(); return true;
+                    case KeyEvent.KEYCODE_BACK: schliessen(); return true;   // haelt eine laufende Sprachnachricht an
                 }
                 break;
             case MENUE:

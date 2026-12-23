@@ -44,13 +44,9 @@
     <string name="loading_failed">Download failed</string>
     <string name="nothing_selected">Nothing selected</string>
     <string name="part_n">Part %1$s</string>
-    <string name="playing">Playing</string>
-    <string name="paused_cap">Paused</string>
     <string name="sleep_min">Sleep %1$d min</string>
     <string name="playback_error">Playback error (%1$d)</string>
     <string name="file_unreadable">File not readable</string>
     <string name="station_interrupted">Station interrupted</string>
     <string name="channel_playback">Playback</string>
-    <string name="playing_speed">playing · %1$s×</string>
-    <string name="paused">paused</string>
 </resources>

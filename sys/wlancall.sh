@@ -9,6 +9,8 @@
 # Diese Werte kann „adb shell“ auf Punkts Firmware nicht setzen, deshalb der Weg ueber das Abbild. Am Modem aendert sich nichts.
 # Eingeschaltet wird am Telefon ueber Einstellungen (Assistent: wlancall_einschalten in gemeinsam.sh).
 # Belegt: ein MP02 (1. Generation) mit deutscher Telekom, WLAN ab etwa -73 dBm. Andere Anbieter und Notrufe ueber WLAN: ungeprueft.
+# NOCH UNGEPRUEFT: Der Start von einem so geaenderten Abbild. Auf dem belegten Geraet kamen die Werte ueber ein
+# Startabbild im Arbeitsspeicher hinein, nicht ueber die build.prop. Haengt der Start: retten.sh, dann zurueck.sh.
 # Rechte, Besitzer und SELinux-Etikett bleiben wie beim Original. Braucht debugfs (Mac: brew install e2fsprogs).
 set -euo pipefail
 export PATH=/opt/homebrew/opt/e2fsprogs/sbin:/usr/local/opt/e2fsprogs/sbin:/opt/homebrew/bin:/usr/local/bin:/sbin:/usr/sbin:$PATH

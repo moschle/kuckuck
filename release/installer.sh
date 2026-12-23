@@ -119,6 +119,10 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
          "  Wi-Fi calling: phone calls over Wi-Fi where the mobile network is weak. Nothing is changed in the modem."
       tx "  Belegt auf einem MP02 mit deutscher Telekom und gutem WLAN. Andere Anbieter und Notrufe ueber WLAN: ungeprueft." \
          "  Shown to work on one MP02 with Deutsche Telekom and good Wi-Fi. Other carriers and emergency calls over Wi-Fi: untested."
+      tx "  Noch ungeprueft: Von einem so geaenderten Abbild ist bisher kein Telefon gestartet (dort kamen die Werte auf anderem Weg hinein)." \
+         "  Not yet checked: no phone has been started from an image changed this way so far (there the values got in another way)."
+      tx "  Startet das Telefon danach nicht: retten.sh, dann zurueck.sh. Im Zweifel mit n antworten." \
+         "  If the phone does not start afterwards: retten.sh, then zurueck.sh. If in doubt, answer n."
       if frage "$(tx "WLAN-Call einschalten?" "Turn on Wi-Fi calling?")"; then
         bash wlancall.sh system.img >/dev/null; case $? in
           0) WLANCALL=1; tx "  WLAN-Call eingetragen" "  Wi-Fi calling added" ;;
@@ -247,6 +251,7 @@ if adb shell pm list packages "$P.chat" </dev/null | tr -d '\r' | grep -q "packa
   else tx "  ✕ nicht angekommen (nur https-Adressen)" "  ✕ did not arrive (https addresses only)"; fi
   unset cu ct
 fi
+einmal_oeffnen   # sonst kommen nach einem Neustart keine Wecker, Termine und Chat-Meldungen, bis jede App einmal offen war
 
 fi
 

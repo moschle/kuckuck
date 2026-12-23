@@ -23,7 +23,7 @@
     <string name="no_sounds_sub">put ogg/mp3/m4a in /sdcard/Klangraeume</string>
     <string name="hint_sounds">Dot play · 4/6 timer · 0 stop</string>
     <string name="breathe">Breathe</string>
-    <string name="breaths_per_min">%1$d breaths per minute · 4/6</string>
+    <string name="breaths_per_min">%1$d breaths per minute</string>
     <string name="meditation_n">Meditation %1$d</string>
     <string name="pomodoro">Pomodoro</string>
     <string name="pomodoro_sub">25 min work, 5 min break</string>

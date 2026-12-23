@@ -11,7 +11,6 @@
     <string name="new_note">Neue Notiz</string>
     <string name="save">Speichern</string>
     <string name="empty_note">(leer)</string>
-    <string name="date_time_pattern">d.M.yyyy HH:mm</string>
     <string name="delete_all">Alles löschen</string>
     <string name="edit">Bearbeiten</string>
     <string name="send_as_sms">Als SMS senden</string>
@@ -20,12 +19,12 @@
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
     <string name="delete_note_q">Notiz löschen?</string>
-    <string name="deleted">Gelöscht</string>
     <string name="delete_failed">Löschen nicht möglich</string>
     <string name="storage_unreachable">Speicher nicht erreichbar</string>
-    <string name="saved">Gespeichert</string>
+    <string name="saved">Notiz gespeichert</string>
     <string name="save_failed">Speichern nicht möglich</string>
     <string name="delete_all_q">Alle Notizen löschen?</string>
     <string name="add_reminder">Erinnerung hinzufügen</string>
     <string name="no_clock_app">Keine Uhr-App</string>
+    <string name="all_deleted">Alles gelöscht</string>
 </resources>

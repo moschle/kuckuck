@@ -38,6 +38,7 @@ public final class Melder extends JobService {
     }
 
     @Override public boolean onStartJob(final JobParameters p) {
+        Zuhause.pruefen(this);
         Leitung.pruefeStart(this); // offene Leitung wiederbeleben, falls sie beendet wurde
         new Thread(() -> { pruefen(this); jobFinished(p, false); }).start();
         return true;
@@ -51,13 +52,13 @@ public final class Melder extends JobService {
         if (gw == null || appOffen) return;
         try {
             JSONArray r = gw.raeume().optJSONArray("rooms");
-            int summe = 0; String wer = null, was = null; long neuste = 0;
+            int summe = 0, gespraeche = 0; String raum = null, wer = null, was = null; long neuste = 0;
             for (int i = 0; r != null && i < r.length(); i++) {
                 JSONObject o = r.getJSONObject(i);
                 int n = o.optInt("unread");
-                if (n <= 0) continue;
-                summe += n;
-                if (o.optLong("ts") > neuste) { neuste = o.optLong("ts"); wer = de.schlenstedt.mp02.ui.Kontakte.name(c, o.optString("name")); was = o.optString("preview"); }
+                if (n <= 0 || o.optBoolean("archived")) continue;   // Archivierte bleiben still
+                summe += n; gespraeche++;
+                if (o.optLong("ts") > neuste) { neuste = o.optLong("ts"); wer = de.schlenstedt.mp02.ui.Kontakte.name(c, o.optString("name")); was = MainActivity.vorschau(c, o.optString("preview")); raum = o.optString("id"); }
             }
             zaehler(c, summe);
             SharedPreferences p = Gw.prefs(c);
@@ -65,7 +66,7 @@ public final class Melder extends JobService {
             if (summe == 0) { nm.cancel(JOB); p.edit().putLong("gemeldet", 0).apply(); return; }
             if (neuste <= p.getLong("gemeldet", 0)) return; // dazu schon gemeldet
             p.edit().putLong("gemeldet", neuste).apply();
-            melden(c, summe, wer, was);
+            melden(c, summe, wer, was, gespraeche == 1 ? raum : null);
         } catch (Exception ignored) { }
     }
 
@@ -77,14 +78,15 @@ public final class Melder extends JobService {
             .putExtra("badge_count_class_name", MainActivity.class.getName()));
     }
 
-    static void melden(Context c, int summe, String wer, String was) {
+    static void melden(Context c, int summe, String wer, String was, String raum) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm.getNotificationChannel(KANAL) == null) {
             NotificationChannel k = new NotificationChannel(KANAL, c.getString(R.string.app_name), NotificationManager.IMPORTANCE_DEFAULT);
             k.enableVibration(true);
             nm.createNotificationChannel(k);
         }
-        PendingIntent pi = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent pi = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("meldung", true).putExtra("raum", raum).putExtra("name", wer), PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new Notification.Builder(c, KANAL)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle(c.getResources().getQuantityString(R.plurals.new_messages, summe, summe))

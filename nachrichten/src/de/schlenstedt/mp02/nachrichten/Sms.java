@@ -22,6 +22,8 @@ final class Sms {
     static final ConcurrentHashMap<String, String> NAMEN = new ConcurrentHashMap<>();
     /** Gerade offener Faden im Vordergrund (dann keine Mitteilung), sonst -1. */
     static volatile long offen = -1;
+    /** Absender des offenen Fadens (Dienste schreiben sich mal gross, mal klein). */
+    static volatile String offenNr = "";
 
     private Sms() { }
 
@@ -30,12 +32,66 @@ final class Sms {
         String n = NAMEN.get(nr);
         if (n != null) return n;
         n = nr;
+        if (dienst(nr)) return n;   // „SumUp“ ist keine Nummer; PhoneLookup wuerde die Buchstaben als Wahltasten lesen
         try (Cursor q = c.getContentResolver().query(Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(nr)),
                 new String[]{ContactsContract.PhoneLookup.DISPLAY_NAME}, null, null, null)) {
             if (q != null && q.moveToFirst() && q.getString(0) != null) n = q.getString(0);
         } catch (Exception ignored) { } // ohne Kontaktrecht: Nummer zeigen
         NAMEN.put(nr, n);
         return n;
+    }
+
+    /** Absender mit Buchstaben (Dienst), keine Rufnummer. */
+    static boolean dienst(String nr) {
+        for (int i = 0; nr != null && i < nr.length(); i++) if (Character.isLetter(nr.charAt(i))) return true;
+        return false;
+    }
+
+    /** Kontakte haben sich geaendert: Namen neu nachschlagen. */
+    static void vergessen() { NAMEN.clear(); }
+
+    /**
+     * Namen fuer die ganze Liste auf einmal: eine Abfrage aller Kontaktnummern statt einer je Gespraech.
+     * Gleiche internationale Schreibweise: Name direkt. Nur gleiche letzte Ziffern: PhoneLookup entscheidet (Sms.name).
+     * Sonst gibt es keinen Kontakt.
+     */
+    static void namenLaden(Context c, java.util.Collection<String> nummern) {
+        java.util.List<String> offen = new ArrayList<>();
+        for (String n : nummern) if (n != null && !n.isEmpty() && !NAMEN.containsKey(n) && !dienst(n)) offen.add(n);
+        if (offen.size() < 5) return;   // wenige: name() fragt einzeln
+        java.util.Map<String, String> genau = new java.util.HashMap<>();
+        java.util.Set<String> enden = new java.util.HashSet<>();
+        try (Cursor q = c.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.NORMALIZED_NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME}, null, null, null)) {
+            if (q == null) return;
+            while (q.moveToNext()) {
+                enden.add(ende(q.getString(0)));
+                String e = q.getString(1), name = q.getString(2);
+                if (e == null || name == null) continue;
+                String da = genau.get(e);
+                genau.put(e, da == null || da.equals(name) ? name : "");   // zwei Kontakte mit einer Nummer: PhoneLookup waehlt
+            }
+        } catch (Exception e) { return; }
+        for (String n : offen) {
+            String name = genau.get(n);
+            if (name != null && !name.isEmpty()) NAMEN.put(n, name);
+            else if (!enden.contains(ende(n))) NAMEN.put(n, n);
+        }
+    }
+
+    /** Die letzten sieben Ziffern; so viele muessen bei PhoneLookup mindestens gleich sein. */
+    static String ende(String s) {
+        String d = s == null ? "" : android.telephony.PhoneNumberUtils.normalizeNumber(s).replace("+", "");
+        return d.length() > 7 ? d.substring(d.length() - 7) : d;
+    }
+
+    /** Bedingung fuer alle Nachrichten eines Gespraechs; Dienste auch in anderer Gross-/Kleinschreibung (eigener Faden im System). */
+    static String wo(String nr) {
+        return dienst(nr) ? "(" + Telephony.Sms.THREAD_ID + "=? OR " + Telephony.Sms.ADDRESS + "=? COLLATE NOCASE)" : Telephony.Sms.THREAD_ID + "=?";
+    }
+    static String[] woWerte(long id, String nr) {
+        return dienst(nr) ? new String[]{String.valueOf(id), nr} : new String[]{String.valueOf(id)};
     }
 
     /** Nummer aus sms:/smsto:/mms:-Adresse (ohne ?body=…, bei mehreren die erste). */

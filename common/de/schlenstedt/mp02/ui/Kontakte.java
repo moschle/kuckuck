@@ -8,7 +8,9 @@ import android.provider.ContactsContract;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Kontakte fuer alle Apps (Chat, Kalender, Karte …): Namen zu Nummern, Nummern zu Namen, Adressen, Geburtstage.
@@ -19,6 +21,22 @@ public final class Kontakte {
 
     public static boolean darf(Context c) {
         return c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Settings.Global: 0 = Eintraege, die nur auf der SIM stehen (oft Dienste des Anbieters), nicht in der Liste zeigen; die Suche findet sie. */
+    public static final String SIM_ZEIGEN = "mp02_sim_kontakte";
+
+    /** Kontakt-IDs, die in Listen verborgen bleiben (leer, solange SIM_ZEIGEN nicht 0 ist). */
+    public static Set<Long> verborgen(Context c) {
+        Set<Long> sim = new HashSet<>(), andere = new HashSet<>();
+        if (!darf(c) || android.provider.Settings.Global.getInt(c.getContentResolver(), SIM_ZEIGEN, 1) != 0) return sim;
+        try (Cursor k = c.getContentResolver().query(ContactsContract.RawContacts.CONTENT_URI,
+                new String[]{ContactsContract.RawContacts.CONTACT_ID, ContactsContract.RawContacts.ACCOUNT_TYPE},
+                ContactsContract.RawContacts.DELETED + "=0", null, null)) {
+            while (k != null && k.moveToNext()) ("com.android.sim".equals(k.getString(1)) ? sim : andere).add(k.getLong(0));
+        } catch (Exception ignored) { }
+        sim.removeAll(andere);
+        return sim;
     }
 
     /** Sieht der Text wie eine Rufnummer aus? (+49 170 …, 0341/…, mindestens 5 Ziffern) */

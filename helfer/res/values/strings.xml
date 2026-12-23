@@ -26,43 +26,36 @@
     <string name="warm_light">Warm light</string>
     <string name="screen_off_after">Screen off after</string>
     <string name="seconds">%1$d seconds</string>
-    <string name="silent_in_status_menu">Silent in status menu</string>
+    <string name="silent_in_status_menu">Silent</string>
     <string name="with_vibration">with vibration</string>
-    <string name="fully_silent">completely silent, no vibration</string>
+    <string name="fully_silent">without vibration</string>
     <string name="quiet_mode">Quiet mode</string>
-    <string name="quiet_mode_on">on · data, Wi-Fi, Bluetooth off</string>
     <string name="skip_next_alarm">Skip next alarm</string>
     <string name="time_oclock">%1$s</string>
     <string name="calls">Calls</string>
-    <string name="calls_sub">Answer, ear, quiet mode</string>
     <string name="ring_in_quiet_mode">Ring in quiet mode</string>
     <string name="only_favorites_repeaters">only favorites and repeat callers</string>
     <string name="all_calls_sms">all calls and SMS</string>
-    <string name="lift_to_answer">Lift = answer</string>
-    <string name="lift_to_answer_on">on · raise to your ear</string>
+    <string name="lift_to_answer">Answer at the ear</string>
     <string name="updown_in_call">Up/down during a call</string>
     <string name="volume">Volume</string>
     <string name="like_punkt">as on Punkt</string>
-    <string name="screen_at_ear">Screen at the ear</string>
-    <string name="screen_at_ear_on">on · off while on a call</string>
+    <string name="screen_at_ear">Dark at the ear</string>
     <string name="brightness_by_time">Brightness by time of day</string>
-    <string name="brightness_by_time_on">on · darker in the evening and at night</string>
     <string name="warmth">Warmth</string>
     <string name="gentle_wake">Gentle wake</string>
-    <string name="gentle_wake_sub">now in the Alarms app › Settings</string>
     <string name="bedtime">Bedtime</string>
-    <string name="bedtime_sub">in the Alarms app · Do not disturb at night</string>
     <string name="charge_hint">Charging hint</string>
-    <string name="charge_hint_on">on · unplug at 80 %</string>
     <string name="menu_sounds">Menu sounds</string>
-    <string name="menu_sounds_on">on · silent anyway when muted</string>
     <string name="lock_sounds">Lock sounds</string>
     <string name="backup_sms">Back up SMS</string>
-    <string name="backup_sms_sub">as a table in Download · readable by other apps</string>
     <string name="no_brightness_permission">Not allowed to change brightness</string>
     <string name="no_permission">No permission</string>
     <string name="saving">Saving …</string>
     <string name="backup_failed">Backup not possible</string>
+    <string name="sms_server">SMS to your own server</string>
+    <string name="report_home">Report being home</string>
+    <string name="report_home_connect">Connect to your home Wi-Fi first</string>
     <string name="sms_saved">%1$d SMS saved in Download (readable by all apps)</string>
     <string name="clock_unreachable">Clock not reachable</string>
     <string name="alarms_not_installed">Alarms app not installed</string>
@@ -119,6 +112,16 @@
         <item>Settings for it</item>
         <item>Back</item>
         <item>in a call: back to the call</item>
+        <item>With music: Back</item>
+        <item>to the player</item>
+        <item>Back long</item>
+        <item>Last listened to (also locked)</item>
+        <item>* long</item>
+        <item>Ticket inspection (also locked)</item>
+        <item>With music: 5 long</item>
+        <item>Pause/continue</item>
+        <item>With music: 4 / 6 long</item>
+        <item>Previous / next track</item>
     </string-array>
     <string-array name="kuerzel_1">
         <item>Dot</item>
@@ -142,15 +145,15 @@
     </string-array>
     <string-array name="kuerzel_2">
         <item>Answer key short</item>
-        <item>Answer call</item>
+        <item>answer; during a call hold</item>
         <item>Answer key long</item>
         <item>answer on speaker</item>
         <item>Back</item>
         <item>decline or hang up</item>
         <item>up / down</item>
-        <item>Volume</item>
+        <item>Choose action; up on the name: volume</item>
         <item>Dot</item>
-        <item>Choose, then up/down</item>
+        <item>Run the action</item>
         <item>Answer key long</item>
         <item>in a call: speaker</item>
         <item>* long</item>
@@ -176,21 +179,21 @@
         <item>Dot on number</item>
         <item>Call, message, speed dial</item>
         <item>Menu at top</item>
-        <item>New, My number, Speed dial</item>
+        <item>iCloud, Speed dial, My number, New, Search</item>
     </string-array>
     <string-array name="kuerzel_4">
         <item>Dot</item>
-        <item>open, or message menu</item>
+        <item>open, read message, then menu</item>
         <item>#</item>
         <item>new message / reply</item>
         <item>0</item>
         <item>Delete conversation (asks)</item>
         <item>Answer key</item>
         <item>call</item>
-        <item>Writing: Dot</item>
+        <item>Writing: answer key</item>
         <item>send</item>
-        <item>Writing: down</item>
-        <item>Menu (draft, template …)</item>
+        <item>Writing: Dot</item>
+        <item>Menu (send, draft, template …)</item>
         <item>Writing: Back</item>
         <item>keep as draft</item>
         <item>Templates: 0</item>
@@ -226,13 +229,19 @@
         <item>Dot or 5</item>
         <item>Play/pause</item>
         <item>4 / 6</item>
-        <item>30 s back / forward</item>
+        <item>Track or chapter back / forward</item>
         <item>1 / 3</item>
-        <item>Chapter back / forward</item>
+        <item>30 s back / forward</item>
         <item>7 / 9</item>
         <item>slower / faster</item>
         <item>8</item>
         <item>Sleep timer, repeatedly</item>
+        <item>Back</item>
+        <item>to where you came from</item>
+        <item>Lists: 5 long</item>
+        <item>Pause/continue</item>
+        <item>Lists: 4 / 6 long</item>
+        <item>Previous / next track</item>
         <item>Podcasts: *</item>
         <item>Reload shows</item>
         <item>Podcasts: #</item>
@@ -282,7 +291,9 @@
         <item>0</item>
         <item>today</item>
         <item>Dot</item>
-        <item>Open day</item>
+        <item>Open day, then “+ New event”</item>
+        <item>Dot in an event</item>
+        <item>Edit, Delete</item>
         <item>*</item>
         <item>sync</item>
         <item># on event with place</item>
@@ -341,6 +352,8 @@
         <item>off right away</item>
         <item>Bedtime</item>
         <item>Mon–Fri and Sat–Sun, Do not disturb</item>
+        <item>Good morning: down</item>
+        <item>Weather and events</item>
         <item>Good morning: Dot</item>
         <item>close</item>
     </string-array>
@@ -428,7 +441,6 @@
     <string name="og_developer">Developer options</string>
     <string name="og_about">About</string>
     <string name="og_reset">Reset</string>
-    <string name="og_more">More from Punkt</string>
     <string name="signal_color">Signal colour</string>
     <string-array name="akzent_namen">
         <item>White</item>
@@ -437,17 +449,15 @@
         <item>Blue</item>
     </string-array>
     <string name="noise_filter">Noise filter</string>
-    <string name="noise_filter_on">on · Chat, Dictation</string>
     <string name="chat_instant">Chat</string>
-    <string name="chat_instant_on">at once · open line</string>
-    <string name="chat_instant_off">every 15 min · saves battery</string>
+    <string name="chat_instant_on">at once</string>
+    <string name="chat_instant_off">every 15 minutes</string>
     <string name="idle_screen">Idle screen</string>
     <string-array name="idle_modes"><item>clock only</item><item>with alarm</item><item>with alarm and weather</item><item>with alarm and world clock</item></string-array>
     <string name="design">Design</string>
     <string-array name="design_names"><item>like Punkt</item><item>kuckuck, with dots</item></string-array>
     <string name="brightness_of_10">%1$d of 10</string>
-    <string name="brightness_of_10_night">%1$d of 10 · darker at night</string>
-    <string name="backup_sms_question">Save SMS to Download?</string>
+    <string name="backup_sms_question">Save SMS as a table?</string>
     <string name="no">No</string>
     <string name="yes">Yes, save</string>
     <string name="language_input">Language and input</string>
@@ -456,4 +466,8 @@
     <string-array name="day_night_modes"><item>by the sun</item><item>set times</item></string-array>
     <string name="bright_from">Bright from</string>
     <string name="dim_from">Dim from</string>
+    <string name="og_sounds">Ringtones</string>
+    <string name="og_preferences">Auto-lock</string>
+    <string name="og_calls">Call divert</string>
+    <string name="og_phone_settings">More</string>
 </resources>

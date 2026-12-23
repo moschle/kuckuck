@@ -6,6 +6,7 @@
     <string name="no_access">No access (token)</string>
     <string name="blocked_by_access">Blocked by Cloudflare Access</string>
     <string name="no_connection">No connection</string>
+    <string name="archive">Archive</string>
     <string name="no_chats">No chats</string>
     <string name="voice_message">Voice message</string>
     <string name="photo">Photo</string>
@@ -21,11 +22,12 @@
     <string name="refreshing">Refreshing…</string>
     <string name="please_enter_message">Please enter a message</string>
     <string name="sending">Sending…</string>
+    <string name="voice_not_sent">Not sent. OK: send again</string>
+    <string name="resend_voice">Send voice message again</string>
     <string name="not_sent">Not sent, draft kept</string>
     <string name="mic_unavailable">Microphone not available</string>
     <string name="too_short">Too short, not sent</string>
     <string name="playing">Playing… (Back: stop)</string>
-    <string name="stopped">Stopped</string>
     <string name="not_playable">Cannot play</string>
     <string name="not_viewable">Cannot show</string>
     <string name="discarded">Discarded</string>

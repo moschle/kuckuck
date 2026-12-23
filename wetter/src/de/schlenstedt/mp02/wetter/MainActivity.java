@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.wetter;
 
-import android.app.Activity;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -27,7 +26,7 @@ import org.json.JSONObject;
  * Orte stehen in den Einstellungen der App (Voreinstellung Leipzig); neue per Datei Download/orte.txt („Name“ je Zeile).
  * Abgerufen wird nur beim Oeffnen und hoechstens alle 30 Minuten; im Hintergrund laeuft nichts.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Wettercodes (WMO 0–99) als Text: res/values/strings.xml und values-de, Liste wmo; in onCreate geladen. */
     static String[] WMO = new String[100];
 
@@ -114,6 +113,7 @@ public class MainActivity extends Activity {
     // ---------- Standort ----------
 
     static final String HIER = "Hier";
+    static final String ORTE = "[[\"Leipzig\",51.34,12.37],[\"Zürich\",47.37,8.54]]"; // solange keine eigene Liste gespeichert ist
 
     /** Wetter am aktuellen Ort: letzte bekannte Position (bis 30 min alt) kostet keinen Strom, sonst eine einzige Ortung. */
     void hier() {
@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
     void readOrte() {
         orte.clear();
         try {
-            JSONArray a = new JSONArray(prefs.getString("orte", "[[\"Leipzig\",51.34,12.37],[\"Zürich\",47.37,8.54]]"));
+            JSONArray a = new JSONArray(prefs.getString("orte", ORTE));
             for (int i = 0; i < a.length(); i++) { JSONArray o = a.getJSONArray(i); orte.add(new String[]{o.getString(0), o.getString(1), o.getString(2)}); }
         } catch (Exception e) { orte.add(new String[]{"Leipzig", "51.34", "12.37"}); }
     }
@@ -168,6 +168,20 @@ public class MainActivity extends Activity {
         } finally { c.disconnect(); }
     }
 
+    static String adresse(String[] p) {
+        return "https://api.open-meteo.com/v1/forecast?latitude=" + p[1] + "&longitude=" + p[2]
+            + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day"
+            + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
+            + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset"
+            + "&forecast_days=10&forecast_hours=25&timezone=Europe%2FBerlin";
+    }
+
+    /** Der eigene Ort fuer wetter.txt: „Hier“, sonst die erste Stadt der Liste (nicht einfach die zuletzt geladene). */
+    int heimat() {
+        for (int i = 0; i < orte.size(); i++) if (orte.get(i)[0].equals(HIER)) return i;
+        return 0;
+    }
+
     void load() {
         if (orte.isEmpty()) return;
         ort = Math.max(0, Math.min(ort, orte.size() - 1));
@@ -177,17 +191,14 @@ public class MainActivity extends Activity {
         meldung(getString(R.string.loading));
         final String[] p = orte.get(ort);
         final String o = p[0];
+        final boolean heim = heimat() == ort;
         new Thread(() -> {
             String msg = "";
             try {
-                String js = get("https://api.open-meteo.com/v1/forecast?latitude=" + p[1] + "&longitude=" + p[2]
-                    + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation"
-                    + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
-                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset"
-                    + "&forecast_days=10&forecast_hours=25&timezone=Europe%2FBerlin");
+                String js = get(adresse(p));
                 prefs.edit().putString("daten" + o, js).putLong("zeit" + o, System.currentTimeMillis()).apply();
-                teilen(name(p), js);
-            } catch (Exception e) { msg = getString(R.string.no_connection_old_data); }
+                if (heim) teilen(name(p), js);
+            } catch (Exception e) { msg = getString(prefs.contains("daten" + o) ? R.string.no_connection_old_data : R.string.common_no_connection); }
             final String m = msg;
             runOnUiThread(() -> {
                 busy = false;
@@ -202,9 +213,12 @@ public class MainActivity extends Activity {
 
     /**
      * Kurzfassung fuer andere Apps (z. B. „Guten Morgen“ im Wecker): /sdcard/MP02/wetter.txt, je Zeile „Schluessel=Wert“:
-     * zeit (ms), ort, jetzt („3°, bedeckt“), jetzt.code (WMO), tag.JJJJ-MM-TT=Text|min|max|Regen-%. Wird nur beim Laden geschrieben.
+     * zeit (ms), ort, jetzt („3°, bedeckt“), jetzt.code (WMO), jetzt.hell (1 = Tag), nacht=JJJJ-MM-TT|Text|min,
+     * tag.JJJJ-MM-TT=Text|min|max|Regen-%|Code. Wird nur beim Laden geschrieben, und nur fuer den eigenen Ort (heimat).
+     * Gibt den Inhalt zurueck (null bei Fehler), auch wenn die Datei nicht geschrieben werden durfte.
      */
-    static void teilen(String ort, String js) {
+    static String teilen(String ort, String js) {
+        String inhalt = null;
         try {
             JSONObject o = new JSONObject(js);
             StringBuilder b = new StringBuilder();
@@ -212,19 +226,43 @@ public class MainActivity extends Activity {
             JSONObject cur = o.optJSONObject("current");
             if (cur != null) b.append("jetzt=").append(deg(cur.getDouble("temperature_2m"))).append(", ").append(wx(cur.getInt("weather_code"))).append('\n');
             if (cur != null) b.append("jetzt.code=").append(cur.getInt("weather_code")).append('\n'); // WMO-Code, z. B. fuer ein Wetter-Icon
+            if (cur != null) b.append("jetzt.hell=").append(cur.optInt("is_day", 1)).append('\n');
+            nacht(b, o.optJSONObject("hourly"));
             JSONObject d = o.getJSONObject("daily");
             JSONArray t = d.getJSONArray("time");
             for (int i = 0; i < t.length(); i++)
                 b.append("tag.").append(t.getString(i)).append('=').append(wx(d.getJSONArray("weather_code").optInt(i, -1))).append('|')
                     .append(deg(d.getJSONArray("temperature_2m_min").getDouble(i))).append('|')
                     .append(deg(d.getJSONArray("temperature_2m_max").getDouble(i))).append('|')
-                    .append(d.getJSONArray("precipitation_probability_max").optInt(i)).append('\n');
+                    .append(d.getJSONArray("precipitation_probability_max").optInt(i)).append('|')
+                    .append(d.getJSONArray("weather_code").optInt(i, -1)).append('\n');
+            inhalt = b.toString();
             java.io.File dir = new java.io.File(android.os.Environment.getExternalStorageDirectory(), "MP02");
-            if (!dir.isDirectory() && !dir.mkdirs()) return;
+            if (!dir.isDirectory() && !dir.mkdirs()) return inhalt;
             java.io.File tmp = new java.io.File(dir, "wetter.tmp");
             try (java.io.OutputStream out = new java.io.FileOutputStream(tmp)) { out.write(b.toString().getBytes("UTF-8")); }
             if (!tmp.renameTo(new java.io.File(dir, "wetter.txt"))) tmp.delete();
         } catch (Exception ignored) { } // ohne Speicher-Berechtigung: einfach nicht teilen
+        return inhalt;
+    }
+
+    /** Die kommende Nacht (20 bis 6 Uhr) aus den Stundenwerten: tiefste Temperatur und die staerkste Wetterlage. */
+    static void nacht(StringBuilder b, JSONObject h) throws Exception {
+        if (h == null) return;
+        JSONArray t = h.getJSONArray("time");
+        if (t.length() == 0) return;
+        String heute = t.getString(0).substring(0, 10);
+        double min = Double.NaN; int code = -1, n = 0;
+        for (int i = 0; i < t.length(); i++) {
+            String z = t.getString(i); int std = Integer.parseInt(z.substring(11, 13));
+            boolean selberTag = z.startsWith(heute);
+            if (selberTag ? std < 20 : std > 6) continue;
+            double g = h.getJSONArray("temperature_2m").optDouble(i);
+            if (Double.isNaN(min) || g < min) min = g;
+            code = Math.max(code, h.getJSONArray("weather_code").optInt(i, -1));
+            n++;
+        }
+        if (n >= 6 && !Double.isNaN(min)) b.append("nacht=").append(heute).append('|').append(wx(code)).append('|').append(deg(min)).append('\n');
     }
 
     static String wx(int code) { return code >= 0 && code < WMO.length && WMO[code] != null && !WMO[code].isEmpty() ? WMO[code] : "–"; }
@@ -279,7 +317,7 @@ public class MainActivity extends Activity {
                 double mm = ds == null ? 0 : ds.optDouble(i, 0);
                 String sub = wx(d.getJSONArray("weather_code").getInt(i)) + " · " + getString(R.string.rain_percent, d.getJSONArray("precipitation_probability_max").optInt(i))
                     + (mm >= 0.1 ? " · " + mmText(mm) : "");
-                if (i == 0) sub = getString(R.string.wind_kmh, Math.round(wind)) + " · ↑" + d.getJSONArray("sunrise").getString(0).substring(11) + " ↓" + d.getJSONArray("sunset").getString(0).substring(11) + (mm >= 0.1 ? " · " + mmText(mm) : "");
+                if (i == 0) sub = (Math.abs(gefuehlt - jetzt) >= 3 ? getString(R.string.feels_like, deg(gefuehlt)) + " · " : "") + getString(R.string.wind_kmh, Math.round(wind)) + " · ↑" + d.getJSONArray("sunrise").getString(0).substring(11) + " ↓" + d.getJSONArray("sunset").getString(0).substring(11) + (mm >= 0.1 ? " · " + mmText(mm) : "");
                 it.add(new Punkt.Item(name + " " + deg(d.getJSONArray("temperature_2m_min").getDouble(i)) + " / " + deg(d.getJSONArray("temperature_2m_max").getDouble(i)), sub, null));
             }
             liste.hint = getString(orte.size() > 1 ? R.string.hint_days_places : R.string.hint_days); // Tastenhinweis
@@ -292,8 +330,8 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Uebersicht im Stil des Punkt-Sperrbildschirms: Ort und Tag klein oben, Temperatur gross, rechts daneben
-     * Wetter und gefuehlt; darunter die 24-Stunden-Kurve. Nur Weiss und Grau, keine Farben, keine Symbole.
+     * Uebersicht im Stil des Punkt-Sperrbildschirms: Ort grau oben, Temperatur gross, rechts daneben
+     * Wetter und Spanne des Tages; darunter die 24-Stunden-Kurve. Nur Weiss und Grau, keine Farben, keine Symbole.
      */
     final class Bild extends android.view.View {
         final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -304,31 +342,32 @@ public class MainActivity extends Activity {
 
         @Override protected void onDraw(android.graphics.Canvas c) {
             c.drawColor(Punkt.BG);
-            float w = getWidth(), h = getHeight();
+            float w = getWidth(), h = getHeight(), x = Punkt.FOCUS_X;
             p.setStyle(android.graphics.Paint.Style.FILL);
-            // Kopf: Ort und Tag
-            p.setTextSize(16 * k); p.setColor(Punkt.DIM);
-            String kopf = name(orte.get(ort));   // ohne Datum (Moritz): die Uhr steht ohnehin oben
-            c.drawText(Punkt.fit(p, kopf, w - 10), Punkt.FOCUS_X + 2, 20 * k, p);
+            String m = liste.zeile(this);   // frische Meldung, sonst Tastenhinweis (nur mit Tastenhilfe)
+            boolean laeuft = m != null && m.endsWith("…");
+            p.setTextSize(Punkt.ROW_T * k);
+            if (m != null && !laeuft) {   // wie bei Punkt: eine Meldung steht kurz allein und mittig
+                p.setColor(Punkt.FG);
+                m = Punkt.fit(p, m, w - 20); c.drawText(m, (w - p.measureText(m)) / 2, h / 2f + 8 * k, p); return;
+            }
+            // Zwei Groessen (24 und 77), eine linke Kante: Ort grau, darunter gross die Temperatur wie Punkts Uhr
+            p.setColor(Punkt.DIM);
+            c.drawText(Punkt.fit(p, laeuft ? m : name(orte.get(ort)), w - 2 * x), x, 34 * k, p);
             if (Double.isNaN(jetzt)) {
-                p.setTextSize(Punkt.ROW_T * k);
-                c.drawText(getString(busy ? R.string.loading : R.string.no_data_yet_load_cap), Punkt.FOCUS_X + 2, h / 2, p);
-                fuss(c, w, h);
+                p.setColor(Punkt.FG);
+                if (!busy) c.drawText(getString(R.string.no_data_yet_load_cap), x, h / 2, p);
                 return;
             }
-            // Grosse Temperatur wie die Uhr auf dem Sperrbildschirm
-            p.setColor(Punkt.FG); p.setTextSize(64 * k);
+            p.setColor(Punkt.FG); p.setTextSize(77 * k);
             String t = Math.round(jetzt) + "°";
-            c.drawText(t, Punkt.FOCUS_X, 82 * k, p);
-            float rx = Punkt.FOCUS_X + p.measureText(t) + 12 * k;
-            p.setTextSize(17 * k); p.setColor(Punkt.FG);
-            c.drawText(Punkt.fit(p, wx(code), w - rx - 4), rx, 46 * k, p);
+            c.drawText(t, x, 106 * k, p);
+            float rx = x + p.measureText(t) + 14 * k;
+            p.setTextSize(Punkt.ROW_T * k);
+            c.drawText(Punkt.fit(p, wx(code), w - rx - x), rx, 73 * k, p);
             p.setColor(Punkt.DIM);
-            c.drawText(Punkt.fit(p, deg(tMin) + " / " + deg(tMax), w - rx - 4), rx, 68 * k, p);
-            // Gefuehlt nur, wenn es merklich abweicht – sonst ist es nur Rauschen
-            if (Math.abs(gefuehlt - jetzt) >= 3) c.drawText(Punkt.fit(p, getString(R.string.feels_like, deg(gefuehlt)), w - rx - 4), rx, 88 * k, p);
-            kurve(c, w, 104 * k, h - 26 * k);
-            fuss(c, w, h);
+            c.drawText(Punkt.fit(p, deg(tMin) + " / " + deg(tMax), w - rx - x), rx, 105 * k, p);
+            kurve(c, w, 122 * k, h - 14 * k);
         }
 
         /** 24 Stunden: Regenbalken grau von unten, Temperatur als duenne weisse Linie, Stunden klein darunter. */
@@ -342,13 +381,12 @@ public class MainActivity extends Activity {
             int[] stP = java.util.Arrays.copyOfRange(MainActivity.this.stP, v, v + n);
             double[] stR = MainActivity.this.stR.length >= v + n ? java.util.Arrays.copyOfRange(MainActivity.this.stR, v, v + n) : new double[n];
             String[] stH = java.util.Arrays.copyOfRange(MainActivity.this.stH, v, v + n);
-            float x0 = Punkt.FOCUS_X + 22 * k, x1 = w - 8 * k, lab = 14 * k;
-            float gTop = top + 12 * k, gBot = bottom - lab;
+            float dx = (w - 2 * Punkt.FOCUS_X) / n, x0 = Punkt.FOCUS_X + dx / 2, x1 = x0 + (n - 1) * dx, lab = 26 * k;   // Balken beginnen an der linken Kante
+            float gTop = top, gBot = bottom - lab;
             double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
             int iLo = 0, iHi = 0;
             for (int i = 0; i < n; i++) { if (stT[i] < lo) { lo = stT[i]; iLo = i; } if (stT[i] > hi) { hi = stT[i]; iHi = i; } }
             if (hi - lo < 4) { double m = (hi + lo) / 2; lo = m - 2; hi = m + 2; } // flache Tage nicht aufblasen
-            float dx = (x1 - x0) / (n - 1);
             // Regen: Balken je Stunde, Hoehe = Wahrscheinlichkeit
             p.setColor(Punkt.FAINT);
             for (int i = 0; i < n; i++) {
@@ -358,11 +396,6 @@ public class MainActivity extends Activity {
                 float bh = Math.max(3 * k, (gBot - gTop) * anteil), x = x0 + i * dx;
                 c.drawRect(x - dx * 0.35f, gBot - bh, x + dx * 0.35f, gBot, p);
             }
-            double summe = 0; for (int i = 0; i < n; i++) summe += stR[i];
-            if (summe >= 0.1) {   // Regenmenge der naechsten 24 h links oben in der Kurve
-                p.setTextSize(12 * k); p.setColor(Punkt.DIM);
-                c.drawText(mmText(summe), x0 - dx * 0.5f, gTop - 1 * k, p);
-            }
             // Grundlinie; liegt 0° im Bereich, zusaetzlich eine feine Nulllinie (Frost darunter)
             p.setColor(Punkt.FAINT);
             c.drawRect(x0 - dx * 0.5f, gBot, x1 + dx * 0.5f, gBot + 1, p);
@@ -370,7 +403,6 @@ public class MainActivity extends Activity {
                 float y0 = (float) (gBot - (0 - lo) / (hi - lo) * (gBot - gTop));
                 p.setColor(Punkt.DIM);
                 for (float x = x0 - dx * 0.5f; x < x1 + dx * 0.5f; x += 6 * k) c.drawRect(x, y0, x + 3 * k, y0 + 1, p);
-                p.setTextSize(11 * k); c.drawText("0°", x1 + dx * 0.5f - p.measureText("0°"), y0 - 2 * k, p);
             }
             // Temperaturlinie
             linie.reset();
@@ -382,33 +414,13 @@ public class MainActivity extends Activity {
             p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
             c.drawPath(linie, p);
             p.setStyle(android.graphics.Paint.Style.FILL);
-            // Hoechst- und Tiefstwert an der Linie
-            p.setTextSize(13 * k); p.setColor(Punkt.FG);
-            float yHi = (float) (gBot - (stT[iHi] - lo) / (hi - lo) * (gBot - gTop));
-            float yLo = (float) (gBot - (stT[iLo] - lo) / (hi - lo) * (gBot - gTop));
-            String sHi = deg(stT[iHi]), sLo = deg(stT[iLo]);
-            c.drawText(sHi, Math.min(x1 - p.measureText(sHi), Math.max(x0, x0 + iHi * dx - p.measureText(sHi) / 2)), Math.max(top + 10 * k, yHi - 5 * k), p);
-            if (iLo != iHi) c.drawText(sLo, Math.min(x1 - p.measureText(sLo), Math.max(x0, x0 + iLo * dx - p.measureText(sLo) / 2)), Math.min(gBot - 3 * k, yLo + 15 * k), p);
-            // Stunden: alle 6 h, "jetzt" am Anfang
-            p.setColor(Punkt.DIM); p.setTextSize(12 * k);
-            for (int i = 0; i < n; i += 6) {
-                String s = i == 0 ? getString(R.string.now) : stH[i];
-                c.drawText(s, Math.max(Punkt.FOCUS_X, x0 + i * dx - p.measureText(s) / 2), bottom, p);
+            // Stunden: alle 6 h; der Anfang ist jetzt und bleibt ohne Beschriftung
+            p.setColor(Punkt.DIM); p.setTextSize(Punkt.ROW_T * k);
+            for (int i = 6; i < n; i += 6) {
+                float b = p.measureText(stH[i]);
+                c.drawText(stH[i], Math.min(w - Punkt.FOCUS_X - b, x0 + i * dx - b / 2), bottom, p);
             }
             p.setStrokeWidth(0);
-        }
-
-        void fuss(android.graphics.Canvas c, float w, float h) {
-            p.setStyle(android.graphics.Paint.Style.FILL);
-            p.setTextSize(15 * k); p.setColor(Punkt.DIM);
-            String s = liste.zeile(this); // frische Meldung, sonst Tastenhinweis (nur mit Tastenhilfe)
-            if (s == null) return;
-            if (!s.endsWith("…")) {   // wie bei Punkt: eine Meldung steht kurz allein und mittig
-                c.drawColor(Punkt.BG); p.setTextSize(24 * k); p.setColor(Punkt.FG);
-                s = Punkt.fit(p, s, w - 20); c.drawText(s, (w - p.measureText(s)) / 2, h / 2f + 8 * k, p); return;
-            }
-            s = Punkt.fit(p, s, w - 10);
-            c.drawText(s, Math.max(5, (w - p.measureText(s)) / 2), h - 5 * k, p);
         }
     }
 
@@ -534,6 +546,8 @@ public class MainActivity extends Activity {
         zeige(STAEDTE);
         ladeNaechste();
     }
+
+    @Override protected boolean zurueckGehalten() { return modus == SUCHE && such.length() > 0; }   // gehalten: Suche leeren
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         boolean ok = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER;

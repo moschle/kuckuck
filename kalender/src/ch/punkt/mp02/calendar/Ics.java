@@ -15,16 +15,32 @@ final class Ics {
         String[] lines = data.replace("\r\n ", "").replace("\r\n\t", "").replace("\n ", "").replace("\n\t", "").replace("\r", "").split("\n");
         boolean in = false;
         List<String> ev = new ArrayList<>();
+        // Ausnahmen einer Serie (verschoben oder abgesagt, RECURRENCE-ID): an ihrem urspruenglichen Tag entfaellt die Serie
+        java.util.Map<String, Set<Long>> ausnahmen = new java.util.HashMap<>();
+        String id = ""; long statt = 0; boolean alarm = false;
+        for (String l : lines) {
+            if (l.equals("BEGIN:VALARM")) alarm = true;
+            else if (l.equals("END:VALARM")) alarm = false;
+            else if (alarm) continue;                       // auch ein Alarm hat eine UID
+            else if (l.equals("BEGIN:VEVENT")) { id = ""; statt = 0; }
+            else if (l.startsWith("UID") && l.indexOf(':') > 0) id = l.substring(l.indexOf(':') + 1);
+            else if (l.startsWith("RECURRENCE-ID")) statt = time(l);
+            else if (l.equals("END:VEVENT") && statt != 0) {
+                Set<Long> s = ausnahmen.get(id);
+                if (s == null) ausnahmen.put(id, s = new HashSet<>());
+                s.add(statt);
+            }
+        }
         for (String l : lines) {
             if (l.equals("BEGIN:VEVENT")) { in = true; ev.clear(); continue; }
-            if (l.equals("END:VEVENT")) { in = false; event(ev, calName, from, to, out); continue; }
+            if (l.equals("END:VEVENT")) { in = false; event(ev, calName, from, to, ausnahmen, out); continue; }
             if (in) ev.add(l);
         }
     }
 
-    private static void event(List<String> props, String cal, long from, long to, List<Ev> out) {
-        String summary = "", location = "", dtStart = null, dtEnd = null, duration = null, rrule = null, uid = "", status = "";
-        int rem = -1; // Erinnerung: Minuten vor Beginn (erste relative VALARM-Ausloesung), -1 = keine
+    private static void event(List<String> props, String cal, long from, long to, java.util.Map<String, Set<Long>> ausnahmen, List<Ev> out) {
+        String summary = "", location = "", note = "", dtStart = null, dtEnd = null, duration = null, rrule = null, uid = "", status = "";
+        java.util.TreeSet<Integer> rems = new java.util.TreeSet<>(); // Erinnerungen: Minuten vor Beginn (alle relativen VALARM), negativ = danach
         Set<Long> exdates = new HashSet<>();
         boolean alarm = false; // innerhalb von VALARM: dessen UID, SUMMARY, DURATION … gehoeren nicht zum Termin
         for (String p : props) {
@@ -38,6 +54,7 @@ final class Ics {
             switch (name) {
                 case "SUMMARY": summary = unesc(val); break;
                 case "LOCATION": location = unesc(val); break;
+                case "DESCRIPTION": note = Ev.notiz(absaetze(val)); break;
                 case "DTSTART": dtStart = p; break;
                 case "DTEND": dtEnd = p; break;
                 case "DURATION": duration = val; break;
@@ -45,8 +62,8 @@ final class Ics {
                 case "UID": uid = val; break;
                 case "STATUS": status = val; break;
                 case "TRIGGER":
-                    // nur relative Ausloeser vor dem Beginn, z. B. -PT15M, -P1D; die erste gilt
-                    if (rem < 0 && val.startsWith("-P") && !key.contains("RELATED=END")) rem = (int) (dur(val.substring(1)) / 60000L);
+                    // relative Ausloeser, z. B. -PT15M, -P1D, PT0S (zum Beginn), PT9H (ganztaegig: am Tag um 9)
+                    if (val.matches("[+-]?P.*") && !key.contains("RELATED=END")) rems.add((int) (-dur(val) / 60000L));
                     break;
                 case "EXDATE":
                     for (String v : val.split(",")) exdates.add(time(key + ":" + v));
@@ -63,10 +80,14 @@ final class Ics {
         else if (duration != null) len = dur(duration);
         else len = allDay ? 86400000L : 0;
         if (len < 0) len = 0;
-        int before = out.size();
+        if (rrule != null && ausnahmen.containsKey(uid)) exdates.addAll(ausnahmen.get(uid));
+        int before = out.size(), i0 = 0;
+        int[] alle = new int[rems.size()];
+        for (int m : rems) alle[i0++] = m;
+        int rem = rems.ceiling(0) == null ? -1 : rems.ceiling(0);
         if (rrule == null) add(out, s, len, allDay, summary, location, cal, uid, from, to);
         else expand(rrule, s, len, allDay, summary, location, cal, uid, exdates, from, to, out);
-        for (int i = before; i < out.size(); i++) out.get(i).rem = rem;
+        for (int i = before; i < out.size(); i++) { out.get(i).rem = rem; out.get(i).rems = alle; out.get(i).note = note; }
     }
 
     private static void add(List<Ev> out, long s, long len, boolean allDay, String t, String l, String cal, String uid, long from, long to) {
@@ -178,7 +199,7 @@ final class Ics {
         }
     }
 
-    private static long dur(String d) {
+    static long dur(String d) {
         long ms = 0, n = 0;
         for (char ch : d.toCharArray()) {
             if (Character.isDigit(ch)) { n = n * 10 + (ch - '0'); continue; }
@@ -190,6 +211,18 @@ final class Ics {
             n = 0;
         }
         return d.startsWith("-") ? -ms : ms;
+    }
+
+    /** Wie unesc, behaelt aber Zeilenumbrueche. */
+    private static String absaetze(String s) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c != '\\' || i + 1 == s.length()) { b.append(c); continue; }
+            c = s.charAt(++i);
+            b.append(c == 'n' || c == 'N' ? '\n' : c);
+        }
+        return b.toString();
     }
 
     private static String unesc(String s) {

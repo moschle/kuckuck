@@ -45,6 +45,7 @@ final class Abholen {
         // Einmal nach dem Update: schon geholten Tickets Zuege und Plaetze nachtragen; Bilder konnte die alte Fassung nicht lesen
         boolean nachtragen = !sp.getBoolean("zuege", false);
         int neu = 0;
+        boolean fehler = false;
         try {
             JSONObject antwort = new JSONObject(Netz.call(c, "a=ticket_liste"));
             String post = antwort.optString("postfach");
@@ -55,15 +56,29 @@ final class Abholen {
                 aktuell.add(k);
                 boolean pdfDatei = name.toLowerCase(java.util.Locale.ROOT).endsWith(".pdf"), bekannt = geholt.contains(k);
                 if (bekannt && !nachtragen) continue;
-                byte[] inhalt = Netz.laden(c, "a=ticket_holen&name=" + URLEncoder.encode(name, "UTF-8"));
-                try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(inhalt); }
-                neu += Math.max(0, pdfDatei ? PdfImport.lesen(c, tmp, PdfImport.titel(name), true, bekannt) : PdfImport.bild(c, tmp, PdfImport.titel(name)));
+                // Ein Ticket, das sich nicht laden oder lesen laesst, haelt die uebrigen nicht auf und gilt nicht als geholt:
+                // Es wird beim naechsten Abruf wieder versucht, hoechstens viermal (sonst kaeme ein kaputtes PDF ewig wieder).
+                int ergebnis = 0;
+                try {
+                    byte[] inhalt = Netz.laden(c, "a=ticket_holen&name=" + URLEncoder.encode(name, "UTF-8"));
+                    try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(inhalt); }
+                    ergebnis = pdfDatei ? PdfImport.lesen(c, tmp, PdfImport.titel(name), true, bekannt) : PdfImport.bild(c, tmp, PdfImport.titel(name));
+                } catch (Exception | OutOfMemoryError e) { fehler = true; }
+                neu += Math.max(0, ergebnis);
+                String v = "versuch_" + Integer.toHexString(k.hashCode());
+                if (ergebnis == 0 && !bekannt) {
+                    int n = sp.getInt(v, 0) + 1;
+                    sp.edit().putInt(v, n).commit();
+                    if (n < 4) continue;
+                }
+                if (sp.contains(v)) sp.edit().remove(v).commit();
                 geholt.add(k);
                 sp.edit().putStringSet("geholt", new HashSet<>(geholt)).commit();
             }
             geholt.retainAll(aktuell); // was der Server nicht mehr hat, muss nicht gemerkt bleiben
             sp.edit().putStringSet("geholt", geholt).putBoolean("zuege", true).putLong("abruf", System.currentTimeMillis()).commit();
             if (neu == 0 && !post.equals("ok") && !post.equals("laeuft schon")) return POSTFACH;
+            if (neu == 0 && fehler) return NETZ;
         } catch (Exception | OutOfMemoryError e) { return neu > 0 ? neu : NETZ; }
         finally { tmp.delete(); }
         return neu;

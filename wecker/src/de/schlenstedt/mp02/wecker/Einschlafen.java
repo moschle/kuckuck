@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.wecker;
 
-import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
@@ -14,7 +13,7 @@ import java.util.List;
  * Zur Schlafenszeit: „Einschlafen mit …“ – Klangraum (Fokus) oder Hoerbuch (Hoeren), jeweils mit Schlaf-Timer.
  * Erscheint nur, wenn in der Schlafenszeit eingeschaltet. Punkt startet, Zurueck/0 = nichts. Nach 2 Minuten geht es von selbst weg.
  */
-public class Einschlafen extends Activity {
+public class Einschlafen extends de.schlenstedt.mp02.ui.Seite {
     Punkt.Liste liste;
 
     @Override protected void onCreate(Bundle b) {
@@ -25,13 +24,14 @@ public class Einschlafen extends Activity {
         Punkt.fenster(this);
         liste = new Punkt.Liste(this);
         setContentView(liste);
-        int wahl = Plan.sp(this).getInt(Schlaf.EINSCHLAFEN, 1), min = Plan.sp(this).getInt(Schlaf.EINSCHLAFEN_MIN, 30);
+        int wahl = Plan.sp(this).getInt(Schlaf.EINSCHLAFEN, 1);
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(new Punkt.Item(getString(R.string.soundscape), getString(R.string.soundscape_sub, min), "klang"));
-        it.add(new Punkt.Item(getString(R.string.audiobook), getString(R.string.audiobook_sub, min), "buch"));
-        it.add(new Punkt.Item(getString(R.string.nothing), getString(R.string.just_sleep), "nichts"));
+        String[] namen = getResources().getStringArray(R.array.fall_asleep_names);   // nichts, Klangraum, Hoerbuch
+        it.add(new Punkt.Item(namen[1], null, "klang"));
+        it.add(new Punkt.Item(namen[2], null, "buch"));
+        it.add(new Punkt.Item(namen[0], null, "nichts"));
         liste.set(it, wahl == 2 ? 1 : 0);
-        liste.status(getString(R.string.bedtime_fall_asleep_with));
+        liste.ueberschrift = getString(R.string.fall_asleep_with);
         liste.requestFocus();
         liste.postDelayed(this::finish, 120000);
     }

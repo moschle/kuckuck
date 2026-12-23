@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Ab Android 10 darf nur so der Wecker aus dem Hintergrund auf den Bildschirm (der Assistent schaltet es frei) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- Schlafenszeit: Nicht stoeren (per USB erlauben: cmd notification allow_dnd de.schlenstedt.mp02.wecker) -->
+    <!-- Schlafenszeit: Nicht stoeren (per USB erlauben: cmd notification allow_dnd de.schlenstedt.mp02.wecker; am MP02 ueber den Startbildschirm, siehe Stille) -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- Guten Morgen: liest /sdcard/MP02/wetter.txt und heute.txt -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
@@ -20,7 +20,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <!-- Klingeln: eigene Aufgabe, auch ueber dem Sperrbildschirm -->
-        <activity android:name=".Alarm" android:screenOrientation="nosensor" android:launchMode="singleInstance"
+        <activity android:name=".Alarm" android:showWhenLocked="true" android:turnScreenOn="true" android:screenOrientation="nosensor" android:launchMode="singleInstance"
             android:excludeFromRecents="true" android:taskAffinity="de.schlenstedt.mp02.wecker.alarm" />
         <!-- Nach dem Wecker bzw. zur Aufwachzeit; Einschlafen mit … zur Schlafenszeit -->
         <activity android:name=".GutenMorgen" android:screenOrientation="nosensor" android:launchMode="singleInstance"

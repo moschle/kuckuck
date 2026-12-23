@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.fokus;
 
-import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -25,7 +24,7 @@ import java.util.Locale;
  * Liste: hoch/runter, Punkt starten; 4/6 aendert Atemtempo bzw. eigene Zeit.
  * Laufend: Punkt = Pause/weiter (Atmen: beenden), 0 = beenden, Zurueck = Liste (laeuft weiter).
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int ATMEN = 0, MED10 = 1, MED20 = 2, POMO = 3, EIGEN = 4, KLANG = 5;
     float k;
     int custom = 15, rate = 6;
@@ -265,7 +264,7 @@ public class MainActivity extends Activity {
             float f = t < in ? (float) t / in : 1f - (float) (t - in) / (all - in);
             f = (float) (0.5 - 0.5 * Math.cos(Math.PI * f));
             float cx = getWidth() / 2f, cy = getHeight() / 2f + 8 * k;
-            float rad = 10 + f * (getHeight() / 2f - 30 * k);
+            float rad = 10 + f * Math.min(getHeight() / 2f - 30 * k, getWidth() / 2f - 10 - 5 * k); // hohe Bildschirme: die Breite begrenzt
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(Punkt.FG);
             c.drawCircle(cx, cy, rad, p);
             text(c, getString(t < in ? R.string.breathe_in : R.string.breathe_out), Punkt.ROW_X, 28 * k, Punkt.ROW_T, Punkt.DIM);

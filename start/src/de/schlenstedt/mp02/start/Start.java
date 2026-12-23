@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.start;
 
-import android.app.Activity;
 import android.app.AlarmManager;
 import android.bluetooth.BluetoothAdapter;
 import android.content.BroadcastReceiver;
@@ -58,12 +57,13 @@ import java.util.Set;
  *           Zeilen in 24 px: Benachrichtigungen, Netzproblem, Akku (nur wenn laedt oder knapp).
  *  Punkt    Hauptmenue (Punkt.Liste wie LvListView), hoch = Statusmenue (StatusMenu), runter = Benachrichtigungen.
  *  Tasten   Ziffern, * und # waehlen, lang 0 = "+", lang 1 = Mailbox, lang 2-9 = Kurzwahl (shortcut_N aus Punkts
- *           Einstellungen), Annehmen = Anrufliste, Zurueck im Gespraech = zurueck zum Anruf.
+ *           Einstellungen), Annehmen = Anrufliste, Zurueck im Gespraech = zurueck zum Anruf,
+ *           lang * = Fahrkartenkontrolle, lang Zurueck = zuletzt Gehoertes.
  * Besser als das Original: kein Beschleunigungssensor (das Original lief dauernd mit ~100 Hz fuer
  * Umdrehen-zum-Stummschalten), keine Dauer-Dienste; gezeichnet wird nur zur vollen Minute (TIME_TICK)
  * und bei echten Aenderungen, und nur bei eingeschaltetem Bildschirm. Eigene Apps vor Punkts Apps.
  */
-public class Start extends Activity {
+public class Start extends de.schlenstedt.mp02.ui.Seite {
     static final int RUHE = 0, MENUE = 1, STATUS = 2, MELDUNGEN = 3;
     static final String TELEFON = "de.schlenstedt.mp02.telefon", NACHRICHTEN = "de.schlenstedt.mp02.nachrichten",
         KONTAKTE = "de.schlenstedt.mp02.kontakte", WECKER = "de.schlenstedt.mp02.wecker",
@@ -80,6 +80,12 @@ public class Start extends Activity {
     /** Benachrichtigungen der erlaubten Apps (Meldungen), neueste zuerst; ohne Zugriff leer. */
     List<StatusBarNotification> appMeldungen = new ArrayList<>();
     String meldung; long meldungSeit;
+    /** Laufende Musik, Hoerbuch, Podcast: Zeile im Ruhebildschirm, Zurueck oeffnet sie, lang 4 / 5 / 6 steuern sie. */
+    Wiedergabe musik;
+    /** Wer sich mit Zurueck aus einer App herausdrueckt, drueckt leicht einmal zu oft. Darum oeffnet Zurueck die Wiedergabe erst,
+     *  wenn der Ruhebildschirm (und die Taste) so lange in Ruhe war; jeder Druck davor zaehlt neu. */
+    static final long ZURUECK_RUHT = 2500;
+    long ruheSeit; // seit wann der Ruhebildschirm steht bzw. wann Zurueck zuletzt ins Leere ging
 
     // ---------- Ereignisse (nur solange sichtbar registriert) ----------
 
@@ -120,8 +126,10 @@ public class Start extends Activity {
     final PhoneStateListener funk = new PhoneStateListener() {
         @Override public void onServiceStateChanged(ServiceState s) {
             int d = s == null ? -1 : s.getState();
-            if (d == dienst) return;
+            boolean w = ueberWlan();
+            if (d == dienst && w == wlanNetz) return;
             dienst = d;
+            wlanNetz = w;
             if (ansicht == STATUS) status(false); else neuZeichnen();
         }
         @Override public void onSignalStrengthsChanged(SignalStrength s) {
@@ -154,6 +162,7 @@ public class Start extends Activity {
         root.addView(liste);
         root.addView(kopf);
         setContentView(root);
+        musik = new Wiedergabe(this, () -> { if (ansicht == MELDUNGEN) meldungen(); else neuZeichnen(); });
         zeige(RUHE);
         // Ohne diese Rechte blieben Zaehler (verpasste Anrufe, neue SMS) und Kurzwahl still leer. Die Einrichtung vergibt sie;
         // falls nicht, genau einmal fragen (nicht bei jedem Start – der Startbildschirm darf nie in einer Abfrage haengen).
@@ -201,6 +210,8 @@ public class Start extends Activity {
         try { getContentResolver().registerContentObserver(CallLog.Calls.CONTENT_URI, true, beobachter); } catch (Exception ignored) { }
         try { getContentResolver().registerContentObserver(Uri.parse("content://sms"), true, beobachter); } catch (Exception ignored) { }
         Meldungen.beobachter = gemeldet;
+        ruheSeit = SystemClock.uptimeMillis();
+        musik.an();
         aus = !((PowerManager) getSystemService(POWER_SERVICE)).isInteractive();
         dienst = -1;
         funkHoeren(true);
@@ -214,6 +225,7 @@ public class Start extends Activity {
         unregisterReceiver(takt);
         getContentResolver().unregisterContentObserver(beobachter);
         if (Meldungen.beobachter == gemeldet) Meldungen.beobachter = null;
+        musik.aus();
         funkHoeren(false);
         h.removeCallbacksAndMessages(null);
     }
@@ -222,6 +234,7 @@ public class Start extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); menueSel = 0; zeige(RUHE); }
 
     void zeige(int a) {
+        if (a == RUHE && ansicht != RUHE) ruheSeit = SystemClock.uptimeMillis();
         if (a != MENUE) imOrdner = false;
         ansicht = a;
         uhr.setVisibility(a == RUHE ? View.VISIBLE : View.GONE);
@@ -230,6 +243,7 @@ public class Start extends Activity {
         kopf.setVisibility(a == MELDUNGEN ? View.VISIBLE : View.GONE);
         liste.hint = "";
         liste.status("");
+        liste.grund = 0;
         if (a == MENUE) menue();
         else if (a == STATUS) status(true);
         else if (a == MELDUNGEN) meldungen();
@@ -305,12 +319,22 @@ public class Start extends Activity {
             it.add(new Punkt.Item(getString(w ? R.string.wifi_on : R.string.wifi_off), w ? AUS : AN, "wlan"));
         }
         if (start(HELFER) != null) it.add(new Punkt.Item(getString(R.string.helper), null, "helfer"));
-        it.add(new Punkt.Item(getString(R.string.home_screen), getString(R.string.home_screen_sub), "startseite"));
+        it.add(new Punkt.Item(getString(R.string.home_screen), null, "startseite"));
+        it.replaceAll(Start::zustandOben);
         Punkt.Item jetzt = liste.current();
         Object vorher = anfang || jetzt == null ? "akku" : jetzt.tag; // Original: Fokus startet auf der Batterie
         int sel = 0;
         for (int i = 0; i < it.size(); i++) if (it.get(i).tag.equals(vorher)) sel = i;
         liste.set(it, sel);
+        liste.grund = Punkt.SCHWARZ;   // status_menu.xml: schwarz
+    }
+
+    /** Wie im Original: gewaehlt steht der Zustand klein und weiss oben, darunter gross, was OK tut; sonst nur der Zustand. */
+    static Punkt.Item zustandOben(Punkt.Item x) {
+        if (x.sub == null) return x;
+        Punkt.Item n = new Punkt.Item(x.sub, null, x.tag);
+        n.ueber = x.text; n.zustand = true;
+        return n;
     }
 
     void schalte(String k) {
@@ -454,6 +478,11 @@ public class Start extends Activity {
             m.rechts = app;
             it.add(m);
         }
+        if (musik.da()) {
+            Punkt.Item m = new Punkt.Item(musik.titel(), musik.wer().isEmpty() ? null : musik.wer(), "musik");
+            m.wiedergabe = musik.spielt() ? 1 : 2;
+            it.add(m);
+        }
         AlarmManager.AlarmClockInfo w = null;
         try { w = ((AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock(); } catch (Exception ignored) { }
         if (w != null) {
@@ -498,6 +527,7 @@ public class Start extends Activity {
     void oeffneMeldung(String k) {
         switch (k) {
             case "anrufe": anrufliste(); break;
+            case "musik": musik.oeffne(); break;
             case "sms": oeffne(start(NACHRICHTEN), komp("com.android.mms", "com.android.mms.ui.ConversationListMain"), start("com.android.mms")); break;
             case "wecker": oeffne(start(WECKER), komp("com.android.deskclock", "com.android.deskclock.AlarmMain"), new Intent(AlarmClock.ACTION_SHOW_ALARMS)); break;
             default:
@@ -664,11 +694,23 @@ public class Start extends Activity {
         return 0;
     }
 
+    /** Lang 4 / 5 / 6 gehoert der Musik, solange welche laeuft oder kurz angehalten ist; die Kurzwahl darauf ruht so lange.
+     *  Nicht im Gespraech und nicht bei gesperrtem Telefon. */
+    boolean musikTaste(int c) {
+        return (c == KeyEvent.KEYCODE_4 || c == KeyEvent.KEYCODE_5 || c == KeyEvent.KEYCODE_6) && musikFrei();
+    }
+    boolean musikFrei() {
+        return musik.da() && !imAnruf() && !((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked();
+    }
+
     static boolean punkt(int c) { return c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER; }
+
+    @Override protected boolean zurueckGehalten() { return ansicht == RUHE; }   // gehalten: onKeyLongPress, damit das Loslassen nichts oeffnet
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (c == KeyEvent.KEYCODE_HOME) return true;
         if (e.getRepeatCount() == 0) lang = false;
+        if (ansicht != RUHE && musikTaste(c)) { if (e.getRepeatCount() == 0) e.startTracking(); return true; } // lang: onKeyLongPress
         if (ansicht != RUHE) return listenTaste(c, e);
         if (punkt(c)) { if (e.getRepeatCount() == 0) zeige(MENUE); return true; }
         switch (c) {
@@ -711,6 +753,11 @@ public class Start extends Activity {
     }
 
     @Override public boolean onKeyLongPress(int c, KeyEvent e) {
+        if (musikTaste(c)) {
+            lang = true; // beim Loslassen nicht waehlen
+            if (c == KeyEvent.KEYCODE_5) musik.pauseOderWeiter(); else musik.titel(c == KeyEvent.KEYCODE_6);
+            return true;
+        }
         if (ansicht == STATUS && punkt(c)) {
             lang = true;
             Punkt.Item it = liste.current();
@@ -721,7 +768,10 @@ public class Start extends Activity {
         lang = true;
         switch (c) {
             case KeyEvent.KEYCODE_POUND: hinweis(lautlos()); return true; // neu: lang # schaltet lautlos (Original: nichts)
-            case KeyEvent.KEYCODE_STAR: case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_BACK: return true;
+            case KeyEvent.KEYCODE_CALL: return true;
+            // Schnellzugriff, auf der Sperre dieselben Tasten (Helfer, Schnell)
+            case KeyEvent.KEYCODE_STAR: if (!imAnruf()) oeffne(komp("de.schlenstedt.mp02.tickets", "de.schlenstedt.mp02.tickets.Kontrolle")); return true;
+            case KeyEvent.KEYCODE_BACK: if (!imAnruf()) { Intent z = musik.zuletzt(); if (z != null) oeffne(z); } return true;
             case KeyEvent.KEYCODE_F3: neuerKontakt(); return true;
             case KeyEvent.KEYCODE_F1: { // Original: Pigeon (Signal); sonst neue SMS
                 Intent p = start("org.thoughtcrime.securesms");
@@ -745,7 +795,11 @@ public class Start extends Activity {
         if (ansicht != RUHE || !kurz) return super.onKeyUp(c, e);
         switch (c) {
             case KeyEvent.KEYCODE_CALL: if (imAnruf()) zumAnruf(); else anrufliste(); return true;
-            case KeyEvent.KEYCODE_BACK: if (imAnruf()) zumAnruf(); return true;
+            case KeyEvent.KEYCODE_BACK: // zurueck zu dem, was laeuft: erst das Gespraech, dann die Musik
+                if (imAnruf()) zumAnruf();
+                else if (e.getDownTime() - ruheSeit < ZURUECK_RUHT) ruheSeit = SystemClock.uptimeMillis();
+                else if (musikFrei()) musik.oeffne();
+                return true;
             case KeyEvent.KEYCODE_F1: oeffne(start(NACHRICHTEN), komp("com.android.mms", "com.android.mms.ui.ConversationListMain")); return true;
             case KeyEvent.KEYCODE_F3: oeffne(start(KONTAKTE), komp("com.android.contacts", "com.android.contacts.activities.SimcomPeopleActivity"), start("com.android.contacts")); return true;
         }
@@ -786,6 +840,7 @@ public class Start extends Activity {
                 hinweis = Wahl.name(Start.this, s.getPackageName()) + ": " + Meldungen.titel(s);
             }
             if (hinweis != null) z.add(new Ruhe.Zeile(hinweis)); // wie Punkt (notification_summy): nur Text, die Zahl steht im Satz
+            if (musik.da()) z.add(new Ruhe.Zeile(musik.zeile()));
             String n = netzHinweis();
             if (n != null) z.add(new Ruhe.Zeile(n));
             if (voll || (laedt && akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));
@@ -833,6 +888,12 @@ public class Start extends Activity {
         }
     }
 
+    boolean wlanNetz;
+    /** Anrufe ueber WLAN: die SIM ist dann ueber WLAN im Netz (IWLAN), Telefon und SMS gehen auch ohne Mobilfunk. */
+    boolean ueberWlan() {
+        try { return tm.getDataNetworkType() == TelephonyManager.NETWORK_TYPE_IWLAN; } catch (Exception e) { return false; }
+    }
+
     String netzHinweis() {
         if (flugmodus()) return getString(R.string.airplane_mode);
         int sim;
@@ -842,6 +903,7 @@ public class Start extends Activity {
         int d = dienst;
         if (d < 0) try { ServiceState s = tm.getServiceState(); if (s != null) d = s.getState(); } catch (Exception ignored) { }
         if (d < 0 || d == ServiceState.STATE_IN_SERVICE) return null;
+        if (ueberWlan()) return null;
         return getString(d == ServiceState.STATE_OUT_OF_SERVICE ? R.string.no_service : R.string.no_signal);
     }
 

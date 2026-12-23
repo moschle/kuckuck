@@ -25,6 +25,7 @@ type room struct {
 	Preview  string    `json:"preview"`
 	TS       int64     `json:"ts"`
 	Unread   int       `json:"unread"`
+	Archived bool      `json:"archived,omitempty"` // tagged m.lowpriority, which is how bridges mark archived chats
 	explicit bool      // name from m.room.name (otherwise derived from members)
 }
 
@@ -33,12 +34,14 @@ type gateway struct {
 	log    zerolog.Logger
 	cli    *mautrix.Client
 	crypto *cryptohelper.CryptoHelper
+	sms    smsStore
 
-	mu      sync.Mutex
-	rooms   map[id.RoomID]*room
-	unread  map[id.RoomID]int // kept separately: a sync may mention a room before it is loaded
-	version int64             // increases with every change
-	changed chan struct{}     // closed and replaced on every change (for /wait)
+	mu       sync.Mutex
+	rooms    map[id.RoomID]*room
+	unread   map[id.RoomID]int // kept separately: a sync may mention a room before it is loaded
+	archived map[id.RoomID]bool
+	version  int64         // increases with every change
+	changed  chan struct{} // closed and replaced on every change (for /wait)
 }
 
 var bridgeTypes = []event.Type{
@@ -69,7 +72,7 @@ func newGateway(c config) (*gateway, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &gateway{cfg: c, log: log, cli: cli, crypto: ch, rooms: map[id.RoomID]*room{}, unread: map[id.RoomID]int{}, changed: make(chan struct{})}
+	g := &gateway{cfg: c, sms: smsStore{dir: c.DataDir}, log: log, cli: cli, crypto: ch, rooms: map[id.RoomID]*room{}, unread: map[id.RoomID]int{}, archived: map[id.RoomID]bool{}, changed: make(chan struct{})}
 	ch.DecryptErrorCallback = func(evt *event.Event, err error) {
 		log.Debug().Err(err).Stringer("room", evt.RoomID).Stringer("event", evt.ID).Msg("cannot decrypt (no key yet)")
 	}
@@ -84,6 +87,7 @@ func newGateway(c config) (*gateway, error) {
 	for _, t := range bridgeTypes {
 		syncer.OnEventType(t, g.onBridge)
 	}
+	syncer.OnEventType(event.AccountDataRoomTags, g.onTags)
 	syncer.OnEventType(event.EventMessage, g.onMessage) // decrypted messages arrive here too
 	return g, nil
 }
@@ -156,7 +160,14 @@ func (g *gateway) loadRoom(ctx context.Context, rid id.RoomID) {
 			}
 		}
 	}
+	tags, err := g.cli.GetTags(ctx, rid)
+	if err != nil {
+		g.log.Warn().Err(err).Stringer("room", rid).Msg("fetching room tags failed")
+	}
 	g.mu.Lock()
+	if err == nil {
+		g.archived[rid] = isArchived(tags.Tags)
+	}
 	g.rooms[rid] = r
 	g.mu.Unlock()
 }
@@ -231,6 +242,27 @@ func (g *gateway) onName(ctx context.Context, evt *event.Event) {
 	}
 }
 
+func isArchived(tags event.Tags) bool {
+	_, low := tags[event.RoomTagLowPriority]
+	return low
+}
+
+func (g *gateway) onTags(ctx context.Context, evt *event.Event) {
+	if evt.Content.Parsed == nil {
+		_ = evt.Content.ParseRaw(evt.Type)
+	}
+	c, ok := evt.Content.Parsed.(*event.TagEventContent)
+	if !ok {
+		return
+	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if a := isArchived(c.Tags); a != g.archived[evt.RoomID] {
+		g.archived[evt.RoomID] = a
+		g.bump()
+	}
+}
+
 func (g *gateway) onBridge(ctx context.Context, evt *event.Event) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -275,6 +307,7 @@ func (g *gateway) list() []room {
 		}
 		c := *r
 		c.Unread = g.unread[r.ID]
+		c.Archived = g.archived[r.ID]
 		out = append(out, c)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].TS > out[j].TS })
@@ -378,8 +411,8 @@ func (g *gateway) messages(ctx context.Context, rid id.RoomID, before string, li
 	out := []msg{}
 	next := before
 	// keep paging until there are enough messages (state events and reactions do not count)
-	for tries := 0; tries < 5 && len(out) < limit; tries++ {
-		resp, err := g.cli.Messages(ctx, rid, next, "", mautrix.DirectionBackward, nil, limit*2)
+	for tries := 0; tries < 10 && len(out) < limit; tries++ {
+		resp, err := g.cli.Messages(ctx, rid, next, "", mautrix.DirectionBackward, nil, limit-len(out)) // never more than still fit: the token points behind everything fetched
 		if err != nil {
 			return nil, "", err
 		}
@@ -393,9 +426,6 @@ func (g *gateway) messages(ctx context.Context, rid id.RoomID, before string, li
 			next = ""
 			break
 		}
-	}
-	if len(out) > limit {
-		out = out[:limit]
 	}
 	// oldest to newest
 	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
