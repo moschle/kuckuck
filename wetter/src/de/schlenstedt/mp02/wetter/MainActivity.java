@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.wetter;
 
-import android.app.Activity;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -27,7 +26,7 @@ import org.json.JSONObject;
  * Orte stehen in den Einstellungen der App (Voreinstellung Leipzig); neue per Datei Download/orte.txt („Name“ je Zeile).
  * Abgerufen wird nur beim Oeffnen und hoechstens alle 30 Minuten; im Hintergrund laeuft nichts.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Wettercodes (WMO 0–99) als Text: res/values/strings.xml und values-de, Liste wmo; in onCreate geladen. */
     static String[] WMO = new String[100];
 
@@ -547,6 +546,8 @@ public class MainActivity extends Activity {
         zeige(STAEDTE);
         ladeNaechste();
     }
+
+    @Override protected boolean zurueckGehalten() { return modus == SUCHE && such.length() > 0; }   // gehalten: Suche leeren
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         boolean ok = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER;

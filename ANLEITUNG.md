@@ -47,7 +47,8 @@ Punkt öffnet den Eintrag, nochmals Punkt zeigt die einzelnen Anrufzeiten; runte
 |---|---|
 | Annehmen-Taste kurz | annehmen; im Gespräch: halten, fortsetzen bzw. zwischen zweien wechseln |
 | Annehmen-Taste lang | annehmen auf Lautsprecher; im Gespräch: Lautsprecher an/aus |
-| Zurück | ablehnen bzw. auflegen |
+| Auflegen | ablehnen bzw. auflegen |
+| Zurück | beim Klingeln: Klingeln aus · im Gespräch: eine Ebene zurück, das Gespräch läuft weiter |
 | hoch / runter | Oben steht der Name, darunter wählst du eine Handlung: Halten, Lautstärke, Lautsprecher, Stumm, Bluetooth (nur mit verbundenem Gerät), Anruf hinzufügen (beim Klingeln: Klingeln aus, Nachricht senden, Später erinnern, Nummer blockieren) · hoch auf dem Namen: Lautstärke |
 | Punkt | die gewählte Handlung ausführen · nach „Lautstärke“ stellen hoch/runter die Lautstärke · „Halten“ und „Nummer blockieren“ fragen nach |
 | * lang | stumm an/aus |
@@ -98,6 +99,7 @@ Im Formular: hoch/runter wechselt das Feld, Punkt geht weiter bzw. schaltet Erin
 Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 zweimal Erledigtes entfernen · * neu laden
 
 ## Anki
+Die Liste zeigt nur die obersten Stapel, rechts die Zahl der Karten für heute. Punkt lernt einen Stapel. Hat er Unterstapel, öffnet Punkt seine Seite: „Alle zusammen“ lernt alles darin, darunter stehen die einzelnen Unterstapel; Zurück führt eine Ebene höher. Stapel namens „Archiv“ oder „Archive“ werden nicht angezeigt, an ihnen ändert sich nichts.
 Punkt lernen bzw. Antwort zeigen · 1–4 nochmal/schwer/gut/leicht · * mit AnkiWeb abgleichen
 
 ## Fokus

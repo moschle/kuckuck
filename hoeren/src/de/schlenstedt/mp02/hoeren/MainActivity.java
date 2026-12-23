@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.hoeren;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -34,7 +33,7 @@ import java.util.concurrent.Executors;
  * Player: Punkt/5 Start-Pause, 4/6 voriger/naechster Titel oder Kapitel, 1/3 30 s zurueck/vor, 7/9 Tempo, 8 Schlaftimer, hoch/runter Lautstaerke.
  * Von aussen: Extra „schlaf“ (Minuten) = zuletzt Gehoertes weiterspielen mit Schlaf-Timer (Schlafenszeit im Wecker).
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int HOME = 0, BOOKS = 1, FEEDS = 2, EPS = 3, PLAYER = 4, RADIO = 5, MUSIK = 6;
 
     float k;

@@ -8,6 +8,7 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
 import android.telephony.TelephonyManager;
+import de.schlenstedt.mp02.ui.Stille;
 
 /**
  * Ruhemodus („Zen“): Daten, WLAN und Bluetooth aus, Android-Stromsparen an – Anrufe und SMS kommen weiter durch.
@@ -68,25 +69,17 @@ final class Ruhe {
         try { Settings.Global.putInt(c.getContentResolver(), "low_power", an ? 1 : 0); } catch (Exception ignored) { }
     }
 
-    /** Nicht-stoeren mit Ausnahmen; braucht den per USB erlaubten Zugriff auf „Nicht stoeren“. */
+    /** Nicht-stoeren mit Ausnahmen (Favoriten, Wiederholer); geht am MP02 ueber den Startbildschirm, siehe Stille. */
     static void filter(Context c, boolean an) {
-        android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (!nm.isNotificationPolicyAccessGranted()) return;
+        if (!Stille.darf(c)) return;
         SharedPreferences s = st(c);
-        try {
-            if (an && Einstellungen.get(c, Einstellungen.RUHE_FAV)) {
-                if (!s.contains("zen_vorher")) s.edit().putInt("zen_vorher", nm.getCurrentInterruptionFilter()).apply();
-                int cat = android.app.NotificationManager.Policy.PRIORITY_CATEGORY_CALLS
-                        | android.app.NotificationManager.Policy.PRIORITY_CATEGORY_MESSAGES
-                        | android.app.NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS; // Wecker gehen unter Android 8 im Vorrang-Modus immer durch
-                int star = android.app.NotificationManager.Policy.PRIORITY_SENDERS_STARRED;
-                nm.setNotificationPolicy(new android.app.NotificationManager.Policy(cat, star, star));
-                nm.setInterruptionFilter(android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY);
-            } else if (s.contains("zen_vorher")) {
-                nm.setInterruptionFilter(s.getInt("zen_vorher", android.app.NotificationManager.INTERRUPTION_FILTER_ALL));
-                s.edit().remove("zen_vorher").apply();
-            }
-        } catch (Exception ignored) { }
+        if (an && Einstellungen.get(c, Einstellungen.RUHE_FAV)) {
+            if (!s.contains("zen_vorher")) s.edit().putInt("zen_vorher", Stille.jetzt(c)).apply();
+            Stille.setze(c, android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+        } else if (s.contains("zen_vorher")) {
+            Stille.setze(c, s.getInt("zen_vorher", android.app.NotificationManager.INTERRUPTION_FILTER_ALL));
+            s.edit().remove("zen_vorher").apply();
+        }
     }
 
     static void buzz(Context c, long[] w) {

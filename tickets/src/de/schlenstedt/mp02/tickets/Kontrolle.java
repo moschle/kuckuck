@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.tickets;
 
-import android.app.Activity;
 import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -34,7 +33,7 @@ import org.json.JSONObject;
  * Punkt oder runter = naechster Code, hoch = voriger, Zurueck = fertig. Ueber der Sperre ist von hier aus sonst nichts erreichbar;
  * geht der Bildschirm aus, ist die Ansicht zu.
  */
-public class Kontrolle extends Activity {
+public class Kontrolle extends de.schlenstedt.mp02.ui.Seite {
     /** So lange vor der Abfahrt und nach der Ankunft gilt eine Fahrt als laufend (frueh am Zug, Verspaetung). */
     static final int VORHER_MIN = 60, NACHHER_MIN = 120;
     /** So lange bleibt der Bildschirm nach dem letzten Tastendruck an, danach gilt die uebliche Zeit. */

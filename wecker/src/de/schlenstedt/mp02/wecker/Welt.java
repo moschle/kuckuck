@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.wecker;
 
-import android.app.Activity;
 import android.app.AlarmManager;
 import android.content.Context;
 import android.content.Intent;
@@ -35,7 +34,7 @@ import java.util.TimeZone;
  *
  * Die Landumrisse sind eigene Daten (Natural Earth, gemeinfrei, ueber das npm-Paket world-atlas), keine Bilder von Punkt.
  */
-public class Welt extends Activity {
+public class Welt extends de.schlenstedt.mp02.ui.Seite {
     /** Name (de|en), Zeitzone, Breite, Laenge. */
     static final Object[][] ORTE = {
         {"Abuja", "Africa/Lagos", 9.06, 7.49}, {"Accra", "Africa/Accra", 5.60, -0.19}, {"Addis Abeba|Addis Ababa", "Africa/Addis_Ababa", 9.03, 38.74},
@@ -149,6 +148,8 @@ public class Welt extends Activity {
         } else karte.invalidate();
         (bild ? karte : liste).requestFocus();
     }
+
+    @Override protected boolean zurueckGehalten() { return modus == ALLE && such.length() > 0; }   // gehalten: Suche leeren
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         boolean hoch = c == KeyEvent.KEYCODE_DPAD_UP, runter = c == KeyEvent.KEYCODE_DPAD_DOWN;

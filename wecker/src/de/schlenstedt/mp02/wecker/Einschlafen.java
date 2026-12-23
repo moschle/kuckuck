@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.wecker;
 
-import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
@@ -14,7 +13,7 @@ import java.util.List;
  * Zur Schlafenszeit: „Einschlafen mit …“ – Klangraum (Fokus) oder Hoerbuch (Hoeren), jeweils mit Schlaf-Timer.
  * Erscheint nur, wenn in der Schlafenszeit eingeschaltet. Punkt startet, Zurueck/0 = nichts. Nach 2 Minuten geht es von selbst weg.
  */
-public class Einschlafen extends Activity {
+public class Einschlafen extends de.schlenstedt.mp02.ui.Seite {
     Punkt.Liste liste;
 
     @Override protected void onCreate(Bundle b) {

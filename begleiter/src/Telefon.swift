@@ -96,35 +96,39 @@ struct Telefon {
 
     // ---------- Zugaenge ----------
 
-    func wlan(name: String, passwort: String) async -> Bool {
-        guard let jar = Bundle.main.path(forResource: "wlan", ofType: "jar"),
-              let j = try? JSONSerialization.data(withJSONObject: [["s": name, "p": passwort]]) else { return false }
-        let fern = "/data/local/tmp/kuckuck-wlan.jar"
-        guard await lauf(Self.adb, ["-s", nr, "push", jar, fern]).code == 0 else { return false }
-        await sh("svc wifi enable")
-        let r = await sh("CLASSPATH=\(fern) app_process /system/bin Wlan neu", ein: Data((j.base64EncodedString() + "\n").utf8), frist: 40)
+    /// Eigenes Hilfsprogramm auf dem Telefon ausfuehren; die Werte gehen als Base64-Zeile ueber die Standardeingabe.
+    private func helfer(_ klasse: String, _ werte: Any) async -> Ergebnis? {
+        guard let jar = Bundle.main.path(forResource: "telefon", ofType: "jar"), let j = try? JSONSerialization.data(withJSONObject: werte) else { return nil }
+        let fern = "/data/local/tmp/kuckuck-telefon.jar"
+        guard await lauf(Self.adb, ["-s", nr, "push", jar, fern]).code == 0 else { return nil }
+        let r = await sh("CLASSPATH=\(fern) app_process /system/bin \(klasse)", ein: Data((j.base64EncodedString() + "\n").utf8), frist: 40)
         await sh("rm -f \(fern)")
-        return r.code == 0
+        return r
+    }
+
+    func wlan(name: String, passwort: String) async -> Bool {
+        await sh("svc wifi enable")
+        return await helfer("Wlan neu", [["s": name, "p": passwort]])?.code == 0
     }
 
     func kalender(id: String, passwort: String) async -> Bool {
         await sh("am broadcast -n de.schlenstedt.mp02.kalender/ch.punkt.mp02.calendar.Zugang --es user \(q(id)) --es pass \(q(passwort))").text.contains("result=1")
     }
 
-    /// AnkiDroid nimmt keinen Zugang von aussen an, darum wird getippt, und nur, wenn dort wirklich die Anmeldung offen ist.
+    /// AnkiDroid nimmt keinen Zugang von aussen an, darum fuellt ein Hilfsprogramm die offene Anmeldung (telefon/Anmelden.java).
     func ankiOffen() async -> Bool {
         await sh("dumpsys window | grep mCurrentFocus").text.contains("com.ichi2.anki/com.ichi2.anki.account.")
     }
-    func anki(mail: String, passwort: String) async -> Bool {
-        func tippen(_ s: String) -> String { // „input text“ macht aus %s ein Leerzeichen
-            s.split(separator: "%", omittingEmptySubsequences: false).map { $0.replacingOccurrences(of: " ", with: "%s") }
-                .enumerated().map { ($0.offset > 0 ? "input text '%'\n" : "") + ($0.element.isEmpty ? "" : "input text \(q($0.element))\n") }.joined()
+    /// nil = angemeldet abgeschickt, sonst was nicht ging.
+    func anki(mail: String, passwort: String) async -> String? {
+        let r = await helfer("Anmelden", ["u": mail, "p": passwort])?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        switch r {
+        case "ok": return nil
+        case "nicht-offen": return tx("Die Anmeldung ist nicht mehr offen", "The login is no longer open")
+        case "druecken": return tx("Am Telefon noch auf Anmelden drücken", "Press Log in on the phone")
+        default: return tx("Bitte am Telefon eintippen", "Please type it on the phone")
         }
-        guard await ankiOffen() else { return false }
-        guard await sh(tippen(mail) + "input keyevent 61\nsleep 1", frist: 60).code == 0, await ankiOffen() else { return false }
-        return await sh(tippen(passwort) + "sleep 1\ninput keyevent 66", frist: 60).code == 0
     }
-
     func ticketsFassung() async -> Int {
         let r = await sh("dumpsys package de.schlenstedt.mp02.tickets | grep -m1 versionCode").text
         return r.range(of: "versionCode=[0-9]+", options: .regularExpression).flatMap { Int(r[$0].dropFirst(12)) } ?? 0

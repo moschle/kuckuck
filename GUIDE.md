@@ -47,7 +47,8 @@ OK opens the entry, OK again shows the time of each call; down: Call, Send messa
 |---|---|
 | call key short | answer; during a call: hold, resume or swap between two |
 | call key long | answer on speaker; during a call: speaker on/off |
-| Back | reject or hang up |
+| hang-up key | reject or hang up |
+| Back | while ringing: silences the ringer · during a call: one level back, the call goes on |
 | up / down | the name is at the top, below it you choose an action: Hold, Volume, Speaker, Mute, Bluetooth (only with a connected device), Add call (while ringing: Silence, Send message, Remind me later, Block number) · up on the name: volume |
 | OK | run the chosen action · after “Volume”, up/down set the volume · “Hold” and “Block number” ask first |
 | long * | mute on/off |
@@ -98,6 +99,7 @@ In the form: up/down changes the field, OK moves on or steps through reminder an
 OK opens or ticks · # new entry · 0 twice removes done items · * reload
 
 ## Anki
+The list shows only the top decks, with the number of cards due today. OK learns a deck. If it has subdecks, OK opens its page: "All together" learns everything in it, below are the single subdecks; Back goes up one level. Decks named "Archiv" or "Archive" are not shown, nothing in them changes.
 OK learn or show the answer · 1–4 again/hard/good/easy · * sync with AnkiWeb
 
 ## Focus

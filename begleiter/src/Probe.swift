@@ -30,7 +30,7 @@ import AppKit
     case "nummer": m.karteTippen(); if case .formular(let f) = m.blatt { f.senden([a[1], a[2]]) }; print(await ruhe())
     case "wlan": print(await t.wlan(name: a[1], passwort: a[2]))
     case "kalender": print(await t.kalender(id: a[1], passwort: a[2]))
-    case "anki": print(await t.ankiOffen(), await t.anki(mail: a[1], passwort: a[2]))
+    case "anki": print(await t.ankiOffen(), await t.anki(mail: a[1], passwort: a[2]) ?? "ok")
     case "suche": for s in (try? await Sendungen.suchen(a[1])) ?? [] { print(s.name, s.adresse) }
     case "dazu": print(await Sendungen.dazu(Sendung(name: a[2], adresse: a[3], radio: a[1] == "radio"), t))
     case "weg": print(await Sendungen.weg(Sendung(name: a[2], adresse: a[3], radio: a[1] == "radio"), t))

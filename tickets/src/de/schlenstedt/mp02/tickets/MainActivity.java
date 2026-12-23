@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.tickets;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -35,7 +34,7 @@ import java.util.Map;
  * Liste: Punkt = Code zeigen (volle Helligkeit), 0 zweimal = Ticket entfernen.
  * Fahrkarte: noch einmal Punkt = BahnCard, runter = Zuege, Gleise und Plaetze. An den Ablauf von BahnCard und Deutschlandticket erinnert Ablauf.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     final List<Pass> passes = new ArrayList<>();
     Punkt.Liste liste;
     CodeView code;
