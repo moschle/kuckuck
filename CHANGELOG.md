@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **Changed – Keyboard:** TT9 now has the keys of Punkt's own keyboard. Star opens the table of symbols, long the emojis, in password fields, too. Hash switches between upper and lower case while you write, otherwise between predictive text, abc and 123; long changes the language. 0 is only the space; twice quickly after a word turns it into a full stop and a space. 1 goes through the punctuation marks, Back held deletes the whole text, up and down select suggestions. Dictionaries already loaded are kept when updating.
 - **New – contacts with iCloud:** sync via CardDAV at midnight and noon, using the sign-in from the calendar. Writing to iCloud is off by default and backs up both sides first; contacts merged on the phone become one card there, too. Search uses Android's contact search.
 - **New – Calendar:** create, change and delete events (CalDAV). Notes are shown in the event.
 - **New – Phone:** in-call screen like Punkt's (name, actions below), reject with a template, "remind me later", block a number, the reason at the end with "call again", a page for the times of each call.

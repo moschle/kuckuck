@@ -10,6 +10,14 @@ Auch auf dem Telefon: App **Helfer › Tastenkürzel**. Gilt für die eigenen Ap
 Startet nach dem Aufspielen einmal von selbst (danach: Menü › **Ersteinrichtung**). Zehn Schritte, jeder öffnet die vorhandene Stelle: Zeitzone und Uhrzeit · WLAN · Zuhause (Karten: Adresse eintippen, Punkt sucht, 0 speichert) · Wetter-Orte · Kalender (Apple-ID und App-Passwort) · Kontakte- und Kalender-Abgleich (DAVx5, falls installiert) · Kurzwahl · Wecker und Schlafenszeit · Anki (AnkiWeb-Anmeldung, falls installiert) · Farben.
 Punkt = öffnen · Zurück oder „Später“ = überspringen · nach der Rückkehr kommt der nächste Schritt. Am Ende steht `/sdcard/MP02/eingerichtet.txt`.
 
+## Text schreiben (TT9)
+Die Tasten sind die von Punkts eigener Tastatur.
+- **Sternchen:** Tafel mit Sonderzeichen. Jede Taste schreibt das Zeichen auf ihrem Platz, Sternchen blättert, hoch/runter und Punkt wählen, Zurück schließt. Lang: Emojis.
+- **Raute:** beim Schreiben groß und klein, nur für dieses Wort (in abc für diesen Buchstaben). Ist nichts angefangen: Worterkennung, abc, 123. Lang: Sprache wechseln.
+- **0:** Leerzeichen; zweimal schnell nach einem Wort: Punkt und Leerzeichen. **1:** Satzzeichen, mehrfach drücken.
+- **Ziffer lang:** die Ziffer selbst. **Hoch/runter:** Vorschlag wählen, **Punkt** nimmt ihn an. **Zurück:** ein Zeichen löschen, lang alles.
+- In Zahlen- und Telefonfeldern schreiben Sternchen und Raute sich selbst; im Telefonfeld ist 0 lang ein +.
+
 ## Startbildschirm
 Eigener Startbildschirm, aufgebaut wie der von Punkt.
 
