@@ -57,7 +57,8 @@ import java.util.Set;
  *           Zeilen in 24 px: Benachrichtigungen, Netzproblem, Akku (nur wenn laedt oder knapp).
  *  Punkt    Hauptmenue (Punkt.Liste wie LvListView), hoch = Statusmenue (StatusMenu), runter = Benachrichtigungen.
  *  Tasten   Ziffern, * und # waehlen, lang 0 = "+", lang 1 = Mailbox, lang 2-9 = Kurzwahl (shortcut_N aus Punkts
- *           Einstellungen), Annehmen = Anrufliste, Zurueck im Gespraech = zurueck zum Anruf.
+ *           Einstellungen), Annehmen = Anrufliste, Zurueck im Gespraech = zurueck zum Anruf,
+ *           lang * = Fahrkartenkontrolle, lang Zurueck = zuletzt Gehoertes.
  * Besser als das Original: kein Beschleunigungssensor (das Original lief dauernd mit ~100 Hz fuer
  * Umdrehen-zum-Stummschalten), keine Dauer-Dienste; gezeichnet wird nur zur vollen Minute (TIME_TICK)
  * und bei echten Aenderungen, und nur bei eingeschaltetem Bildschirm. Eigene Apps vor Punkts Apps.
@@ -767,7 +768,10 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         lang = true;
         switch (c) {
             case KeyEvent.KEYCODE_POUND: hinweis(lautlos()); return true; // neu: lang # schaltet lautlos (Original: nichts)
-            case KeyEvent.KEYCODE_STAR: case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_BACK: return true;
+            case KeyEvent.KEYCODE_CALL: return true;
+            // Schnellzugriff, auf der Sperre dieselben Tasten (Helfer, Schnell)
+            case KeyEvent.KEYCODE_STAR: if (!imAnruf()) oeffne(komp("de.schlenstedt.mp02.tickets", "de.schlenstedt.mp02.tickets.Kontrolle")); return true;
+            case KeyEvent.KEYCODE_BACK: if (!imAnruf()) { Intent z = musik.zuletzt(); if (z != null) oeffne(z); } return true;
             case KeyEvent.KEYCODE_F3: neuerKontakt(); return true;
             case KeyEvent.KEYCODE_F1: { // Original: Pigeon (Signal); sonst neue SMS
                 Intent p = start("org.thoughtcrime.securesms");

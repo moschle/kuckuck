@@ -25,10 +25,14 @@ Our own home screen, laid out like Punkt's.
 | long # | silent on/off |
 | call key | call log; during a call: back to the call |
 | Back | during a call: back to the call; while music plays: to the player |
+| long Back | what you last listened to, paused where you left it; OK continues |
+| long * | ticket inspection: the right code at once (see Tickets) |
 | long 5 while music plays | pause and continue |
 | long 4 / 6 while music plays | previous / next track |
 
-Music here also means audiobooks, podcasts and radio, and anything up to ten minutes after a pause. The title then stands below the clock. A speed dial on 4, 5 or 6 rests for that time. The music keys do not work while the phone is locked or during a call.
+Music here also means audiobooks, podcasts and radio, and anything up to ten minutes after a pause. The title then stands below the clock. A speed dial on 4, 5 or 6 rests for that time. The music keys do not work during a call.
+
+While the phone is locked and the screen is on, Back, long Back and long * work the same way (on the MP02, through Helper). The player and the codes can then be seen without the PIN, nothing else can; Back returns to the lock screen.
 
 **Settings of the home screen** (up › Home screen):
 - **Menu:** choose for each app: *On top*, *In Applications* or *Hidden*. *Move* changes the order of the apps on top: up/down moves, OK finishes. Newly installed apps appear in *Applications*.
@@ -116,6 +120,8 @@ OK start/pause/continue · 4/6 breathing pace or time · 0 twice ends · Back: l
 OK: ticket big and bright · 0 twice removes · put new tickets (.pkpass, PDF, screenshot) or codes (codes.txt) into the Download folder
 
 Train tickets from mail (own server only): the server looks for Deutsche Bahn tickets in the mailbox whenever the app asks, that is when opened, on “Fetch new tickets” and four times a day. It only reads; mails stay unread. For other tickets, the BahnCard or the Deutschlandticket, mail the PDF or a screenshot to yourself with just “MP02” as the subject. The phone has no mail access.
+
+Ticket inspection: long * on the home screen or while the phone is locked shows a code at once, bright and without the screen going off (up to ten minutes after the last key press). On a booked trip, from one hour before departure to two hours after arrival: the ticket, then with OK the BahnCard and the Deutschlandticket. Otherwise the Deutschlandticket comes first. Up goes back, Back closes. Large codes have no name below them, so that the code stays large.
 
 On the train: OK shows the ticket, OK again the BahnCard, up goes back to the ticket. Down shows the trip with trains, platforms and reserved seats (as booked). Name and validity of BahnCard and Deutschlandticket are read from the code; the app reminds you 14 or 3 days before they expire, and once after.
 
