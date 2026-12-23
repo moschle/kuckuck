@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.View;
 import de.schlenstedt.mp02.ui.Punkt;
+import de.schlenstedt.mp02.ui.Richtung;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,11 +72,12 @@ final class Seite extends View {
     static void wrap(Paint p, String s, float w, List<String> out) {
         for (String para : (s == null ? "" : s).split("\n", -1)) {
             if (para.isEmpty()) { out.add(""); continue; }
+            boolean vonRechts = Richtung.vonRechts(para);
             while (!para.isEmpty()) {
                 int n = p.breakText(para, true, w, null);
                 if (n < para.length()) { int sp = para.lastIndexOf(' ', n); if (sp > 0) n = sp + 1; }
                 if (n <= 0) n = 1;
-                out.add(para.substring(0, n).trim());
+                out.add(Richtung.zeile(para.substring(0, n).trim(), vonRechts));
                 para = para.substring(n);
             }
         }
@@ -100,7 +102,7 @@ final class Seite extends View {
         int n = sichtbar();
         for (int i = oben; i < Math.min(zeilen.size(), oben + n); i++) {
             p.setColor(zArt.get(i) == 0 ? Punkt.FG : Punkt.DIM);
-            c.drawText(zeilen.get(i), zArt.get(i) == FUSS ? Punkt.ROW_X : Punkt.FOCUS_X, 6 * k + (i - oben + 1) * zh() - zh() * 0.22f, p);
+            c.drawText(zeilen.get(i), zArt.get(i) == FUSS ? Punkt.ROW_X : Richtung.x(p, zeilen.get(i), Punkt.FOCUS_X, getWidth() - 12 * k), 6 * k + (i - oben + 1) * zh() - zh() * 0.22f, p);
         }
     }
 }

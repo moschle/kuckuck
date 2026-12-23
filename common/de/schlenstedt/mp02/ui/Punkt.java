@@ -295,8 +295,8 @@ public final class Punkt {
         try { mitPunkten = android.provider.Settings.Global.getInt(c.getContentResolver(), GESTALTUNG, 0) == 1; } catch (Exception ignored) { }
     }
     public static final int HEAD = 84, FOCUS_H = 56, FOCUS_T = 40, FOCUS_X = 5, ROW_H = 32, ROW_T = 24, ROW_X = 30;
-    // Schrift: Auf dem MP02 ist die Systemschrift Noto Sans (so hat Punkt sie gewaehlt). Andere Telefone haben eine andere
-    // Systemschrift; dort kommt Noto Sans aus der App (common/assets), damit das Schriftbild dasselbe bleibt.
+    // Schrift: Auf dem MP02 ist die Systemschrift Noto Sans (so hat Punkt sie gewaehlt). Sie kommt ueberall aus der App
+    // (common/assets, gleiche Buchstaben und Masse): fuer andere Telefone und fuer die Emojis, die Punkts Schrift fehlen.
     // Ohne Anfangswert: Der statische Block oben hat die Schrift schon gesetzt, ein Anfangswert hier wuerde sie ueberschreiben.
     public static Typeface FONT;
     private static boolean schriftDa;
@@ -304,8 +304,12 @@ public final class Punkt {
         if (schriftDa || c == null) return;
         schriftDa = true;
         FONT = Typeface.DEFAULT;
-        if (android.os.Build.MODEL != null && android.os.Build.MODEL.toUpperCase(java.util.Locale.ROOT).contains("MP02")) return;
         try { FONT = Typeface.createFromAsset(c.getAssets(), "noto_sans_display.ttf"); } catch (Exception ignored) { }
+    }
+    /** Fette Schrift: auf dem MP02 die echte des Systems, sonst aus FONT gerechnet. */
+    public static Typeface fett() {
+        boolean mp02 = android.os.Build.MODEL != null && android.os.Build.MODEL.toUpperCase(java.util.Locale.ROOT).contains("MP02");
+        return Typeface.create(mp02 ? Typeface.DEFAULT : FONT, Typeface.BOLD);
     }
 
     /**
@@ -380,6 +384,8 @@ public final class Punkt {
 
     /** Teilt s in hoechstens zwei Zeilen der Breite b, am Wortende; die zweite enthaelt den ganzen Rest (evtl. zu breit). */
     public static String[] zweiZeilen(Paint p, String s, float b) {
+        int nl = s.indexOf('\n');   // fester Umbruch: jede Haelfte ist eine Zeile fuer sich (evtl. zu breit)
+        if (nl >= 0) return new String[]{s.substring(0, nl).trim(), s.substring(nl + 1).trim()};
         if (p.measureText(s) <= b) return new String[]{s};
         int n = Math.max(1, p.breakText(s, true, b, null));
         int sp = s.lastIndexOf(' ', n);
@@ -395,6 +401,10 @@ public final class Punkt {
         // steht ueber ihr eine weisse Zeile (Pfeil, „Heute um 19:56“, Anzahl im Kreis).
         public String ueber, rechts;
         public int pfeil, kreis;
+        /** Richtungspfeil eines Wegs vor der Zeile (siehe Zeichen.richtung): ungewaehlt vor dem Text, gewaehlt vor ueber. 0 = keiner. */
+        public int richtung;
+        /** Text der Zeile, solange sie nicht gewaehlt ist (sonst text): gewaehlt steht das Wesentliche gross, der Rest in ueber und sub. */
+        public String ruhe;
         /** Auswahlkreis rechts, wie bei Punkt: 0 = keiner, 1 = leer, 2 = ausgewaehlt. */
         public int haken;
         /** Wiedergabe rechts in der Zeile (siehe Zeichen.wiedergabe): 0 = keine, 1 = laeuft, 2 = Pause. */
@@ -642,6 +652,7 @@ public final class Punkt {
             p.setTextSize(ROW_T * k); p.setColor(FG);
             float x = FOCUS_X + 3 * k;
             if (it.pfeil != 0) { pfeil(c, p, x, y, 12 * k, k, it.pfeil); x += 22 * k; }
+            if (it.richtung != 0) { Zeichen.richtung(c, p, x, y, 16 * k, k, it.richtung); x += 25 * k; }
             String t = fit(p, it.ueber, w - x - 52 * k);
             c.drawText(t, x, y, p); x += p.measureText(t) + 8 * k;
             if (it.kreis > 0) Zeichen.kreis(c, p, x, y, it.kreis, k);
@@ -729,6 +740,7 @@ public final class Punkt {
                 if (!MP02 && j > sel && y + ROW_T * k * 0.25f > getHeight()) continue; // und keine unten angeschnittene (Unterlaengen)
                 float x0 = ROW_X, platz = w - ROW_X - 6;
                 if (it.pfeil != 0) { pfeil(c, p, ROW_X, y, 12 * k, k, it.pfeil); x0 += 20 * k; platz -= 20 * k; }
+                if (it.richtung != 0) { Zeichen.richtung(c, p, ROW_X, y, 16 * k, k, it.richtung); x0 += 25 * k; platz -= 25 * k; }
                 if (it.rechts != null) { float rw = p.measureText(it.rechts); c.drawText(it.rechts, w - 6 * k - rw, y, p); platz -= rw + 12 * k; }
                 boolean skala = it.punkte >= 0 && mitPunkten;   // sonst steht der Wert als Text da
                 if (skala) {
@@ -738,7 +750,7 @@ public final class Punkt {
                 if (it.haken != 0) { haken(c, p, w, y - 8 * k, it.haken, k); platz -= 36 * k; }
                 if (it.wiedergabe != 0) { Zeichen.wiedergabe(c, p, w - 13 * k - Zeichen.wiedergabeBreite(ROW_T * k), y, ROW_T * k, it.wiedergabe == 1); platz -= 36 * k; }
                 if (it.farbpunkt != 0) platz -= 17 * k;
-                String t = it.zustand && it.ueber != null ? it.ueber : it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text;
+                String t = it.ruhe != null ? it.ruhe : it.zustand && it.ueber != null ? it.ueber : it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text;
                 if (it.zusammen && it.kurz != null && (skala || p.measureText(t) > platz)) t = it.kurz;   // lieber ohne Wert als mit abgeschnittenem
                 t = fit(p, t, platz);
                 c.drawText(t, x0, y, p);

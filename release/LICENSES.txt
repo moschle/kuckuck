@@ -24,6 +24,10 @@ apps/0_ankidroid.apk
   Lizenz: GNU General Public License, Version 3
   Quelltext: https://github.com/ankidroid/Anki-Android
 
+Schrift und Emojis in allen Apps und in der Tastatur
+  Noto Sans Display 2.000 und Noto Emoji 1.05, (c) 2013, 2015 Google Inc., ergänzt um eigene Emojis (tools/emoji im Quelltext).
+  Lizenz: SIL Open Font License 1.1, Text in LICENSE-OFL.txt
+
 lk2nd.img (falls im Paket enthalten)
   lk2nd 23.1, Bootloader-Aufsatz für Qualcomm-Geräte.
   Lizenz: GNU General Public License (Einzelheiten im Quelltext)

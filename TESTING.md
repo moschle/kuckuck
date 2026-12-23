@@ -25,10 +25,14 @@ machen“ im Assistenten.
 - [ ] Verpasster Anruf: Zähler am Startbildschirm, verschwindet nach dem Öffnen der Anrufliste
 - [ ] Notruf: 112 im Wählfeld eingeben – „Anrufen“ wird angeboten. **Nicht wirklich anrufen** (Notrufe nie zum Testen auslösen).
 - [ ] Helfer: Bildschirm am Ohr (Vorhang) funktioniert auch mit unserem Gesprächsbildschirm
+### Emojis
+- [ ] Nachricht mit 🙂 🤣 🤔 👍🏽 ❤️ in Nachrichten und Chat: alle einfarbig, keine Kästchen, Zeilenhöhe wie sonst
+- [ ] Sternchen lang, dann hoch: letzte Seite mit den neueren Emojis; ein Druck schreibt das Zeichen
 ### Tastatur (TT9)
 - [ ] Sternchen öffnet die Tafel, auch in Passwortfeldern und in AnkiDroid; jede Taste schreibt ihr Zeichen, Sternchen blättert, Zurück schließt nur die Tafel
 - [ ] Raute im Wort: groß, ganz groß, klein; danach geht es normal weiter; ohne Wort: Worterkennung, abc, 123; lang: Sprache wechselt
 - [ ] 0 zweimal schnell nach einem Wort: Punkt und Leerzeichen, das nächste Wort beginnt groß; Zurück lang löscht alles
+- [ ] Persisch: می + 1 + خواهم ergibt einen Halbabstand, Wort + 1 + 0 einen Punkt; ی und ک kommen vor den arabischen Formen; Chat, Nachrichten und Notizen zeigen persische Absätze rechtsbündig
 - [ ] Nach dem Update sind Deutsch und Englisch ohne neues Laden da
 ### Nachrichten
 - [ ] Als Standard setzen; SMS empfangen bei geschlossenem App-Prozess (nach Neustart): gespeichert, **ein** Ton, Zähler am Startbildschirm

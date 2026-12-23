@@ -8,6 +8,7 @@ import android.graphics.RectF;
 import android.view.View;
 import de.schlenstedt.mp02.ui.Faden;
 import de.schlenstedt.mp02.ui.Punkt;
+import de.schlenstedt.mp02.ui.Richtung;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -68,7 +69,8 @@ final class Lesen extends View {
         p.setStyle(Paint.Style.FILL);
         p.setColor(b.ich ? Punkt.FG : 0xff1e1e1e);
         float ty = y + 38 * k + zh() * 0.8f;
-        for (String z : zeilen) { c.drawText(z, bx + (b.ich ? 16 : 10) * k, ty, p); ty += zh(); }
+        float tx = bx + (b.ich ? 16 : 10) * k;
+        for (String z : zeilen) { c.drawText(z, Richtung.x(p, z, tx, tx + tw), ty, p); ty += zh(); }
         if (oben >= gesamt - getHeight() - 1) { p.setColor(Punkt.DIM); c.drawText(handlung, Punkt.ROW_X * k, getHeight() - 20 * k, p); }
     }
 }
