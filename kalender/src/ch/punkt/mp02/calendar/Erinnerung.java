@@ -35,12 +35,20 @@ public class Erinnerung extends BroadcastReceiver {
         Intent i = new Intent(c, Wecker.class).setAction("erinnern");
         if (faellig != null && !faellig.isEmpty()) {
             int n = faellig.size();
-            String[] t = new String[n], l = new String[n], u = new String[n];
+            String[] t = new String[n], z = new String[n], l = new String[n], u = new String[n];
             long[] s = new long[n];
-            for (int j = 0; j < n; j++) { Ev e = faellig.get(j); t[j] = e.title; l[j] = e.location; u[j] = e.uid; s[j] = e.start; }
-            i.putExtra("at", at).putExtra("t", t).putExtra("l", l).putExtra("s", s).putExtra("u", u);
+            for (int j = 0; j < n; j++) { Ev e = faellig.get(j); t[j] = e.title; l[j] = e.location; u[j] = e.uid; s[j] = e.start; z[j] = wann(c, e, at); }
+            i.putExtra("at", at).putExtra("t", t).putExtra("l", l).putExtra("s", s).putExtra("u", u).putExtra("z", z);
         }
         return PendingIntent.getBroadcast(c, 1, i, PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** Zeitangabe der Mitteilung: „14:00“, an einem anderen Tag „Do 14:00“, ganztaegig nur der Tag. */
+    static String wann(Context c, Ev e, long at) {
+        SimpleDateFormat tag = new SimpleDateFormat("yyyyMMdd", Locale.ROOT);
+        boolean heute = tag.format(new Date(at)).equals(tag.format(new Date(e.start)));
+        if (e.allDay) return heute ? "" : new SimpleDateFormat("EEE", Locale.getDefault()).format(new Date(e.start));
+        return new SimpleDateFormat(heute ? "HH:mm" : "EEE HH:mm", Locale.getDefault()).format(new Date(e.start));
     }
 
     /** Naechste Erinnerung stellen (nach jedem Abgleich, beim Start und nach jeder Erinnerung). */
@@ -53,12 +61,10 @@ public class Erinnerung extends BroadcastReceiver {
         long now = System.currentTimeMillis(), best = Long.MAX_VALUE;
         long done = c.getSharedPreferences("erinnerung", Context.MODE_PRIVATE).getLong("bis", 0);
         for (Ev e : evs) {
-            if (e.rem < 0 || e.allDay) continue;
-            long at = e.start - e.rem * 60000L;
-            if (at > now && at > done && at < best) best = at;
+            for (long at : e.erinnerungen()) if (at > now && at > done && at < best) best = at;
         }
         List<Ev> faellig = new ArrayList<>(); // mehrere Termine mit derselben Erinnerungszeit: alle in einem Wecker
-        for (Ev e : evs) if (e.rem >= 0 && !e.allDay && e.start - e.rem * 60000L == best) faellig.add(e);
+        for (Ev e : evs) for (long at : e.erinnerungen()) if (at == best) { faellig.add(e); break; }
         am.cancel(pi(c, 0, null));
         if (!faellig.isEmpty()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, best, pi(c, best, faellig));
     }
@@ -79,19 +85,18 @@ public class Erinnerung extends BroadcastReceiver {
     }
 
     static void erinnern(Context c, Intent i) {
-        String[] t = i.getStringArrayExtra("t"), l = i.getStringArrayExtra("l"), u = i.getStringArrayExtra("u");
+        String[] t = i.getStringArrayExtra("t"), l = i.getStringArrayExtra("l"), u = i.getStringArrayExtra("u"), z = i.getStringArrayExtra("z");
         long[] s = i.getLongArrayExtra("s");
         if (t != null && s != null) {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm.getNotificationChannel(CH) == null)
                 nm.createNotificationChannel(new NotificationChannel(CH, c.getString(R.string.channel_events), NotificationManager.IMPORTANCE_HIGH));
-            SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.getDefault());
             for (int j = 0; j < t.length && j < s.length; j++) {
                 String loc = l != null && j < l.length ? l[j] : null;
                 String uid = u != null && j < u.length && u[j] != null ? u[j] : "";
                 nm.notify((int) (s[j] / 60000) ^ uid.hashCode(), new Notification.Builder(c, CH)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                    .setContentTitle(hm.format(new Date(s[j])) + " " + t[j])
+                    .setContentTitle(((z != null && j < z.length && z[j] != null ? z[j] : "") + " " + t[j]).trim())
                     .setContentText(loc == null || loc.isEmpty() ? c.getString(R.string.event) : loc)
                     .setAutoCancel(true)
                     .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0))

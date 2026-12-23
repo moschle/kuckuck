@@ -11,9 +11,11 @@ import java.util.List;
 /**
  * Lesefeld im Punkt-Stil: Text von oben nach unten, hoch/runter blaettert seitenweise,
  * 2 Zeilen der vorigen Seite bleiben stehen. Zeichnet nur bei Aenderungen.
+ * Am Textende steht wie bei Punkt grau die erste Handlung (fuss), im letzten Platz der Seite.
  * Bloecke: Text + Art (0 = hell, 1 = gedimmt); Farben werden beim Zeichnen gelesen.
  */
 final class Seite extends View {
+    private static final int FUSS = 2;
     static final int ENDE = -1, ANFANG = -2, BLEIBT = -3;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final float k;
@@ -53,6 +55,10 @@ final class Seite extends View {
             int n = zeilen.size();
             wrap(p, bloecke.get(i), breite - Punkt.FOCUS_X - 12 * k, zeilen);
             for (int j = n; j < zeilen.size(); j++) { zArt.add(arten.get(i)); zBlock.add(i); }
+        }
+        if (!fuss.isEmpty()) {
+            while (zeilen.size() < sichtbar() - 1) { zeilen.add(""); zArt.add(0); zBlock.add(bloecke.size()); }
+            zeilen.add(fuss); zArt.add(FUSS); zBlock.add(bloecke.size());
         }
         int max = Math.max(0, zeilen.size() - sichtbar());
         if (anker == ENDE) oben = max;
@@ -94,18 +100,7 @@ final class Seite extends View {
         int n = sichtbar();
         for (int i = oben; i < Math.min(zeilen.size(), oben + n); i++) {
             p.setColor(zArt.get(i) == 0 ? Punkt.FG : Punkt.DIM);
-            c.drawText(zeilen.get(i), Punkt.FOCUS_X, 6 * k + (i - oben + 1) * zh() - zh() * 0.22f, p);
-        }
-        if (zeilen.size() > n) { // Lage im Text: duenner Balken rechts
-            float h = getHeight() - 22 * k, len = Math.max(8 * k, h * n / zeilen.size());
-            float y = (h - len) * oben / Math.max(1, zeilen.size() - n);
-            p.setColor(Punkt.FAINT);
-            c.drawRect(getWidth() - 4 * k, y, getWidth() - 1, y + len, p);
-        }
-        if (false && fuss != null) {   // wie bei Punkt: unten steht nichts
-            p.setTextSize(14 * k); p.setColor(Punkt.DIM);
-            String f = Punkt.fit(p, fuss, getWidth() - 10);
-            c.drawText(f, Math.max(5, (getWidth() - p.measureText(f)) / 2), getHeight() - 5 * k, p);
+            c.drawText(zeilen.get(i), zArt.get(i) == FUSS ? Punkt.ROW_X : Punkt.FOCUS_X, 6 * k + (i - oben + 1) * zh() - zh() * 0.22f, p);
         }
     }
 }

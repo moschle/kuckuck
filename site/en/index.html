@@ -175,7 +175,7 @@ footer{border-top:2px solid var(--ink)}
 
 <section id="apps"><div class="w">
   <h2>Apps</h2>
-  <p class="t dim" style="margin:0 0 40px">What I missed in everyday life I built in, in Punkt’s style and as frugal as possible. The only things running in the background are the calendar sync every four hours, and podcasts downloading while the phone rests.</p>
+  <p class="t dim" style="margin:0 0 40px">What I missed in everyday life I built in, in Punkt’s style and as frugal as possible. The only thing running in the background is the iCloud sync: the calendar every four hours, and contacts twice a day if you turned that on. Podcasts download while the phone rests.</p>
   <div class="apps" id="appl"><div><img class="bs" src="../bilder/en/start.png" width="320" height="240" loading="lazy" alt="Screen: Home screen"><h3>Home screen</h3><p>Time, date and what is waiting. The dot opens the menu, the digits dial.</p></div><div><img class="bs" src="../bilder/en/menue.png" width="320" height="240" loading="lazy" alt="Screen: Menu"><h3>Menu</h3><p>All apps in one list, the selection large on the golden section.</p></div><div><img class="bs" src="../bilder/en/telefon.png" width="320" height="240" loading="lazy" alt="Screen: Phone"><h3>Phone</h3><p>Call log and dialling as on Punkt; OK leads into the choices: call, message, save.</p></div><div><img class="bs" src="../bilder/en/faden.png" width="320" height="240" loading="lazy" alt="Screen: Messages"><h3>Messages</h3><p>SMS as a thread with bubbles, templates for quick replies. The call key sends.</p></div><div><img class="bs" src="../bilder/en/kontakte.png" width="320" height="240" loading="lazy" alt="Screen: Contacts"><h3>Contacts</h3><p>Search with the number keys, favourites and speed dial.</p></div><div><img class="bs" src="../bilder/en/notizen.png" width="320" height="240" loading="lazy" alt="Screen: Notes"><h3>Notes</h3><p>Plain text notes as .txt files in the “Notizen” folder. The call key saves.</p></div><div><img class="bs" src="../bilder/en/uhr.png" width="320" height="240" loading="lazy" alt="Screen: Clock"><h3>Clock</h3><p>Alarms, world clock, timer, stopwatch and bedtime. Every Punkt tone as alarm sound.</p></div><div><img class="bs" src="../bilder/en/wetter.png" width="320" height="240" loading="lazy" alt="Screen: Weather"><h3>Weather</h3><p>Temperature large, the day beside it; below, when it will rain. Down shows the week.</p></div><div><img class="bs" src="../bilder/en/karte.png" width="320" height="240" loading="lazy" alt="Screen: Map"><h3>Map</h3><p>Dark map with your position and place search; on foot or by public transport.</p></div><div><img class="bs" src="../bilder/en/verbindungen.png" width="320" height="240" loading="lazy" alt="Screen: Connections"><h3>Connections</h3><p>Connections across Germany, the next three at a glance.</p></div><div><img class="bs" src="../bilder/en/fahrt.png" width="320" height="240" loading="lazy" alt="Screen: On the way"><h3>On the way</h3><p>The route on the map, the next instruction below.</p></div><div><img class="bs" src="../bilder/en/hoeren.png" width="320" height="240" loading="lazy" alt="Screen: Listen"><h3>Listen</h3><p>Audiobooks, podcasts, music and radio with chapters, speed and sleep timer.</p></div><div><img class="bs" src="../bilder/en/fokus.png" width="320" height="240" loading="lazy" alt="Screen: Focus"><h3>Focus</h3><p>Breathing with adjustable pace and vibration, meditation and Pomodoro.</p></div><div><img class="bs" src="../bilder/en/einstellungen.png" width="320" height="240" loading="lazy" alt="Screen: Settings"><h3>Settings</h3><p>Laid out like Punkt’s settings, with colours, signal colour, quiet mode and language.</p></div></div>
   <div class="apps" style="margin-top:48px">
     <div><h3>Calendar</h3><p>Events from iCloud or any other CalDAV calendar, with reminders. # looks up the connection to the event’s location.</p></div>
@@ -280,7 +280,7 @@ const FX=[
   ['Service without the part','A Qualcomm service searched every second for a part that isn’t in the MP02.',T]]],
  ['Punkt’s bugs: calls',[
   ['Names in the call log','Punkt’s call log queried the phone book separately for every entry, never closed the queries and only matched numbers exactly. Now it uses Android’s number lookup and cleans up.',T],
-  ['Volume during a call','It was hidden behind pressing up twice. Now up and down change it directly.',T],
+  ['Volume during a call','It was hidden behind pressing up twice. Now up once is enough, or pick it from the list.',T],
   ['USB-C headsets in calls','The audio driver can do it, only Punkt’s audio policy didn’t register USB for calls.',T],
   ['Second microphone','Noise suppression with the rear microphone was prepared, but switched off. A test image switches it on.',T],
   ['Screen off at the ear','Without a proximity sensor the screen stayed on at the ear. Now the motion sensor recognises the position during a call and locks screen and keys.',T],
@@ -381,7 +381,7 @@ const APPS=[
  ['Weather',wetter(),'The temperature large, below it the next 24 hours as a line and rain as grey bars. Down shows the week.'],
  ['Departures',liste([['Verbindung','suchen'],['Leipzig Hbf'],['Leipzig, Augustusplatz']],0),'Departure boards and connections all over Germany, optionally with your own location as the start.'],
  ['Listen',liste([['Weiterhören','Die Nachrichten vom 12.12.2026'],['Musik'],['Hörbücher','3 Titel'],['Podcasts','5 Sendungen']],1),'Audiobooks, podcasts, music and radio with chapters, speed and sleep timer. New episodes download while the phone rests.'],
- ['Phone',telefon(),'Dialling, call log and calls like with Punkt. During a call, up and down change the volume.'],
+ ['Phone',telefon(),'Dialling, call log and calls like with Punkt. When you reject a call, a template can go out as an SMS.'],
  ['Messages',nachrichten(),'SMS as a thread with bubbles, templates for quick replies and a cursor that jumps line by line.'],
  ['Dictation',liste([['Neue Aufnahme','Punkt startet'],['Fr. 11. Dez., 18:40'],['Do. 10. Dez., 07:15']],0),'Voice notes with one key. Recording continues when the screen goes off.'],
  ['Focus',liste([['Atmen','6 Atemzüge pro Minute · 4/6'],['Meditation 10'],['Meditation 20'],['Pomodoro']],0),'Breathing at an adjustable pace with vibration, meditation and pomodoro.'],
@@ -392,10 +392,10 @@ const APPS=[
 
 const KB=[
  ['Home screen',[['Digit','dial'],['0 long','+ for abroad'],['1 long','voicemail'],['2–9 long','speed dial'],['Answer','call log']]],
- ['Calls',[['Answer short','answer'],['Answer long','on speaker'],['up, down','volume'],['Punkt','options during a call'],['* long','mute'],['to the ear','screen off']]],
- ['SMS',[['up, down','line in the text'],['hold','keep going by lines'],['Punkt','send, draft']]],
+ ['Calls',[['Answer short','answer'],['Answer long','on speaker'],['up, down','choose an action'],['up on the name','volume'],['* long','mute'],['to the ear','screen off']]],
+ ['SMS',[['up, down','line in the text'],['hold','keep going by lines'],['Answer','send'],['Punkt','menu: send, draft']]],
  ['Maps',[['arrows','move'],['1 / 3','zoom out, in'],['#','search place or stop'],['2','stops, departures'],['0','go home'],['7','walk / bus and train'],['4 / 6','earlier, later connection'],['5','return trip']]],
- ['Listen',[['Punkt, 5','play, pause'],['4 / 6','30 s back, forward'],['1 / 3','chapter'],['7 / 9','speed'],['8','sleep timer']]],
+ ['Audio',[['Punkt, 5','play, pause'],['4 / 6','track or chapter'],['1 / 3','30 s back, forward'],['7 / 9','speed'],['8','sleep timer']]],
  ['Calendar',[['up, down','day'],['2 / 8','week'],['1 / 3','month'],['0','today'],['#','route to the event']]],
  ['Weather',[['down','week'],['1 / 3','change place'],['0','weather here'],['*','reload']]],
  ['Dictation',[['Punkt','record, play'],['5','pause'],['4 / 6','10 s back, forward'],['0 twice','delete']]]

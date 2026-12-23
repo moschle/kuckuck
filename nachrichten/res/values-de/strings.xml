@@ -46,7 +46,7 @@
     </string-array>
     <string name="new_template">Neue Vorlage</string>
     <string name="hint_0_delete_template">0 = Vorlage löschen</string>
-    <string name="delete_template_q">Vorlage löschen?</string>
+    <string name="delete_template_q">Diese Vorlage löschen?</string>
     <string name="mms_received">MMS empfangen</string>
     <string name="mms_not_shown">Bild- oder Gruppennachricht – kann hier nicht gezeigt werden.</string>
     <string name="unknown">Unbekannt</string>
@@ -55,4 +55,7 @@
     <string name="search">Suchen</string>
     <string name="save">Speichern</string>
     <string name="not_sent">Nachricht nicht gesendet</string>
+    <string name="use_content">Inhalt nutzen</string>
+    <string name="retry_q">Nachricht erneut senden?</string>
+    <string name="no_app">Keine App dafür</string>
 </resources>

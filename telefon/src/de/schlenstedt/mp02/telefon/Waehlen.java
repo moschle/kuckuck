@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.telefon;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.provider.CallLog;
@@ -19,7 +18,7 @@ import java.util.List;
  * Zurueck = letzte Ziffer loeschen (halten = alles), leer = schliessen. Anruftaste oder Punkt auf der Nummer = anrufen;
  * Anruftaste bei leerem Feld holt die zuletzt gewaehlte Nummer.
  */
-public class Waehlen extends Activity {
+public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
     // Feste Schluessel der Auswahl; angezeigt wird die Uebersetzung (tafel.namen)
     static final String ANRUFEN = "Anrufen", SMS = "Nachricht senden", SPEICHERN = "Nummer speichern",
         NEU = "Neuer Kontakt", VORHANDEN = "Zu Kontakt hinzufügen", LAND = "Ländervorwahl", WECKER = "Wecker stellen", TIMER = "Timer stellen";
@@ -37,6 +36,7 @@ public class Waehlen extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        ueberSperre();
         getWindow().getDecorView().setBackgroundColor(Punkt.BG);
         tafel = new Tafel(this);
         tafel.leer = getString(R.string.enter_number);
@@ -55,9 +55,14 @@ public class Waehlen extends Activity {
         absicht(getIntent());
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); absicht(i); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); ueberSperre(); absicht(i); }
 
-    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); tafel.invalidate(); }
+    /** „Anruf hinzufügen“ auch bei gesperrtem Telefon, aber nur solange telefoniert wird. */
+    void ueberSperre() { setShowWhenLocked(!Dienst.anrufe.isEmpty()); }
+
+    @Override protected void onStop() { super.onStop(); ueberSperre(); }
+
+    @Override protected void onResume() { super.onResume(); ueberSperre(); Punkt.fenster(this); tafel.invalidate(); }
 
     void absicht(Intent i) {
         nr.setLength(0); marke = -1; laender = null;
@@ -165,6 +170,8 @@ public class Waehlen extends Activity {
         finish();
     }
 
+    @Override protected boolean zurueckGehalten() { return laender == null && !sichern && nr.length() > 0; }   // gehalten: alles loeschen
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         char z = zeichen(c, e);
         if (z != 0) {
@@ -177,7 +184,7 @@ public class Waehlen extends Activity {
                 if (sichern) { sichern = false; neu(); return true; }
                 if (e.getRepeatCount() > 0) { if (nr.length() > 0) { nr.setLength(0); marke = 0; neu(); } return true; }
                 if (nr.length() == 0) { finish(); return true; }
-                { int p = pos(); if (p > 0) { nr.deleteCharAt(p - 1); marke = p - 1; } }
+                { int p = pos(); if (p > 0) { nr.deleteCharAt(p - 1); marke = p - 1; } else marke = nr.length(); }   // ganz vorn: Marke zurueck ans Ende
                 neu();
                 return true;
             case KeyEvent.KEYCODE_DPAD_DOWN:   // wie Punkt: in der Nummer bewegt runter die Schreibmarke, am Ende geht es in die Auswahl
@@ -221,12 +228,13 @@ public class Waehlen extends Activity {
     @Override public boolean onKeyLongPress(int c, KeyEvent e) {
         char z = zeichen(c, e);
         if (z == 0 || nr.length() == 0) return super.onKeyLongPress(c, e);
-        nr.setLength(nr.length() - 1); // gehaltene Taste ersetzt ihr Zeichen
-        if (z == '0') nr.append('+');
-        else if (z == '*') nr.append(',');
-        else if (z == '#') nr.append(';');
-        else if (z >= '2' && nr.length() == 0) { kurzwahl(z - '0'); neu(); return true; }
-        else nr.append(z);
+        if (laender != null) return true;   // offene Laenderliste: Ziffern suchen nur, die Nummer bleibt
+        int p = pos() - 1;                  // gehaltene Taste ersetzt ihr eigenes Zeichen, auch mitten in der Nummer
+        if (p < 0 || nr.charAt(p) != z) return true;
+        if (z == '0') nr.setCharAt(p, '+');
+        else if (z == '*') nr.setCharAt(p, ',');
+        else if (z == '#') nr.setCharAt(p, ';');
+        else if (z >= '2' && nr.length() == 1) { nr.setLength(0); marke = 0; kurzwahl(z - '0'); neu(); return true; }
         neu();
         return true;
     }

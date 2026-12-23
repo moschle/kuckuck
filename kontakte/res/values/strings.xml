@@ -26,7 +26,6 @@
     <string name="cancel">Cancel</string>
     <string name="add_number_to">Add number to</string>
     <string name="type_digits">type digits</string>
-    <string name="search_for">Search %1$s</string>
     <string name="favorite_prefix">Favorite ·\u0020</string>
     <string name="no_number">no number</string>
     <string name="nothing_found">Nothing found</string>
@@ -55,7 +54,6 @@
     <string name="only_here">\u0020(only here)</string>
     <string name="no_mail_app">No mail app</string>
     <string name="remove_speed_dial_n">Remove speed dial %1$d</string>
-    <string name="type_digits_help">Type digits: 2 = abc, 3 = def …</string>
     <string name="delete_name">Delete contact?</string>
     <string name="name_deleted">%1$s deleted</string>
     <string name="delete_not_allowed">Deleting not allowed</string>
@@ -66,4 +64,36 @@
     <string name="share_sms">Share via SMS</string>
     <string name="copy_sim">Copy to phone/SIM</string>
     <string name="sim_not_possible">On this phone only the built-in contacts app can write to the SIM</string>
+    <string name="sync_off">Contacts are not synced</string>
+    <string name="sync_turn_on">Turn on</string>
+    <string name="sync_turn_off">Turn off</string>
+    <string name="sync_open_calendar">Open calendar</string>
+    <string name="sync_no_calendar">kuckuck calendar missing</string>
+    <string name="sync_no_login">Sign in in the calendar</string>
+    <string name="sync_no_book">No address book</string>
+    <string name="sync_password">Wrong password</string>
+    <string name="sync_clock">Clock not set</string>
+    <string name="sync_failed">Error: %1$s</string>
+    <string name="sync_no_backup">Backup incomplete</string>
+    <string name="sync_running">Syncing …</string>
+    <string name="sync_status">%1$d contacts · %2$s</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_waiting">%1$d contacts, %2$d waiting</string>
+    <string name="sync_conflict">Which one?</string>
+    <string name="sync_two_names">Which name is right?</string>
+    <string name="sync_deleted_there">Deleted in iCloud</string>
+    <string name="sync_keep">Keep</string>
+    <string name="sync_phone">This phone</string>
+    <string name="sync_gone_there">Missing in iCloud</string>
+    <string name="sync_gone_here">Deleted here</string>
+    <string name="sync_restore">Restore</string>
+    <string name="sync_delete_here">Delete %1$d on this phone?</string>
+    <string name="sync_delete_there">Delete %1$d in iCloud?</string>
+    <string name="sync_send_question">Send changes to iCloud?</string>
+    <string name="sync_off_question">Remove %1$d contacts?</string>
+    <string name="sync_send">Send to iCloud</string>
+    <string name="sync_on">On</string>
+    <string name="sync_is_off">Off</string>
+    <string name="sync_merge">Merge incomplete</string>
+    <string name="sync_check">Check %1$d</string>
 </resources>

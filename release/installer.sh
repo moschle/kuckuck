@@ -227,6 +227,7 @@ if adb shell pm list packages "$P.chat" </dev/null | tr -d '\r' | grep -q "packa
   else tx "  ✕ nicht angekommen (nur https-Adressen)" "  ✕ did not arrive (https addresses only)"; fi
   unset cu ct
 fi
+einmal_oeffnen   # sonst kommen nach einem Neustart keine Wecker, Termine und Chat-Meldungen, bis jede App einmal offen war
 
 fi
 

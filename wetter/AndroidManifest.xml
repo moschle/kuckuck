@@ -18,5 +18,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Wetter fuer „Guten Morgen“ im Wecker (Berechtigung aus dessen Manifest, nur gleiche Signatur) -->
+        <provider android:name=".Quelle" android:authorities="de.schlenstedt.mp02.wetter.morgen" android:exported="true"
+            android:permission="de.schlenstedt.mp02.SCHLAF" />
     </application>
 </manifest>

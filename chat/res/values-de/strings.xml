@@ -6,6 +6,7 @@
     <string name="no_access">Kein Zugang (Token)</string>
     <string name="blocked_by_access">Von Cloudflare Access gesperrt</string>
     <string name="no_connection">Keine Verbindung</string>
+    <string name="archive">Archiv</string>
     <string name="no_chats">Keine Gespräche</string>
     <string name="voice_message">Sprachnachricht</string>
     <string name="photo">Foto</string>
@@ -21,11 +22,12 @@
     <string name="refreshing">Aktualisiert…</string>
     <string name="please_enter_message">Bitte Nachricht eingeben</string>
     <string name="sending">Wird gesendet…</string>
+    <string name="voice_not_sent">Nicht gesendet. Punkt: erneut senden</string>
+    <string name="resend_voice">Sprachnachricht erneut senden</string>
     <string name="not_sent">Nicht gesendet, Entwurf bleibt</string>
     <string name="mic_unavailable">Mikrofon nicht verfügbar</string>
     <string name="too_short">Zu kurz, nicht gesendet</string>
     <string name="playing">Spielt… (Zurück: Stopp)</string>
-    <string name="stopped">Gestoppt</string>
     <string name="not_playable">Nicht abspielbar</string>
     <string name="not_viewable">Nicht anzeigbar</string>
     <string name="discarded">Verworfen</string>

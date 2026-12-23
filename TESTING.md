@@ -18,7 +18,7 @@ machen“ im Assistenten.
 - [ ] Als Standard setzen (Anrufliste › „Als Telefon-App festlegen“ oder Einrichtung) – erscheint danach bei Anruf **unser** Gesprächsbildschirm?
 - [ ] Eingehender Anruf bei ausgeschaltetem, gesperrtem Bildschirm: Bildschirm geht an, es klingelt, Annehmen-Taste nimmt an, Zurück lehnt ab
 - [ ] Ausgehend aus Wählfeld, Anrufliste (Annehmen-Taste), Kontakte, Startbildschirm-Kurzwahl – **kommt nirgends „Aktion durchführen mit …“?**
-- [ ] Im Gespräch: hoch/runter Lautstärke, Punkt öffnet Auswahl, Lautsprecher, Stumm (* lang), Halten/Fortsetzen, Ziffern = Tastentöne (Mailbox-Menü)
+- [ ] Im Gespräch: hoch/runter wählt die Handlung, Punkt führt sie aus, hoch auf dem Namen = Lautstärke; Lautsprecher, Stumm (* lang), Halten/Fortsetzen, Ziffern = Tastentöne (Mailbox-Menü)
 - [ ] Annehmen-Taste lang beim Klingeln = annehmen auf Lautsprecher (mit und ohne Helfer)
 - [ ] Während des Gesprächs Start-Taste, dann am Startbildschirm Zurück oder Annehmen-Taste: zurück im Gespräch (nicht in der Anrufliste)
 - [ ] Zweiter Anruf während des ersten (Anklopfen): Wechseln, Auflegen des richtigen Anrufs
@@ -29,7 +29,7 @@ machen“ im Assistenten.
 - [ ] Als Standard setzen; SMS empfangen bei geschlossenem App-Prozess (nach Neustart): gespeichert, **ein** Ton, Zähler am Startbildschirm
 - [ ] SMS senden: „Wird gesendet …“ wird zu gesendet; im Flugmodus „Nachricht nicht gesendet“ und „Erneut versuchen“
 - [ ] Lange SMS (> 160 Zeichen, Umlaute) kommt als eine Nachricht an
-- [ ] Schreibfeld mit TT9: Punkt sendet (oder bestätigt TT9 ein Wort?), hoch/runter zeilenweise, runter am Ende = Menü, Zurück = Entwurf (D in der Liste)
+- [ ] Schreibfeld mit TT9: Annehmen-Taste sendet, Punkt öffnet das Menü mit „Senden an“ (oder bestätigt TT9 ein Wort?), hoch/runter zeilenweise, runter am Ende = Menü, Zurück = Entwurf (D in der Liste)
 - [ ] „Empfänger bearbeiten“: Text zieht mit; Abbrechen lässt ihn als Entwurf beim alten Empfänger
 - [ ] Aus Kontakte (#) und Telefon („Nachricht senden“) öffnet sich unser Schreibfeld mit der Nummer
 - [ ] MMS/Gruppennachricht: es erscheint nur der Hinweis „MMS empfangen“ (bewusst)
@@ -56,9 +56,9 @@ machen“ im Assistenten.
 - [ ] Schlafenszeit an: zur Bettzeit Brummen, Nicht stören an (Favorit klingelt, anderer nicht, zweiter Anruf binnen 15 min klingelt), „Einschlafen mit …“ erscheint
 - [ ] Schlafenszeit + „WLAN und Daten aus“ / „Bildschirm dunkel, warm“: Helfer schaltet, morgens alles zurück wie vorher
 - [ ] Aufwachzeit: Wecker klingelt, Nicht stören endet, danach „Guten Morgen“ mit Wetter (vorher Wetter öffnen) und Terminen (vorher Kalender abgleichen)
-- [ ] Meldung „Nicht stören ist nicht erlaubt“ erscheint **nicht** (sonst fehlt `cmd notification allow_dnd`)
+- [ ] Meldung „Nicht stören ist nicht erlaubt“ erscheint **nicht** (sonst fehlt `cmd notification allow_dnd`, am MP02 der Benachrichtigungszugriff des Startbildschirms; er gilt erst nach einem Neustart)
 ### Kontakte
-- [ ] Liste lädt (über DAVx5 abgeglichene Kontakte sichtbar), Favoriten zuerst; T9-Suche „42725“ findet „Harald“
+- [ ] Liste lädt (über DAVx5 abgeglichene Kontakte sichtbar), Favoriten zuerst; Suche durch Mehrfachdruck findet „Harald“
 - [ ] Neuer Kontakt mit TT9: Name → runter → Nummer → Punkt speichert; erscheint in Punkts Kontakte-Datenbank (auch für Anruferkennung)
 - [ ] Bearbeiten: Name ändern, weitere Nummer; Löschen fragt nach; Favorit an/aus
 - [ ] Kurzwahl festlegen (Meldung ohne „(nur hier)“ = Recht vorhanden) → am Startbildschirm und im Wählfeld Taste lang
@@ -95,7 +95,7 @@ machen“ im Assistenten.
 
 ## Skripte
 - [ ] `bash einrichten.sh` auf frischem Telefon: alle Apps aus apps.txt, keine Rechte-Abfrage beim ersten Öffnen einer App
-- [ ] `release/bauen.sh` → Paket enthält 17 Apps (+ AnkiDroid, falls `ANKIDROID_APK` gesetzt), apps.txt, gemeinsam.sh; `installer.sh` aus dem entpackten Paket läuft durch
+- [ ] `release/bauen.sh` → Paket enthält 18 Apps (+ AnkiDroid, falls `ANKIDROID_APK` gesetzt), apps.txt, gemeinsam.sh; `installer.sh` aus dem entpackten Paket läuft durch
 - [ ] `release/deinstallieren.sh`: danach Punkts Startbildschirm, Telefon, SMS wieder da und Standard
 
 ## Weitere Prüfpunkte
@@ -105,10 +105,11 @@ machen“ im Assistenten.
 - [ ] Gespräch mit digitalem USB-C-Headset: Bildschirm darf nicht schwarz werden
 - [ ] Hören: Hörbuch mit mehreren Dateien bei ausgeschaltetem Bildschirm über ein Dateiende laufen lassen (Kapitelwechsel muss klappen); Schlaf-Timer 15 min testen
 - [ ] Sensor Startbildschirm: nach Neustart adb shell dumpsys sensorservice → Modus RESTRICTED, Beschleunigung nicht aktiv; Ohr-Erkennung im Gespräch geht trotzdem
-- [ ] Anruf: Annehmen-Taste lang → Lautsprecher? kurz → normal? Im Gespräch hoch/runter = Lautstärke? Optionsliste im Gespräch noch erreichbar? Hochheben einmal einschalten und testen
+- [ ] Anruf: Annehmen-Taste lang → Lautsprecher? kurz → normal? Im Gespräch hoch auf dem Namen = Lautstärke? Handlungen darunter erreichbar? Hochheben einmal einschalten und testen
 - [ ] Helfer › Anzeige: Helligkeit und Wärme auf der Punktskala wirken sofort; „Tag und Nacht: feste Zeiten“ schaltet zur eingestellten Zeit um
 - [ ] Helfer „SMS sichern“ → Rückfrage, dann Datei in Download, am Rechner öffnen
 - [ ] Helfer „Nächsten Wecker auslassen“: Wecker morgen früh überspringen, übermorgen klingelt er wieder
 - [ ] Tastenkürzel-Anleitung am Gerät gegenprüfen; welche Tasten hat das MP02 für Kontakte/Nachrichten/Auflegen (Punkts Code kennt lang Kontakte-Taste = neuer Kontakt, lang Nachrichten-Taste = Signal)
 - [ ] DAVx5: Abgleich-Intervall auf 4 h (Kalender, Kontakte) – spart Akku; bei Bedarf in der Kalender-App * drücken
 - [ ] Kalender: Termin mit Erinnerung 5 min vorher in iCloud anlegen, * drücken, Telefon weglegen – kommt die Erinnerung?
+- [ ] Kalender: am MP02 einen Testtermin anlegen, ändern, löschen – erscheint jede Änderung am iPhone, und bleibt eine am iPhone ergänzte Notiz stehen?

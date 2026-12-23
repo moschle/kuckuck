@@ -16,6 +16,7 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
    circle for unread, a hairline between commands and content.
    A selectable row ends in a circle, a ring when off and filled when on (14 across, stroke 2, as in the original; its
    files are called “checkbox” but show circles). A choice list opens on the value that is set, under a white title.
+   Playback: a filled triangle while playing, two bars when paused, as tall as the digits of the line, never the word.
    The number of unread messages stands in an outlined circle at the right end of the row; on the idle screen the
    number is part of the sentence.
 7. **Numbers are set large:** time, timer, volume, brightness as big digits, not as a list.
@@ -26,7 +27,7 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
 
 **kuckuck's own design (opt-in).** The rules above are the default. Level 3 of the installer and Settings › Display ›
 Design offer kuckuck's own language of dots instead, as one choice and with any signal colour, white included:
-a row of dots instead of a number for a level (brightness, warmth, volume). The idle screen has no dot or circle
+a row of dots instead of a number for a level (brightness, warmth); volume is only the large number. The idle screen has no dot or circle
 in either design: only notifications stand there, so a mark adds nothing.
 
 Colours: ground `#000e00`, selected white, the rest white at 50 %.

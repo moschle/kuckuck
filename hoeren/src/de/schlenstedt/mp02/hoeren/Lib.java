@@ -368,6 +368,20 @@ final class Lib {
         return t;
     }
 
+    /** Interpret (Musik) bzw. Autor (Hoerbuch) aus den Daten in der Datei, "" wenn nichts drinsteht. Nicht im UI-Faden aufrufen. */
+    static String interpret(String datei, boolean buch) {
+        android.media.MediaMetadataRetriever m = new android.media.MediaMetadataRetriever();
+        try {
+            m.setDataSource(datei);
+            int kuenstler = android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST, album = android.media.MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST;
+            // Hoerbuch: der Autor steht im Album-Interpreten; „Interpret“ ist dort oft, wer vorliest
+            int[] felder = buch ? new int[]{android.media.MediaMetadataRetriever.METADATA_KEY_AUTHOR, album, kuenstler} : new int[]{kuenstler, album};
+            for (int f : felder) { String s = m.extractMetadata(f); if (s != null && !s.trim().isEmpty()) return s.trim(); }
+        } catch (Exception ignored) {
+        } finally { try { m.release(); } catch (Exception ignored) { } }
+        return "";
+    }
+
     static String time(long ms) {
         long s = Math.max(0, ms / 1000);
         return s >= 3600 ? String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)

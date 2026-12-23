@@ -26,7 +26,6 @@
     <string name="cancel">Abbrechen</string>
     <string name="add_number_to">Nummer hinzufügen zu</string>
     <string name="type_digits">Ziffern tippen</string>
-    <string name="search_for">Suche %1$s</string>
     <string name="favorite_prefix">Favorit ·\u0020</string>
     <string name="no_number">keine Nummer</string>
     <string name="nothing_found">Nichts gefunden</string>
@@ -55,7 +54,6 @@
     <string name="only_here">\u0020(nur hier)</string>
     <string name="no_mail_app">Keine Mail-App</string>
     <string name="remove_speed_dial_n">Kurzwahl %1$d entfernen</string>
-    <string name="type_digits_help">Ziffern tippen: 2 = abc, 3 = def …</string>
     <string name="delete_name">Kontakt löschen?</string>
     <string name="name_deleted">%1$s gelöscht</string>
     <string name="delete_not_allowed">Löschen nicht erlaubt</string>
@@ -66,4 +64,36 @@
     <string name="share_sms">Via SMS teilen</string>
     <string name="copy_sim">Auf Telefon/SIM kopieren</string>
     <string name="sim_not_possible">Auf die SIM schreiben kann auf diesem Telefon nur die eingebaute Kontakte-App</string>
+    <string name="sync_off">Kein Abgleich</string>
+    <string name="sync_turn_on">Einschalten</string>
+    <string name="sync_turn_off">Ausschalten</string>
+    <string name="sync_open_calendar">Kalender öffnen</string>
+    <string name="sync_no_calendar">Kalender von kuckuck fehlt</string>
+    <string name="sync_no_login">Im Kalender anmelden</string>
+    <string name="sync_no_book">Kein Adressbuch</string>
+    <string name="sync_password">Falsches Passwort</string>
+    <string name="sync_clock">Uhr nicht gestellt</string>
+    <string name="sync_failed">Fehler: %1$s</string>
+    <string name="sync_no_backup">Sicherung unvollständig</string>
+    <string name="sync_running">Gleicht ab …</string>
+    <string name="sync_status">%1$d Kontakte · %2$s</string>
+    <string name="sync_now">Jetzt abgleichen</string>
+    <string name="sync_waiting">%1$d Kontakte, %2$d warten</string>
+    <string name="sync_conflict">Was gilt?</string>
+    <string name="sync_two_names">Welcher Name gilt?</string>
+    <string name="sync_deleted_there">In iCloud gelöscht</string>
+    <string name="sync_keep">Behalten</string>
+    <string name="sync_phone">Dieses Telefon</string>
+    <string name="sync_gone_there">Fehlen in iCloud</string>
+    <string name="sync_gone_here">Hier gelöscht</string>
+    <string name="sync_restore">Zurückholen</string>
+    <string name="sync_delete_here">%1$d am Telefon löschen?</string>
+    <string name="sync_delete_there">%1$d in iCloud löschen?</string>
+    <string name="sync_send_question">Änderungen senden?</string>
+    <string name="sync_off_question">%1$d Kontakte entfernen?</string>
+    <string name="sync_send">An iCloud senden</string>
+    <string name="sync_on">An</string>
+    <string name="sync_is_off">Aus</string>
+    <string name="sync_merge">Zusammenführung unvollständig</string>
+    <string name="sync_check">%1$d prüfen</string>
 </resources>

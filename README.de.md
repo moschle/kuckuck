@@ -61,7 +61,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Anrufe | Ohne Näherungssensor blieb der Bildschirm am Ohr an | Bewegungssensor sperrt Bildschirm und Tasten – *im Test* |
 
 **Bekannte Probleme**
-- Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Lösungsvorschlag in #13, in Prüfung.
+- Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Seit #13 umgeht die App den Fehler; dafür bleibt der Prozessor beim Abspielen wach (mehr Akkuverbrauch).
 - Entsperren (2.0.3) ist experimentell: Es löscht alle Daten. Hängt das MP02 danach, hilft `retten.sh` (Fastboot-Tastenkombination, erst an einem Gerät beobachtet).
 - Der Chat braucht eine eigene Matrix-Gateway (`server/mp02-gateway`); ohne sie hat er keinen Server.
 - Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02. Die Neuerungen aus 2.2 für andere Telefone liefen nur im Emulator (480×640 und 640×960), nicht auf einem echten Qin.
@@ -75,15 +75,16 @@ Stand: alle Apps bauen; am Gerät gelaufen sind bisher nur die älteren (siehe `
 | Ordner | App | Zweck |
 |---|---|---|
 | `start/` | Startbildschirm | Uhr, Menü (Reihenfolge und sichtbare Apps einstellbar), Statusmenü, Benachrichtigungen wie bei Punkt und von Apps – ohne Dauer-Sensor; eigene Apps vor Punkts Apps |
-| `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch (hoch/runter = Lautstärke) |
-| `kontakte/` | Kontakte | T9-Suche, Favoriten, Kurzwahl 2–9 (gilt auch am Startbildschirm und im Wählfeld) |
+| `telefon/` | Telefon | Standard-Telefon-App: Wählfeld, Anrufliste, Gespräch mit Halten, Vorlagen beim Ablehnen, „Später erinnern“ |
+| `kontakte/` | Kontakte | Suche (Androids Kontaktsuche, Buchstaben durch Mehrfachdruck), Favoriten, Kurzwahl 2–9 (gilt auch am Startbildschirm und im Wählfeld), Abgleich mit iCloud (CardDAV) |
 | `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen; MMS werden nur gemeldet |
-| `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Schlafenszeit, „Guten Morgen“ |
+| `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Weltuhr, Schlafenszeit, „Guten Morgen“ |
 | `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen` |
 | `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone, ersetzt dort Punkts eigenen) |
-| `kalender/` | Kalender | iCloud per CalDAV, Erinnerungen; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
+| `kalender/` | Kalender | iCloud per CalDAV: ansehen, anlegen, ändern, löschen; Erinnerungen; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
 | `karte/` | Karten | Dunkle Karte, Suche nach Orten und Haltestellen, Fußwege, Verbindungen mit Bus und Bahn auf der Karte (Transitous, Echtzeit), Abfahrtstafeln; GPS nur, solange sie offen ist |
-| `wetter/` | Wetter | Jetzt, 24 Stunden, 7 Tage; `0` = Wetter hier |
+| `wetter/` | Wetter | Jetzt, 24 Stunden mit Regen, 10 Tage, mehrere Orte; `0` = Wetter hier |
+| `begleiter/` | kuckuck für den Mac | Begleit-App: Musik, Hörbücher, Podcasts, Karten und Zugänge per Kabel aufs Telefon ([mehr](begleiter/README.md)) |
 | `hoeren/` | Hören | Hörbücher (Ordner „Hörbücher“) und Podcasts (`Podcasts/feeds.txt`); Wiedergabe über den Audiochip; neue Folgen nur im WLAN beim Laden |
 | `fokus/` | Fokus | Atmen, Meditation, Pomodoro, Klangräume (`/sdcard/Klangraeume`, Schlaf-Timer) – Wartezeit über den Systemwecker |
 | `diktat/` | Diktat | Sprachnotizen als .m4a in „Sprachnotizen“ |
@@ -109,6 +110,7 @@ Getestet nur auf dem Punkt MP02. Die anderen sollten laufen (Android 8 oder neue
 
 ## Wie die Apps zusammenarbeiten
 - **Telefon ↔ Kontakte ↔ Nachrichten:** „Nachricht senden“, „Nummer speichern“, „Kontakt anzeigen“, „Anrufen“ gehen immer zuerst an die eigene App (`common/…/Apps.java`), sonst an Punkts.
+- **Kalender → Kontakte:** Der Abgleich mit iCloud nutzt die Anmeldung aus dem Kalender (`Anmeldung.java`, lesbar nur für Apps mit derselben Signatur). Prüfen ohne echtes Konto: `tools/carddav/probe.py` im Emulator.
 - **Kurzwahl:** Kontakte schreibt `Settings.Global mp02_kurz2…9`; Startbildschirm und Wählfeld lesen sie.
 - **Gemeinsame Dateien unter `/sdcard/MP02/`:** `wetter.txt` (schreibt Wetter beim Laden), `heute.txt` (schreibt Kalender beim Abgleich) – beide liest „Guten Morgen“ im Wecker; `ort.txt` (letzte Position, schreiben und lesen Karten und Wetter); `zuhause.txt` (Heimatadresse: Karten speichert sie aus dem Menü eines Treffers und führt mit 0 nach Hause).
 - **Schlafenszeit (Wecker):** Nicht stören setzt der Wecker selbst; Funk aus und Bildschirm dunkel/warm erledigt der Helfer (Empfänger `Schlafenszeit`, nur für Apps mit derselben Signatur); „Einschlafen mit …“ startet Fokus (Klangraum) oder Hören (Hörbuch) mit Schlaf-Timer.
@@ -127,7 +129,8 @@ Benötigt lokal `sdk/` (android-27, build-tools 34) und `sdk/lambdastub/out`.
 | `release/bauen.sh` | Paket für andere: `release/dist/mp02-rebirth-<version>.zip` |
 | `release/installer.sh` | geführter Einrichtungsassistent im Paket |
 | `release/deinstallieren.sh` | alles entfernen, Punkts Apps wieder einschalten |
-| `release/gemeinsam.sh` | App-Liste lesen, Rechte, Einstellungen – von allen Skripten eingebunden |
+| `release/zurueck.sh` | Rückweg zu Punkts System aus der eigenen Sicherung (spielt zurück und löscht die Daten in einem) |
+| `release/gemeinsam.sh`, `release/sicher.sh` | App-Liste, Rechte, Einstellungen – von allen Skripten eingebunden; Prüfungen vor dem Flashen |
 
 ## Systemänderungen
 **Entsperren ist Pflicht, auch für die Apps.** Punkts Firmware (`ro.build.type=user`) verweigert `adb install` mit

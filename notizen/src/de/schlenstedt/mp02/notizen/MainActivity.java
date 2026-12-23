@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.notizen;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.MediaScannerConnection;
@@ -22,6 +21,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import de.schlenstedt.mp02.ui.Apps;
+import de.schlenstedt.mp02.ui.Bestaetigung;
 import de.schlenstedt.mp02.ui.Eingabe;
 import de.schlenstedt.mp02.ui.Punkt;
 import java.io.BufferedReader;
@@ -47,11 +47,11 @@ import java.util.concurrent.Executors;
 /**
  * Notizen wie das Punkt-Original (SimNote), aber als einfache .txt-Dateien in /sdcard/Notizen (per USB lesbar, abgleichbar).
  * Liste: Alles löschen, Neue Notiz, dann die Notizen. Punkt = lesen; lesen: hoch/runter blaettert (2 Zeilen bleiben),
- * runter am Ende oder Punkt = Menue (Bearbeiten, Als SMS senden, Löschen).
+ * runter am Ende oder Punkt = Menue (Bearbeiten, Erinnerung, Als SMS senden, Löschen).
  * Schreiben: hoch/runter bewegt den Cursor zeilenweise (im Original nur zeichenweise), unten weiter oder Punkt = Menue
  * (Speichern, Löschen), oben im Menue = zurueck ins Feld; Zurueck speichert.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final File DIR = new File(Environment.getExternalStorageDirectory(), "Notizen");
     static final int LISTE = 0, LESEN = 1, SCHREIBEN = 2, MENUE = 3;
 
@@ -64,6 +64,9 @@ public class MainActivity extends Activity {
     Eingabe feld;
     LinearLayout box;
     TextView titel, toast;
+    Bestaetigung haken;
+    File waehle;     // nach dem Speichern steht die Auswahl auf dieser Notiz
+    int ersteWahl;   // im Menue: 1, wenn der Notiztext als stille Zeile darueber steht
     int modus = LISTE, selListe = -1;
     File offen; // gelesene bzw. bearbeitete Notiz; null = neue
     Wahl wahl;
@@ -115,6 +118,8 @@ public class MainActivity extends Activity {
         root.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         root.addView(titel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        haken = new Bestaetigung(this);
+        root.addView(haken);
         setContentView(root);
         toast.setVisibility(View.GONE);
         if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
@@ -157,10 +162,13 @@ public class MainActivity extends Activity {
         h.postDelayed(toastWeg, 3000);
     }
 
-    void menue(String t, List<String> e, int sel, Wahl w, Runnable zurueck, Runnable hoch) {
+    /** still = grauer Notiztext ueber der ersten Wahl, wie in Punkts Menue; nicht waehlbar. */
+    void menue(String t, String still, List<String> e, int sel, Wahl w, Runnable zurueck, Runnable hoch) {
         List<Punkt.Item> it = new ArrayList<>();
+        ersteWahl = still == null || still.isEmpty() ? 0 : 1;
+        if (ersteWahl == 1) { Punkt.Item s = new Punkt.Item(still); s.still = true; it.add(s); }
         for (String s : e) it.add(new Punkt.Item(s));
-        liste.set(it, sel);
+        liste.set(it, sel + ersteWahl);
         liste.hint = "";
         titel.setText(""); liste.ueberschrift = t == null || t.isEmpty() ? null : t;   // Titel wie bei Punkt direkt ueber der Auswahl
         if (e.size() == 2 && e.contains(getString(R.string.no)) && e.contains(getString(R.string.yes))) { liste.frage = t; titel.setText(""); }   // Rueckfrage wie bei Punkt: grauer Grund
@@ -186,7 +194,13 @@ public class MainActivity extends Activity {
         return getString(R.string.empty_note);
     }
 
-    String datum(File f) { return new SimpleDateFormat(getString(R.string.date_time_pattern), Locale.getDefault()).format(new Date(f.lastModified())); }
+    static final String ZEIT = "yyyy-MM-dd_HH-mm-ss";
+
+    /** Wann angelegt: steht im Dateinamen; fremde Dateien nach ihrer Aenderungszeit. */
+    static String angelegt(File f) {
+        String n = f.getName();
+        return n.matches("\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d.*") ? n.substring(0, 19) : new SimpleDateFormat(ZEIT, Locale.ROOT).format(new Date(f.lastModified()));
+    }
 
     void scan(File f) { MediaScannerConnection.scanFile(getApplicationContext(), new String[]{f.getPath()}, null, null); } // per USB sichtbar
 
@@ -198,14 +212,17 @@ public class MainActivity extends Activity {
     void fuellen(final int sel) {
         bg.execute(() -> {
             List<File> l = new ArrayList<File>(Arrays.asList(dateien()));
-            Collections.sort(l, (a, c) -> Long.compare(c.lastModified(), a.lastModified()));
+            Collections.sort(l, (a, c) -> angelegt(c).compareTo(angelegt(a)));   // wie bei Punkt: Bearbeiten verschiebt nicht
             final List<Punkt.Item> it = new ArrayList<>();
             it.add(new Punkt.Item(getString(R.string.delete_all), null, "alle"));
             it.add(new Punkt.Item(getString(R.string.new_note), null, "neu"));
-            for (File x : l) it.add(new Punkt.Item(titel(x), datum(x), x));
+            for (File x : l) it.add(new Punkt.Item(titel(x), null, x));
             runOnUiThread(() -> {
                 if (modus != LISTE) return;
-                liste.set(it, sel < 0 ? (it.size() > 2 ? 2 : 1) : sel);
+                int s = sel < 0 ? 1 : sel;   // wie bei Punkt: beginnt auf „Neue Notiz“
+                for (int i = 2; waehle != null && i < it.size(); i++) if (waehle.equals(it.get(i).tag)) s = i;
+                waehle = null;
+                liste.set(it, s);
                 liste.trenner = 2; // Linie unter „Neue Notiz“ wie bei Punkt
                 liste.hint = "";
             });
@@ -220,8 +237,8 @@ public class MainActivity extends Activity {
         offen = f;
         List<String> b = new ArrayList<>();
         List<Integer> a = new ArrayList<>();
-        b.add(datum(f)); a.add(1);
         b.add(lesen(f)); a.add(0);
+        seite.fuss = getString(R.string.edit);
         seite.set(b, a, amEnde ? Seite.ENDE : Seite.ANFANG);
         zeige(LESEN);
     }
@@ -229,7 +246,7 @@ public class MainActivity extends Activity {
     void leseMenue() {
         final File f = offen;
         final String bearbeiten = getString(R.string.edit), alsSms = getString(R.string.send_as_sms), erinnerung = getString(R.string.add_reminder);
-        menue(null, Arrays.asList(bearbeiten, alsSms, erinnerung, getString(R.string.delete)), 0, e -> {
+        menue(null, titel(f), Arrays.asList(bearbeiten, erinnerung, alsSms, getString(R.string.delete)), 0, e -> {
             if (e.equals(bearbeiten)) schreiben(f);
             else if (e.equals(erinnerung)) {   // wie Punkt: Erinnerung zur Notiz, gestellt in der Uhr (klingelt mit dem Notiztitel)
                 String t = lesen(f).trim(); int nl = t.indexOf('\n'); if (nl > 0) t = t.substring(0, nl); if (t.length() > 40) t = t.substring(0, 40);
@@ -238,19 +255,19 @@ public class MainActivity extends Activity {
             else if (e.equals(alsSms)) {
                 oeffnen(f, true);
                 if (!Apps.starte(this, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", lesen(f)), Apps.NACHRICHTEN)) melde(getString(R.string.no_messages_app));
-            } else loeschenFragen(f, () -> oeffnen(f, true));
+            } else loeschenFragen(f, this::leseMenue);
         }, () -> oeffnen(f, true), () -> oeffnen(f, true));
     }
 
     void loeschenFragen(final File f, final Runnable nein) {
         final String ja = getString(R.string.yes);
-        menue(getString(R.string.delete_note_q), Arrays.asList(ja, getString(R.string.no)), 0, e -> { // wie bei Punkt: „Notiz löschen?“ mit Ja vorn
+        menue(getString(R.string.delete_note_q), null, Arrays.asList(ja, getString(R.string.no)), 0, e -> { // wie bei Punkt: „Notiz löschen?“ mit Ja vorn
             if (!e.equals(ja)) { nein.run(); return; }
             boolean weg = f == null || f.delete();
             if (f != null && weg) scan(f);
             selListe = Math.max(1, selListe - 1);
             zurListe();
-            melde(getString(weg ? R.string.deleted : R.string.delete_failed));
+            if (!weg) melde(getString(R.string.delete_failed));   // sonst wie bei Punkt ohne Meldung
         }, nein, null);
     }
 
@@ -266,9 +283,10 @@ public class MainActivity extends Activity {
     void schreibMenue() {
         final String t = feld.getText().toString();
         final String sichern = getString(R.string.save);
-        menue(null, Arrays.asList(sichern, getString(R.string.delete)), 0, e -> {
+        menue(null, t.trim().split("\n")[0], Arrays.asList(sichern, getString(R.string.delete)), 0, e -> {
             if (e.equals(sichern)) speichern(true);
-            else loeschenFragen(offen, () -> { zeige(SCHREIBEN); feld.setText(t); feld.setSelection(t.length()); });
+            else if (offen == null) zurListe();   // noch nichts gespeichert: wie bei Punkt ohne Rueckfrage
+            else loeschenFragen(offen, this::schreibMenue);
         }, () -> zeige(SCHREIBEN), () -> zeige(SCHREIBEN));
     }
 
@@ -280,13 +298,13 @@ public class MainActivity extends Activity {
             return;
         }
         if (!DIR.exists() && !DIR.mkdirs()) { melde(getString(R.string.storage_unreachable)); return; }
-        if (offen == null) offen = new File(DIR, new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + ".txt");
+        if (offen == null) offen = new File(DIR, new SimpleDateFormat(ZEIT, Locale.ROOT).format(new Date()) + ".txt");
         boolean ok;
         try (OutputStream o = new FileOutputStream(offen)) { o.write(t.getBytes(StandardCharsets.UTF_8)); ok = true; }
         catch (IOException e) { ok = false; }
         scan(offen);
         if (!schliessen) return;
-        if (ok) { zurListe(); melde(getString(R.string.saved)); }   // wie Punkt: zurueck zur Liste, „Notiz gespeichert“
+        if (ok) { waehle = offen; zurListe(); haken.zeige(getString(R.string.saved)); }   // wie Punkt: zurueck zur Liste, „Notiz gespeichert“
         else { zurListe(); melde(getString(R.string.save_failed)); }
     }
 
@@ -299,11 +317,13 @@ public class MainActivity extends Activity {
     // ---------- Tasten ----------
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
-            if (c == KeyEvent.KEYCODE_DPAD_CENTER) { schreibMenue(); return true; }
+            boolean leer = feld.getText().toString().trim().isEmpty();   // leeres Blatt: kein Menue, wie bei Punkt
+            if (c == KeyEvent.KEYCODE_DPAD_CENTER) { if (!leer) schreibMenue(); return true; }
             if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_CALL) { speichern(true); return true; }   // Anruftaste speichert wie bei Punkt
-            if (c == KeyEvent.KEYCODE_DPAD_DOWN && zeile(false) >= zeile(true)) { schreibMenue(); return true; }
+            if (c == KeyEvent.KEYCODE_DPAD_DOWN && zeile(false) >= zeile(true)) { if (!leer) schreibMenue(); return true; }
         }
         return super.dispatchKeyEvent(e);
     }
@@ -323,7 +343,7 @@ public class MainActivity extends Activity {
         Punkt.Item it = liste.current();
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP:
-                if (modus == MENUE && liste.selected() == 0 && menueHoch != null) { menueHoch.run(); return true; }
+                if (modus == MENUE && liste.selected() == ersteWahl && menueHoch != null) { menueHoch.run(); return true; }
                 liste.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
             case KeyEvent.KEYCODE_BACK:
@@ -345,10 +365,11 @@ public class MainActivity extends Activity {
                 if ("neu".equals(it.tag)) schreiben(null);
                 else if ("alle".equals(it.tag)) {
                     final String ja = getString(R.string.yes);
-                    menue(getString(R.string.delete_all_q), Arrays.asList(getString(R.string.no), ja), 0, x -> {
+                    menue(getString(R.string.delete_all_q), null, Arrays.asList(getString(R.string.no), ja), 0, x -> {
                         if (x.equals(ja)) for (File f : dateien()) if (f.delete()) scan(f);
                         selListe = 1;
                         zurListe();
+                        if (x.equals(ja)) haken.zeige(getString(R.string.all_deleted));
                     }, this::zurListe, null);
                 } else oeffnen((File) it.tag, false);
                 return true;

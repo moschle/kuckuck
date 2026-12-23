@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.karten;
 
-import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -33,7 +32,7 @@ import org.json.JSONArray;
  * dann 1 nochmal · 2 schwer · 3 gut · 4 leicht (fehlt ein Knopf, gilt die Taste nicht); hoch/runter blaettert langen Text.
  * Laeuft nur, solange sie offen ist; kein Netz, kein Hintergrund.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String AUTH = "com.ichi2.anki.flashcards";
     static final String PERM = "com.ichi2.anki.permission.READ_WRITE_DATABASE";
     static final Uri DECKS = Uri.parse("content://" + AUTH + "/decks");
@@ -338,15 +337,15 @@ public class MainActivity extends Activity {
             super(c);
             setFocusable(true);
             setDefaultFocusHighlightEnabled(false);
-            big.setTypeface(Punkt.FONT); big.setTextSize(Punkt.ROW_T * 1.1f * k);
-            small.setTypeface(Punkt.FONT); small.setColor(Punkt.DIM); small.setTextSize(16 * k);
+            big.setTypeface(Punkt.FONT); big.setTextSize(Punkt.ROW_T * k);
+            small.setTypeface(Punkt.FONT); small.setColor(Punkt.DIM); small.setTextSize(Punkt.ROW_T * k);
             line.setColor(Punkt.FAINT);
         }
 
         void scroll(int d) { top = Math.max(0, top + d * (int) (Punkt.ROW_H * k)); invalidate(); }
 
         @Override protected void onDraw(Canvas c) {
-            int w = getWidth() - 2 * Punkt.FOCUS_X - 6, foot = (int) (26 * k), gap = (int) (14 * k);
+            int w = getWidth() - 2 * Punkt.FOCUS_X - 6, foot = (int) (40 * k), gap = (int) (14 * k);
             big.setColor(Punkt.FG);
             StaticLayout q = new StaticLayout(frage, big, w, Layout.Alignment.ALIGN_CENTER, 1f, 0f, false);
             StaticLayout a = offen ? new StaticLayout(antwort, big, w, Layout.Alignment.ALIGN_CENTER, 1f, 0f, false) : null;
@@ -369,7 +368,9 @@ public class MainActivity extends Activity {
             StringBuilder sb = new StringBuilder();
             if (!offen) sb.append(getString(R.string.dot_answer));
             else for (int i = 1; i <= 4; i++) { String l = label(i); if (l != null) sb.append(sb.length() > 0 ? " · " : "").append(l); }
-            c.drawText(Punkt.fit(small, sb.toString(), getWidth() - 12), 6, getHeight() - 8 * k, small);
+            small.setTextSize(Punkt.ROW_T * k);   // vier Antworten muessen ganz zu lesen sein
+            for (float g = Punkt.ROW_T; g > 14 && small.measureText(sb.toString()) > getWidth() - 2 * Punkt.FOCUS_X; ) small.setTextSize(--g * k);
+            c.drawText(Punkt.fit(small, sb.toString(), getWidth() - 2 * Punkt.FOCUS_X), Punkt.FOCUS_X, getHeight() - 14 * k, small);
         }
     }
 }

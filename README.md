@@ -66,7 +66,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Calls | No proximity sensor: screen on at the ear | motion sensor locks screen and keys – *testing* |
 
 **Known issues**
-- Audio: on the MP02 music can go silent after a track change (offload output reopened). Workaround proposed in #13, under review.
+- Audio: on the MP02 music can go silent after a track change (offload output reopened). Since #13 the app works around it; the cost is that the CPU stays awake during playback (more battery use).
 - Unlocking (2.0.3) is experimental: it erases all data. If the MP02 hangs afterwards, `retten.sh` helps (fastboot key combination, observed on one device so far).
 - Chat needs your own Matrix gateway (`server/mp02-gateway`); without it the chat has no server.
 - Example phones below are untested; only the Punkt MP02 has been tested. The 2.2 features for other phones were tried in the emulator only (480×640 and 640×960), not on a real Qin.
@@ -79,15 +79,16 @@ The single list of all apps is `apps.txt` (folder, package name, build, scope); 
 | Folder | App | Purpose |
 |---|---|---|
 | `start/` | Home screen | clock, menu (order and visible apps adjustable), status menu, notifications like Punkt's and from apps – no constant sensor; own apps before Punkt's |
-| `telefon/` | Phone | default phone app: dial pad, call log, in-call screen (up/down = volume) |
-| `kontakte/` | Contacts | T9 search, favourites, speed dial 2–9 (also on the home screen and in the dial pad) |
+| `telefon/` | Phone | default phone app: dial pad, call log, in-call screen with hold, reply templates when rejecting, "remind me later" |
+| `kontakte/` | Contacts | Search (Android's contact search, letters by multi-tap), favourites, speed dial 2–9 (also on the home screen and in the dial pad), iCloud sync (CardDAV) |
 | `nachrichten/` | Messages | default SMS app: bubbles, drafts, templates; MMS are only announced |
 | `wecker/` | Alarms | alarms (fade in, pre-alarm, snooze), timer, stopwatch, world clock, bedtime, "Good morning" |
 | `notizen/` | Notes | plain .txt files in `/sdcard/Notizen` |
 | `rechner/` | Calculator | keys-only calculator (for other phones, replaces their own) |
-| `kalender/` | Calendar | iCloud via CalDAV, reminders; in an event `#` = connection there, `5` = place on the map |
+| `kalender/` | Calendar | iCloud via CalDAV: view, create, change, delete; reminders; in an event `#` = connection there, `5` = place on the map |
 | `karte/` | Maps | dark map, search for places and stops, walking routes, public transport on the map (Transitous, real time), departure boards; GPS only while open |
 | `wetter/` | Weather | places list, 24 hours with rain, 10 days; `0` = weather here |
+| `begleiter/` | kuckuck for Mac | companion app: music, audiobooks, podcasts, cards and logins to the phone by cable ([more](begleiter/README.md)) |
 | `hoeren/` | Audio | audiobooks (folder "Hörbücher") and podcasts (`Podcasts/feeds.txt`); new episodes only on Wi-Fi while charging |
 | `fokus/` | Focus | breathing, meditation, pomodoro, soundscapes (`/sdcard/Klangraeume`, sleep timer) |
 | `diktat/` | Dictation | voice notes as .m4a in "Sprachnotizen" |

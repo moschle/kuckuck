@@ -11,7 +11,6 @@
     <string name="new_note">New note</string>
     <string name="save">Save</string>
     <string name="empty_note">(empty)</string>
-    <string name="date_time_pattern">M/d/yyyy HH:mm</string>
     <string name="delete_all">Delete all</string>
     <string name="edit">Edit</string>
     <string name="send_as_sms">Send as SMS</string>
@@ -20,12 +19,12 @@
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="delete_note_q">Delete note?</string>
-    <string name="deleted">Deleted</string>
     <string name="delete_failed">Deleting not possible</string>
     <string name="storage_unreachable">Storage not reachable</string>
-    <string name="saved">Saved</string>
+    <string name="saved">Note saved</string>
     <string name="save_failed">Saving not possible</string>
     <string name="delete_all_q">Delete all notes?</string>
     <string name="add_reminder">Add reminder</string>
     <string name="no_clock_app">No clock app</string>
+    <string name="all_deleted">All deleted</string>
 </resources>

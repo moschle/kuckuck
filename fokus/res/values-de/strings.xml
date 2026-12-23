@@ -23,7 +23,7 @@
     <string name="no_sounds_sub">ogg/mp3/m4a nach /sdcard/Klangraeume legen</string>
     <string name="hint_sounds">Punkt spielen · 4/6 Timer · 0 Stopp</string>
     <string name="breathe">Atmen</string>
-    <string name="breaths_per_min">%1$d Atemzüge pro Minute · 4/6</string>
+    <string name="breaths_per_min">%1$d Atemzüge pro Minute</string>
     <string name="meditation_n">Meditation %1$d</string>
     <string name="pomodoro">Pomodoro</string>
     <string name="pomodoro_sub">25 min Arbeit, 5 min Pause</string>

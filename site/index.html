@@ -175,7 +175,7 @@ footer{border-top:2px solid var(--ink)}
 
 <section id="apps"><div class="w">
   <h2>Apps</h2>
-  <p class="t dim" style="margin:0 0 40px">Was mir im Alltag fehlte, habe ich dazugebaut, im Stil von Punkt und so sparsam wie möglich. Im Hintergrund läuft nur der Kalenderabgleich alle vier Stunden, und Podcasts laden, wenn das Telefon ruht.</p>
+  <p class="t dim" style="margin:0 0 40px">Was mir im Alltag fehlte, habe ich dazugebaut, im Stil von Punkt und so sparsam wie möglich. Im Hintergrund läuft nur der Abgleich mit iCloud: der Kalender alle vier Stunden, die Kontakte zweimal am Tag, wenn du sie eingeschaltet hast. Podcasts laden, wenn das Telefon ruht.</p>
   <div class="apps" id="appl"><div><img class="bs" src="bilder/start.png" width="320" height="240" loading="lazy" alt="Bildschirm: Startbildschirm"><h3>Startbildschirm</h3><p>Uhrzeit, Datum und was wartet. Punkt öffnet das Menü, die Ziffern wählen.</p></div><div><img class="bs" src="bilder/menue.png" width="320" height="240" loading="lazy" alt="Bildschirm: Menü"><h3>Menü</h3><p>Alle Apps in einer Liste, die Auswahl groß auf dem Goldenen Schnitt.</p></div><div><img class="bs" src="bilder/telefon.png" width="320" height="240" loading="lazy" alt="Bildschirm: Telefon"><h3>Telefon</h3><p>Anrufliste und Wählen wie bei Punkt; OK führt in die Auswahl, Anrufen, SMS, Speichern.</p></div><div><img class="bs" src="bilder/faden.png" width="320" height="240" loading="lazy" alt="Bildschirm: Nachrichten"><h3>Nachrichten</h3><p>SMS als Verlauf mit Blasen, Vorlagen für schnelle Antworten. Die Anruftaste sendet.</p></div><div><img class="bs" src="bilder/kontakte.png" width="320" height="240" loading="lazy" alt="Bildschirm: Kontakte"><h3>Kontakte</h3><p>Suche über die Zifferntasten, Favoriten und Kurzwahl.</p></div><div><img class="bs" src="bilder/notizen.png" width="320" height="240" loading="lazy" alt="Bildschirm: Notizen"><h3>Notizen</h3><p>Textnotizen als .txt im Ordner „Notizen“. Die Anruftaste speichert.</p></div><div><img class="bs" src="bilder/uhr.png" width="320" height="240" loading="lazy" alt="Bildschirm: Uhr"><h3>Uhr</h3><p>Wecker, Weltuhr, Timer, Stoppuhr und Schlafenszeit. Alle Punkt-Töne als Weckton.</p></div><div><img class="bs" src="bilder/wetter.png" width="320" height="240" loading="lazy" alt="Bildschirm: Wetter"><h3>Wetter</h3><p>Temperatur groß, daneben der Tag; darunter, wann es regnet. Runter zeigt die Woche.</p></div><div><img class="bs" src="bilder/karte.png" width="320" height="240" loading="lazy" alt="Bildschirm: Karte"><h3>Karte</h3><p>Dunkle Karte mit Standort und Ortssuche; zu Fuß oder mit Bus und Bahn.</p></div><div><img class="bs" src="bilder/verbindungen.png" width="320" height="240" loading="lazy" alt="Bildschirm: Verbindungen"><h3>Verbindungen</h3><p>Verbindungen in ganz Deutschland, die nächsten drei auf einen Blick.</p></div><div><img class="bs" src="bilder/fahrt.png" width="320" height="240" loading="lazy" alt="Bildschirm: Unterwegs"><h3>Unterwegs</h3><p>Der Weg auf der Karte, unten die nächste Anweisung.</p></div><div><img class="bs" src="bilder/hoeren.png" width="320" height="240" loading="lazy" alt="Bildschirm: Hören"><h3>Hören</h3><p>Hörbücher, Podcasts, Musik und Radio mit Kapiteln, Tempo und Schlaf-Timer.</p></div><div><img class="bs" src="bilder/fokus.png" width="320" height="240" loading="lazy" alt="Bildschirm: Fokus"><h3>Fokus</h3><p>Atmen mit einstellbarem Tempo und Vibration, Meditation und Pomodoro.</p></div><div><img class="bs" src="bilder/einstellungen.png" width="320" height="240" loading="lazy" alt="Bildschirm: Einstellungen"><h3>Einstellungen</h3><p>Aufgebaut wie Punkts Einstellungen, mit Farben, Signalfarbe, Ruhemodus und Sprache.</p></div></div>
   <div class="apps" style="margin-top:48px">
     <div><h3>Kalender</h3><p>Termine aus iCloud oder jedem anderen CalDAV-Kalender, mit Erinnerungen. # sucht im Termin die Verbindung zum Ort.</p></div>
@@ -279,7 +279,7 @@ const FX=[
   ['Dienst ohne Bauteil','Ein Qualcomm-Dienst suchte jede Sekunde nach einem Teil, das im MP02 nicht steckt.',T]]],
  ['Punkts Fehler: Telefonieren',[
   ['Namen in der Anrufliste','Punkts Anrufliste fragte das Telefonbuch für jeden Eintrag einzeln ab, schloss die Abfragen nie und verglich Nummern nur genau. Jetzt nutzt sie Androids Nummernsuche und räumt auf.',T],
-  ['Lautstärke im Gespräch','Sie war versteckt hinter zweimal hoch. Jetzt ändern hoch und runter sie direkt.',T],
+  ['Lautstärke im Gespräch','Sie war versteckt hinter zweimal hoch. Jetzt genügt einmal hoch, oder du wählst sie aus der Liste.',T],
   ['USB-C-Headsets im Gespräch','Der Audiotreiber kann es, nur Punkts Audio-Richtlinie meldete USB fürs Telefonieren nicht an.',T],
   ['Zweites Mikrofon','Die Rauschunterdrückung mit dem hinteren Mikrofon war vorbereitet, aber abgeschaltet. Ein Testabbild schaltet sie ein.',T],
   ['Bildschirm aus am Ohr','Ohne Annäherungssensor blieb der Bildschirm am Ohr an. Jetzt erkennt der Bewegungssensor im Gespräch die Haltung und sperrt Bildschirm und Tasten.',T],
@@ -380,7 +380,7 @@ const APPS=[
  ['Wetter',wetter(),'Die Temperatur groß, darunter die nächsten 24 Stunden als Linie und der Regen als graue Balken. Runter zeigt die Woche.'],
  ['Abfahrten',liste([['Verbindung','suchen'],['Leipzig Hbf'],['Leipzig, Augustusplatz']],0),'Abfahrtstafeln und Verbindungen in ganz Deutschland, auf Wunsch mit dem eigenen Standort als Start.'],
  ['Hören',liste([['Weiterhören','Die Nachrichten vom 12.12.2026'],['Musik'],['Hörbücher','3 Titel'],['Podcasts','5 Sendungen']],1),'Hörbücher, Podcasts, Musik und Radio mit Kapiteln, Tempo und Schlaf-Timer. Neue Folgen lädt es, wenn das Telefon ruht.'],
- ['Telefon',telefon(),'Wählen, Anrufliste und Gespräch wie bei Punkt. Im Gespräch ändern hoch und runter die Lautstärke.'],
+ ['Telefon',telefon(),'Wählen, Anrufliste und Gespräch wie bei Punkt. Beim Ablehnen geht auf Wunsch eine Vorlage als SMS hinaus.'],
  ['Nachrichten',nachrichten(),'SMS als Verlauf mit Blasen, Vorlagen für schnelle Antworten und einem Cursor, der zeilenweise springt.'],
  ['Diktat',liste([['Neue Aufnahme','Punkt startet'],['Fr. 11. Dez., 18:40'],['Do. 10. Dez., 07:15']],0),'Sprachnotizen mit einer Taste. Die Aufnahme läuft weiter, wenn der Bildschirm ausgeht.'],
  ['Fokus',liste([['Atmen','6 Atemzüge pro Minute · 4/6'],['Meditation 10'],['Meditation 20'],['Pomodoro']],0),'Atmen mit einstellbarem Tempo und Vibration, Meditation und Pomodoro.'],
@@ -391,10 +391,10 @@ const APPS=[
 
 const KB=[
  ['Startbildschirm',[['Ziffer','wählen'],['0 lang','+ für Ausland'],['1 lang','Mailbox'],['2–9 lang','Kurzwahl'],['Annehmen','Anrufliste']]],
- ['Telefonieren',[['Annehmen kurz','annehmen'],['Annehmen lang','auf Lautsprecher'],['hoch, runter','Lautstärke'],['Punkt','Auswahl im Gespräch'],['* lang','stumm'],['ans Ohr','Bildschirm aus']]],
- ['SMS',[['hoch, runter','Zeile im Text'],['halten','weiter in Zeilen'],['Punkt','senden, Entwurf']]],
+ ['Telefonieren',[['Annehmen kurz','annehmen'],['Annehmen lang','auf Lautsprecher'],['hoch, runter','Handlung wählen'],['hoch auf dem Namen','Lautstärke'],['* lang','stumm'],['ans Ohr','Bildschirm aus']]],
+ ['SMS',[['hoch, runter','Zeile im Text'],['halten','weiter in Zeilen'],['Annehmen','senden'],['Punkt','Menü: senden, Entwurf']]],
  ['Karten',[['Pfeile','verschieben'],['1 / 3','kleiner, größer'],['#','Ort oder Haltestelle suchen'],['2','Haltestellen, Abfahrten'],['0','nach Hause'],['7','zu Fuß / Bus und Bahn'],['4 / 6','frühere, spätere Verbindung'],['5','Rückfahrt']]],
- ['Hören',[['Punkt, 5','Start, Pause'],['4 / 6','30 s zurück, vor'],['1 / 3','Kapitel'],['7 / 9','Tempo'],['8','Schlaf-Timer']]],
+ ['Hören',[['Punkt, 5','Start, Pause'],['4 / 6','Titel oder Kapitel'],['1 / 3','30 s zurück, vor'],['7 / 9','Tempo'],['8','Schlaf-Timer']]],
  ['Kalender',[['hoch, runter','Tag'],['2 / 8','Woche'],['1 / 3','Monat'],['0','heute'],['#','Weg zum Termin']]],
  ['Wetter',[['runter','Woche'],['1 / 3','Ort wechseln'],['0','Wetter hier'],['*','neu laden']]],
  ['Diktat',[['Punkt','aufnehmen, abspielen'],['5','Pause'],['4 / 6','10 s zurück, vor'],['0 zweimal','löschen']]]
