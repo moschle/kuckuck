@@ -291,7 +291,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void bearbeiten(int sel) {
         global = false;
         List<Punkt.Item> it = new ArrayList<>();
-        it.add(wert(getString(R.string.time), String.format(Locale.ROOT, "%02d:%02d", w.h, w.m), "zeit"));
+        it.add(wert(getString(R.string.time), Punkt.uhr(this, w.h, w.m), "zeit"));
         it.add(wert(getString(R.string.repeat), Plan.tage(this, w.tage), "tage"));
         it.add(wert(getString(R.string.alarm_sound), w.ton.isEmpty() ? getString(R.string.as_default) : tonName(w.ton), "ton"));
         it.add(new Punkt.Item(getString(R.string.ringing_page), null, "klingeln"));
@@ -431,8 +431,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         boolean an = Schlaf.an(this);
         List<Punkt.Item> it = new ArrayList<>();
         it.add(wert(getString(R.string.bedtime), anAus(an), Schlaf.AN));
-        it.add(wert(getString(R.string.mon_fri), Schlaf.hm(Schlaf.bett(this, false)) + "–" + Schlaf.hm(Schlaf.auf(this, false)), "wt"));
-        it.add(wert(getString(R.string.sat_sun), Schlaf.hm(Schlaf.bett(this, true)) + "–" + Schlaf.hm(Schlaf.auf(this, true)), "we"));
+        it.add(wert(getString(R.string.mon_fri), Schlaf.hm(this, Schlaf.bett(this, false)) + "–" + Schlaf.hm(this, Schlaf.auf(this, false)), "wt"));
+        it.add(wert(getString(R.string.sat_sun), Schlaf.hm(this, Schlaf.bett(this, true)) + "–" + Schlaf.hm(this, Schlaf.auf(this, true)), "we"));
         int e = sp.getInt(Schlaf.EINSCHLAFEN, 0);
         final String[] einschlafen = getResources().getStringArray(R.array.fall_asleep_names);
         it.add(wert(getString(R.string.fall_asleep_with), einschlafen[e], Schlaf.EINSCHLAFEN));
@@ -477,8 +477,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void schlafZeiten(boolean we, int sel) {
         List<Punkt.Item> it = new ArrayList<>();
         final String wk = we ? Schlaf.WECKEN_WE : Schlaf.WECKEN;
-        it.add(wert(getString(R.string.go_to_bed), Schlaf.hm(Schlaf.bett(this, we)), "bett"));
-        it.add(wert(getString(R.string.wake_up), Schlaf.hm(Schlaf.auf(this, we)), "auf"));
+        it.add(wert(getString(R.string.go_to_bed), Schlaf.hm(this, Schlaf.bett(this, we)), "bett"));
+        it.add(wert(getString(R.string.wake_up), Schlaf.hm(this, Schlaf.auf(this, we)), "auf"));
         it.add(wert(getString(R.string.ringing), anAus(Schlaf.opt(this, wk)), wk));
         menueMit(null, it, sel, x -> {
             if (x.equals(wk)) { umschalten(wk); Plan.planen(this); schlafZeiten(we, 2); return; }
@@ -495,7 +495,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Neuer Wecker fertig: zur Liste, mit der Meldung wie bisher. */
     void neuFertig() {
         nachNeu = false; zurWecker();
-        melde(getString(R.string.alarm_time, String.format(Locale.ROOT, "%02d:%02d", w.h, w.m) + ", " + Plan.bis(this, Plan.naechste(w, System.currentTimeMillis()))));
+        melde(getString(R.string.alarm_time, Punkt.uhr(this, w.h, w.m) + ", " + Plan.bis(this, Plan.naechste(w, System.currentTimeMillis()))));
     }
     void nachWiederholung() { if (nachNeu) neuFertig(); else bearbeiten(1); }
     void wiederholung() {
@@ -510,6 +510,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             sichern();
             nachWiederholung();
         }, this::nachWiederholung);
+        liste.grund = Punkt.SCHWARZ;   // wie die Weckerseiten davor
     }
 
     /** Tage bestimmen: Einstellen oben, darunter die Tage mit Kreis (wie AlarmDefineDay); beginnt auf Montag, der gruene Hoerer sichert auch. */
@@ -524,6 +525,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             w.tage ^= 1 << i;
             tage(i + 1);
         }, this::tageFertig);
+        liste.grund = Punkt.SCHWARZ;
     }
     void tageFertig() { sichern(); nachWiederholung(); }
 

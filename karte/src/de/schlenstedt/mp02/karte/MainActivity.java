@@ -100,7 +100,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     // Suche
     final List<Ort> treffer = new ArrayList<>();
-    int selTreffer, selMenue, trefferZurueck = KARTE;
+    int selTreffer, selMenue, trefferZurueck = KARTE, fahrtenZurueck = KARTE; // fahrtenZurueck: woher die Verbindungen aufgerufen wurden
     Ort gewaehlt;
     // Bus und Bahn
     Ort von, nach;
@@ -617,7 +617,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         if (o == null) return;
         switch (was) {
             case ZU_FUSS: merkeArt(false); zuFuss(o); break;
-            case MIT_BAHN: merkeArt(true); mitBahn(o, 0); break;
+            case MIT_BAHN: merkeArt(true); mitBahn(o, 0); fahrtenZurueck = MENUE; break;
             case ABFAHRTEN: oeffneTafel(o, MENUE); break;
             case ALS_ZUHAUSE: zuhauseMerken(o); break;
         }
@@ -672,6 +672,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     }
 
     void mitBahn(Ort o, long an) {
+        if (modus != FAHRTEN) fahrtenZurueck = KARTE;   // das Menue eines Treffers traegt sich danach selbst ein
         setzeZiel(o);
         zielOev = true;
         ankunft = an;
@@ -1278,7 +1279,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     // Von der Verbindung auf der Karte fuehrt Zurueck hierher. Ohne das Vergessen der gewaehlten Fahrt ginge es im
                     // Kreis (Karte, Verbindungen, Karte ...) und nie hinaus. Die Liste bleibt, Punkt auf der Karte oeffnet sie wieder.
                     if (modus == FAHRTEN) fahrt = null;
-                    zeige(modus == MENUE ? TREFFER : modus == TREFFER ? trefferZurueck : KARTE); return true;
+                    zeige(modus == MENUE ? TREFFER : modus == TREFFER ? trefferZurueck : modus == FAHRTEN ? fahrtenZurueck : KARTE); return true;   // eine Ebene zurueck
                 case KeyEvent.KEYCODE_POUND: zeige(SUCHE); return true;
             }
             if (punkt) { zeileGewaehlt(); return true; }
