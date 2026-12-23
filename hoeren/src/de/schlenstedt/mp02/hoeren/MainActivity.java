@@ -43,6 +43,8 @@ public class MainActivity extends Activity {
     final int[] sel = {-1, -1, -1, -1, -1, -1, -1}; // je Liste, ohne die Zeile mit dem laufenden Titel (-1 = ganz oben)
     int laufend;           // 1, wenn oben in der gezeigten Liste der laufende Titel steht
     String gezeigt = "";   // dessen Stand (Titel, laeuft oder Pause)
+    boolean gesperrt;      // Player ueber der Sperre: von hier aus geht es nur zurueck zur Sperre
+    boolean zuletzt;       // zuletzt Gehoertes bereitlegen, sobald Dienst und Bibliothek da sind
     int zurueck = HOME;    // Liste, aus der der Player geoeffnet wurde
     boolean draussen;      // Player von ausserhalb geoeffnet (Startbildschirm, Benachrichtigung): Zurueck verlaesst die App
     // Bibliothek einmal im Hintergrund lesen und behalten; neu nur, wenn sich die Ordner oder feeds.json geaendert haben
@@ -57,7 +59,7 @@ public class MainActivity extends Activity {
     int einschlafen; // Minuten Schlaf-Timer fuer „Einschlafen mit Hörbuch“, 0 = nichts zu tun
     final Runnable nochmal = this::openSel;
     final ServiceConnection verbindung = new ServiceConnection() {
-        @Override public void onServiceConnected(ComponentName n, IBinder b) { if (screen == PLAYER) player.invalidate(); einschlafen(); }
+        @Override public void onServiceConnected(ComponentName n, IBinder b) { if (screen == PLAYER) player.invalidate(); einschlafen(); zuletzt(); }
         @Override public void onServiceDisconnected(ComponentName n) { }
     };
     Lib.Feed feed;
@@ -108,6 +110,9 @@ public class MainActivity extends Activity {
     void ankommen(Intent i) {
         PlayerService s = PlayerService.S;
         boolean direkt = i.getBooleanExtra("player", false);
+        zuletzt = i.getBooleanExtra("zuletzt", false);
+        ueberSperre(i.getBooleanExtra("gesperrt", false) && ((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked());
+        if (zuletzt) { go(PLAYER); draussen = true; zuletzt(); return; }
         if (s == null || s.track == null || !(direkt || s.aktiv())) return;
         go(PLAYER);
         draussen = direkt;
@@ -115,10 +120,46 @@ public class MainActivity extends Activity {
 
     /** Zurueck aus dem Player dorthin, woher man kam. Die Wiedergabe laeuft weiter. */
     void verlassen() {
+        zuletzt = false;
+        if (gesperrt) { weg(); return; }
         if (!draussen) { go(zurueck); return; }
         draussen = false;
         if (!moveTaskToBack(true)) finish();
     }
+
+    /** Zuletzt Gehoertes an seiner Stelle bereitlegen, ohne loszuspielen. Laeuft schon etwas, bleibt es dabei. */
+    void zuletzt() {
+        PlayerService s = PlayerService.S;
+        if (!zuletzt || s == null || (s.track == null && !geladen)) return;
+        zuletzt = false;
+        if (s.track == null) {
+            String key = pos.getString("_last", "");
+            Lib.Track l = null;
+            for (List<Lib.Track> q : java.util.Arrays.asList(books, albums, radio)) for (Lib.Track t : q) if (t.key.equals(key)) l = t;
+            for (Lib.Feed f : feeds) for (Lib.Ep e : f.eps) if (l == null && e.key().equals(key)) l = Lib.track(e);
+            if (l != null) s.open(l, true, false);
+        }
+        if (s.track == null && !gesperrt) { go(HOME); say(getString(R.string.nothing_to_resume)); } else player.invalidate();
+    }
+
+    private final android.content.BroadcastReceiver dunkel = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { if (gesperrt) weg(); } // sonst laege der Player beim naechsten Einschalten offen vor der Sperre
+    };
+
+    void ueberSperre(boolean an) {
+        if (an == gesperrt) return;
+        gesperrt = an;
+        if (an) { getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED); registerReceiver(dunkel, new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF)); }
+        else { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED); unregisterReceiver(dunkel); }
+    }
+
+    /** Vom Player zurueck zur Sperre; die Listen kommen dabei nicht zum Vorschein. */
+    void weg() {
+        ueberSperre(false);
+        zuletzt = false; draussen = false; aufraeumen = true;
+        if (!moveTaskToBack(true)) finish();
+    }
+    boolean aufraeumen; // Player nach dem Verschwinden schliessen
 
     /** Die Zeile mit dem laufenden Titel nachziehen, wenn ein neues Stueck beginnt oder jemand anhaelt. */
     void titelNeu() {
@@ -155,8 +196,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onStart() { super.onStart(); verbinden(); }
-    @Override protected void onStop() { super.onStop(); if (gebunden) { unbindService(verbindung); gebunden = false; } }
-    @Override protected void onDestroy() { io.shutdownNow(); super.onDestroy(); }
+    @Override protected void onStop() { super.onStop(); if (aufraeumen) { aufraeumen = false; go(HOME); } if (gebunden) { unbindService(verbindung); gebunden = false; } }
+    @Override protected void onDestroy() { ueberSperre(false); io.shutdownNow(); super.onDestroy(); }
 
     void verbinden() { if (!gebunden) gebunden = bindService(new Intent(this, PlayerService.class), verbindung, BIND_AUTO_CREATE); }
 
@@ -189,6 +230,7 @@ public class MainActivity extends Activity {
                     geladen = true;
                     if (screen != PLAYER && (erst || nb != null || na != null || nf != null)) go(screen);
                     einschlafen();
+                    zuletzt();
                 });
             });
         } catch (Exception ignored) { } // nach onDestroy
@@ -268,6 +310,7 @@ public class MainActivity extends Activity {
     }
 
     void go(int s) {
+        if (gesperrt && s != PLAYER) { weg(); return; }
         if (screen != PLAYER && liste.size() > 0) sel[screen] = liste.selected() - laufend;
         if (s == PLAYER && screen != PLAYER) { zurueck = screen; draussen = false; }
         screen = s;
@@ -367,7 +410,7 @@ public class MainActivity extends Activity {
                 case KeyEvent.KEYCODE_9: s.speed(0.1f); break;
                 case KeyEvent.KEYCODE_8: s.sleep(); break;
                 case KeyEvent.KEYCODE_BACK: verlassen(); return true;
-                default: return super.onKeyDown(c, ev);
+                default: return gesperrt || super.onKeyDown(c, ev);
             }
             player.invalidate();
             return true;
@@ -424,7 +467,7 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas c) {
             c.drawColor(Punkt.BG);
             PlayerService s = PlayerService.S;
-            if (s == null || s.track == null) { text(c, getString(R.string.nothing_selected), Punkt.ROW_X, 120 * k, Punkt.ROW_T, Punkt.DIM); return; }
+            if (s == null || s.track == null) { text(c, getString(zuletzt ? R.string.loading : R.string.nothing_selected), Punkt.ROW_X, 120 * k, Punkt.ROW_T, Punkt.DIM); return; }
             Lib.Track t = s.track;
             float w = getWidth();
             String nr = (s.idx + 1) + "/" + t.uris.length;
