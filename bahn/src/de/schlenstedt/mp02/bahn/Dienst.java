@@ -69,6 +69,7 @@ public class Dienst extends AccessibilityService {
     Ziel fragtNach;             // offene Rueckfrage
     String preis, alt = "";
     boolean fertig;             // Seite selbst zusammengestellt (Pruefseite, Anmelden): steht ganz da, nichts zu rollen
+    boolean formular; String geschoben;   // Seite mit Eingabefeldern; Stand der Liste beim letzten Schieben
     long gedrueckt;
     long aufTicket;             // seit wann der Reiter „Ticket“ einer Fahrt laedt; -1 = vergeblich, 0 = nicht dort
     Punkt.Liste liste;
@@ -116,7 +117,7 @@ public class Dienst extends AccessibilityService {
 
     void hin() {
         // Quer erst, wenn es etwas zu lesen gibt: Jedes Drehen kostet am MP02 Sekunden, und der Punkt steht so oder so in der Mitte
-        int lage = startet || aufTicket > 0 || was != MainActivity.KAUF && !gesprungen
+        int lage = startet || aufTicket > 0 || tippt != null || was != MainActivity.KAUF && !gesprungen
             ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
         if (haengt && lp.screenOrientation != lage) weg();   // neu anhaengen: beim blossen Aendern dreht Android nicht
         if (haengt) return;
@@ -236,7 +237,7 @@ public class Dienst extends AccessibilityService {
         if (tippt != null) {   // zurueck von der Eingabeseite
             if (!zurueck && !tippenDa && android.os.SystemClock.uptimeMillis() - gedrueckt < 10000) { nachher(500); return; }   // sie startet noch
             if (einsetzen != null && !setzen(w)) {
-                if (versuche++ < 12) { hin(); nachher(400); return; }   // die Seite baut sich nach dem Drehen erst auf
+                if (versuche++ < 12) { hin(); nachher(900); return; }   // hochkant (siehe hin): quer liegt das Feld oft ausserhalb des Bilds
                 Punkt.toast(this, getString(R.string.nicht_eingesetzt));
             }
             tippt = null; einsetzen = null; nachher(500);
@@ -292,7 +293,7 @@ public class Dienst extends AccessibilityService {
         // Kurze Seite mit wenigen Handlungen: wie Punkts Menue nur die Handlungen, die erste Textzeile als Titel darueber
         List<Punkt.Item> k = new ArrayList<>(); String titel = null;
         for (Punkt.Item i : it) if (i.tag != null) k.add(i); else if (titel == null && k.isEmpty()) titel = i.text;
-        boolean formular = false;   // Texte zwischen Feldern sind Hinweise („Bitte geben Sie …“) und bleiben stehen
+        formular = false;   // Texte zwischen Feldern sind Hinweise („Bitte geben Sie …“) und bleiben stehen
         for (Punkt.Item i : k) if (i.tag instanceof Ziel && ((Ziel) i.tag).feld) formular = true;
         if (!formular && !k.isEmpty() && k.size() <= 3 && it.size() - k.size() <= 3 && suche(w, "TESTTAG_PREISLASCHE") == null) {
             if (k.get(0).text.equals(titel)) titel = null;
@@ -393,6 +394,12 @@ public class Dienst extends AccessibilityService {
         if (Math.abs(weit) <= 3 || ++bildVersuche > 4) return;
         wische(c, weit);
         h.postDelayed(this::mitte, 1000);
+    }
+    void schiebe(int weit) {
+        android.graphics.Point g = new android.graphics.Point(); ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealSize(g);
+        android.graphics.Path weg = new android.graphics.Path(); weg.moveTo(g.x / 2f, g.y / 2f + weit / 2f + Math.signum(weit) * 4); weg.lineTo(g.x / 2f, g.y / 2f - weit / 2f - Math.signum(weit) * 4);
+        dispatchGesture(new android.accessibilityservice.GestureDescription.Builder()
+            .addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(weg, 0, 400)).build(), null, null);
     }
     /** Langsam wischen, sodass der Inhalt um so viele Pixel hochrueckt (negativ: hinunter). Tippt nichts an. */
     void wische(AccessibilityNodeInfo in, int weit) {
@@ -623,6 +630,8 @@ public class Dienst extends AccessibilityService {
                 boolean rand = d > 0 ? liste.selected() >= zeilen.size() - 1 : liste.selected() <= 0;
                 if (rand && fragtNach == null && !fertig && !unterwegs && angebote.isEmpty()
                     && rollen(vorn(), d > 0 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) { gerollt = d; nachher(400); }
+                // Manche Formulare melden nicht, dass sie rollen: einmal schieben. Aendert sich nichts, springt die Liste herum
+                else if (rand && fragtNach == null && !fertig && !unterwegs && angebote.isEmpty() && formular && !alt.equals(geschoben)) { geschoben = alt; schiebe(60 * d); nachher(900); }
                 else liste.move(d);
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: ok(); return true;
@@ -684,7 +693,10 @@ public class Dienst extends AccessibilityService {
         for (AccessibilityNodeInfo f : l) { String a = alles(f).replaceFirst(LOESCHEN, ""); if (a.equals(feldName) || a.endsWith(" · " + feldName)) { n = f; treffer++; } }
         if (treffer > 1) n = tippt.n.refresh() ? tippt.n : null;   // zwei Felder heissen gleich: nur das gedrueckte, sonst keins
         if (treffer > 1 && n == null) return false;
-        if (n == null) { rollen(w, versuche < 4 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD); return false; }   // gerade nicht im Bild
+        if (n == null) {   // gerade nicht im Bild
+            if (!rollen(w, versuche < 4 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) schiebe(versuche < 4 ? 60 : -60);
+            return false;
+        }
         if (versuche > 0 && s(n.getText()).startsWith(s(einsetzen)) || versuche > 4 && !s(n.getText()).isEmpty()) return true;   // steht drin
         android.os.Bundle b = new android.os.Bundle();
         b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, einsetzen);
