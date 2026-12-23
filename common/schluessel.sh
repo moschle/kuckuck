@@ -29,4 +29,4 @@ if [ ! -f "$KS" ]; then
   keytool -genkeypair -keystore "$KS" -storepass "$KP" -keypass "$KP" -alias "$KA" \
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=MP02 Rebirth Debug" >/dev/null
 fi
-[ -n "$KP" ] || { echo "Passwort fuer $KS fehlt (MP02_KEYPASS oder keys/keypass)" >&2; exit 1; }
+[ -n "$KP" ] || { echo "Passwort fuer $KS fehlt (MP02_KEYPASS oder keys/keypass). Entwicklungsschluessel ohne Passwort: keys/debug.jks loeschen, er wird neu erzeugt; damit signierte Apps danach neu installieren." >&2; exit 1; }

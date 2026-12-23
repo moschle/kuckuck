@@ -49,3 +49,6 @@ mms_neu.dex
 release/dist/
 site/download/
 pruefung.txt
+
+# Entwicklungsschluessel und sein Passwort (common/schluessel.sh erzeugt beide beim ersten Bau)
+keys/
