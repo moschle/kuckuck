@@ -441,7 +441,7 @@
     <string name="og_developer">Developer options</string>
     <string name="og_about">About</string>
     <string name="og_reset">Reset</string>
-    <string name="signal_color">Signal colour</string>
+    <string name="signal_color">Signal color</string>
     <string-array name="akzent_namen">
         <item>White</item>
         <item>Amber</item>
