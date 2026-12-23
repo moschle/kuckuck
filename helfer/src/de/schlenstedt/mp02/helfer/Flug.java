@@ -6,15 +6,16 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import de.schlenstedt.mp02.ui.Punkt;
-import de.schlenstedt.mp02.ui.Schirm;
 import java.util.List;
 
 /**
@@ -55,24 +56,28 @@ final class Flug extends BroadcastReceiver {
         if (!laeuft) {
             soll = i.getBooleanExtra("an", !an(c));
             if (soll != an(c)) {
-                try {
-                    dienst.startActivity(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS).setPackage(PUNKT)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
-                } catch (Exception e) { return; }
                 laeuft = true; gedrueckt = false; blaettern = 0;
                 bis = SystemClock.uptimeMillis() + FRIST;
                 info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
                 dienst.setServiceInfo(info);
-                abdecken();
-                h.postDelayed(schritt, SCHRITT);
+                abdecken(i.getParcelableExtra("bild"));
+                h.postDelayed(this::hin, 80);   // erst wenn das Bild steht, sonst blitzt es schwarz
             }
         }
         if (isOrderedBroadcast()) setResultCode(android.app.Activity.RESULT_OK);
     }
 
+    private void hin() {
+        try {
+            dienst.startActivity(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS).setPackage(PUNKT)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        } catch (Exception e) { fertig(); return; }
+        h.postDelayed(schritt, SCHRITT);
+    }
+
     private void schritt() {
         if (!laeuft) return;
-        if (an(dienst) == soll) { fertig(); heim(); return; }
+        if (an(dienst) == soll) { heim(); h.postDelayed(this::fertig, 400); return; }   // erst zurueck, dann aufdecken
         if (SystemClock.uptimeMillis() > bis) { fertig(); return; }   // Punkts Seite bleibt offen
         try { seite(); } catch (Exception ignored) { }                // Seite baut sich gerade um: beim naechsten Mal
         h.postDelayed(schritt, SCHRITT);
@@ -113,8 +118,10 @@ final class Flug extends BroadcastReceiver {
         return false;
     }
 
+    /** Zurueck ins Statusmenue, auf dieselbe Zeile. Als Absicht HOME und ohne Namen der App: sonst entstuende ein zweiter Startbildschirm. */
     private void heim() {
-        try { dienst.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        try { dienst.startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).putExtra("bleib", true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION)); }
         catch (Exception ignored) { }
     }
 
@@ -130,9 +137,9 @@ final class Flug extends BroadcastReceiver {
         dienst.setServiceInfo(info);
     }
 
-    /** Nur ein Bild davor, ohne Eingabe: Android wuerde sonst dieses Fenster statt Punkts Seite durchsuchen. */
-    private void abdecken() {
-        Bild b = new Bild(dienst, dienst.getString(soll ? R.string.airplane_turning_on : R.string.airplane_turning_off));
+    /** Das Bild des Startbildschirms bleibt davor stehen, ohne Eingabe: Android wuerde sonst dieses Fenster statt Punkts Seite durchsuchen. */
+    private void abdecken(Bitmap stand) {
+        Bild b = new Bild(dienst, stand);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -140,9 +147,9 @@ final class Flug extends BroadcastReceiver {
         try { ((WindowManager) dienst.getSystemService(Context.WINDOW_SERVICE)).addView(b, lp); bild = b; } catch (Exception ignored) { }
     }
 
-    private static final class Bild extends Schirm {
-        private final String text;
-        Bild(Context c, String t) { super(c); text = t; setFocusable(false); setBackgroundColor(Punkt.SCHWARZ); }
-        @Override protected void onDraw(Canvas c) { mittig(c, text, getHeight() / 2f, Punkt.ROW_T, 0xffffffff); }
+    private static final class Bild extends View {
+        private final Bitmap b;
+        Bild(Context c, Bitmap b) { super(c); this.b = b; setBackgroundColor(Punkt.SCHWARZ); }
+        @Override protected void onDraw(Canvas c) { if (b != null) c.drawBitmap(b, 0, 0, null); }
     }
 }

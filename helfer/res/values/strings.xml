@@ -474,6 +474,4 @@
     <string name="og_preferences">Auto-lock</string>
     <string name="og_calls">Call divert</string>
     <string name="og_phone_settings">More</string>
-    <string name="airplane_turning_on">Airplane mode on …</string>
-    <string name="airplane_turning_off">Airplane mode off …</string>
 </resources>

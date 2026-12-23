@@ -474,6 +474,4 @@
     <string name="og_preferences">Auto-Lock</string>
     <string name="og_calls">Umleitung</string>
     <string name="og_phone_settings">Weitere</string>
-    <string name="airplane_turning_on">Flugzeugmodus an …</string>
-    <string name="airplane_turning_off">Flugzeugmodus aus …</string>
 </resources>

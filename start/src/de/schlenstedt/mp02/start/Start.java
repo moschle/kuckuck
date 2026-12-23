@@ -244,7 +244,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
     }
 
     /** Home-Taste: zurueck zur Uhr, Menue beim naechsten Mal wieder oben (wie das Original). */
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); menueSel = 0; zeige(RUHE); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra("bleib", false)) return; menueSel = 0; zeige(RUHE); }
 
     void zeige(int a) {
         if (a == RUHE && ansicht != RUHE) ruheSeit = SystemClock.uptimeMillis();
@@ -424,10 +424,19 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
 
     boolean flugmodus() { return Settings.Global.getInt(getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) == 1; }
 
+    /** Was gerade zu sehen ist: der Helfer laesst es stehen, solange er Punkts Seite bedient. */
+    private android.graphics.Bitmap bild() {
+        View v = getWindow().getDecorView();
+        if (v.getWidth() == 0) return null;
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(v.getWidth(), v.getHeight(), android.graphics.Bitmap.Config.RGB_565);
+        v.draw(new android.graphics.Canvas(b));
+        return b;
+    }
+
     /** Schalten darf nur das System: der Helfer bedient dafuer Punkts Seite (Flug). Ohne Helfer oder im Gespraech oeffnet sich die Seite selbst. */
     void flugUmschalten() {
         if (imAnruf()) { einstellung("flug"); return; }
-        sendOrderedBroadcast(new Intent("de.schlenstedt.mp02.helfer.FLUG").setPackage(HELFER).putExtra("an", !flugmodus()), null,
+        sendOrderedBroadcast(new Intent("de.schlenstedt.mp02.helfer.FLUG").setPackage(HELFER).putExtra("an", !flugmodus()).putExtra("bild", bild()), null,
             new BroadcastReceiver() {
                 @Override public void onReceive(Context c, Intent i) { if (getResultCode() != RESULT_OK) einstellung("flug"); }
             }, h2, RESULT_CANCELED, null, null);
