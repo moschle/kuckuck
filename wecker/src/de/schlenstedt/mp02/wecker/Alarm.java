@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.wecker;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Canvas;
@@ -28,7 +27,7 @@ import java.util.Locale;
  * darunter Schlummern / Stopp. OK auf der Zeit nimmt die erste Wahl; Zurueck oder 0 = sofort aus.
  * Nach 10 Minuten hoert es von selbst auf. Nach dem Wecken am Morgen folgt „Guten Morgen“.
  */
-public class Alarm extends Activity {
+public class Alarm extends de.schlenstedt.mp02.ui.Seite {
     static final long HOECHSTENS = 10 * 60000L;
     final Handler h = new Handler();
     MediaPlayer mp;
@@ -180,7 +179,8 @@ public class Alarm extends Activity {
     void aus() {
         erledigt = true;
         still();
-        Plan.sp(this).edit().putInt("schlummerZahl", 0).apply();
+        // commit statt apply: Auflegen beendet die Anwendung sofort (Punkts System), ein spaeteres Schreiben ginge verloren
+        Plan.sp(this).edit().putInt("schlummerZahl", 0).commit();
         // Morgens nach dem Wecker: „Guten Morgen“ (abschaltbar in der Schlafenszeit)
         if (morgens())
             try { startActivity(new Intent(this, GutenMorgen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
@@ -198,7 +198,7 @@ public class Alarm extends Activity {
         still();
         android.content.SharedPreferences sp = Plan.sp(this);
         sp.edit().putLong("schlummer", System.currentTimeMillis() + einst.schlummer * 60000L).putInt("schlummerId", id)
-            .putString("schlummerArt", art).putInt("schlummerZahl", sp.getInt("schlummerZahl", 0) + 1).apply();
+            .putString("schlummerArt", art).putInt("schlummerZahl", sp.getInt("schlummerZahl", 0) + 1).commit();   // wie in aus()
         Plan.planen(this);
         finish();
     }

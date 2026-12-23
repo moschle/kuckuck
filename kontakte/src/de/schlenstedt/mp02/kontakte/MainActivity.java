@@ -1,7 +1,6 @@
 package de.schlenstedt.mp02.kontakte;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.ContentProviderOperation;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -47,7 +46,7 @@ import java.util.Map;
  * (siehe Suchfeld), darunter die Treffer aus Androids Kontaktsuche (Vorname, Nachname, Firma, Nummer, ohne Umlaut-Unterschied).
  * Besser als das Original: Kurzwahl 2–9, lange Mails und Nummern gekuerzt statt abgeschnitten, Nummer aus dem Telefon zu vorhandenem Kontakt.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final class Kontakt {
         long id;
         String name;
@@ -624,6 +623,9 @@ public class MainActivity extends Activity {
     }
 
     // ---------- Tasten ----------
+
+    /** In der Sucheingabe leert gehaltenes Zurueck das Feld. */
+    @Override protected boolean zurueckGehalten() { Punkt.Item i = liste.current(); return modus == SUCHE && i != null && i.feld; }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (modus == FORM) {

@@ -28,7 +28,6 @@
     <string name="mic_unavailable">Microfoon niet beschikbaar</string>
     <string name="too_short">Te kort, niet verstuurd</string>
     <string name="playing">Speelt af… (Terug: stop)</string>
-    <string name="stopped">Gestopt</string>
     <string name="not_playable">Kan niet afspelen</string>
     <string name="not_viewable">Kan niet tonen</string>
     <string name="discarded">Weggegooid</string>

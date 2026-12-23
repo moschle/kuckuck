@@ -1,6 +1,5 @@
 package de.schlenstedt.mp02.karten;
 
-import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -28,11 +27,12 @@ import org.json.JSONArray;
 /**
  * Anki-Karten im Stil des Punkt-Menues. Sammlung und Abgleich mit AnkiWeb liegen bei AnkiDroid;
  * diese App liest und beantwortet die faelligen Karten ueber AnkiDroids offizielle Schnittstelle.
- * Stapel: Punkt = lernen, * = mit AnkiWeb abgleichen (wie "neu laden" in den anderen Apps; # geht weiterhin). Karte: Punkt = Antwort zeigen,
+ * Stapel: die Liste zeigt nur die oberste Ebene, ohne Archiv. Punkt = lernen; bei einem Oberstapel oeffnet Punkt seine Seite:
+ * zuerst „Alle zusammen“ (lernt ihn mit allen Unterstapeln), darunter die Unterstapel. Zurueck = eine Ebene hoeher. * = mit AnkiWeb abgleichen (wie "neu laden" in den anderen Apps; # geht weiterhin). Karte: Punkt = Antwort zeigen,
  * dann 1 nochmal · 2 schwer · 3 gut · 4 leicht (fehlt ein Knopf, gilt die Taste nicht); hoch/runter blaettert langen Text.
  * Laeuft nur, solange sie offen ist; kein Netz, kein Hintergrund.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String AUTH = "com.ichi2.anki.flashcards";
     static final String PERM = "com.ichi2.anki.permission.READ_WRITE_DATABASE";
     static final Uri DECKS = Uri.parse("content://" + AUTH + "/decks");
@@ -44,6 +44,10 @@ public class MainActivity extends Activity {
     Karte karte;
     float k;
     long deck = -1;
+    List<Stapel> stapel = new ArrayList<>(); // zuletzt gelesen, ohne Archiv
+    long ort;  // offener Oberstapel, 0 = oberste Ebene
+    long wahl; // Stapel, auf dem die Auswahl steht
+    boolean stapelDa; // die Liste zeigt gerade Stapel (und keine Meldung)
     long note; int ord, buttons; String[] next = new String[0];
     CharSequence frage = "", antwort = "";
     boolean offen; long seit; int done;
@@ -94,6 +98,7 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) { showDecks(); }
 
     void info(String a, String b) {
+        stapelDa = false;
         List<Punkt.Item> it = new ArrayList<>();
         it.add(new Punkt.Item(a, b, null));
         liste.set(it, 0);
@@ -113,30 +118,75 @@ public class MainActivity extends Activity {
     }
 
     void ladeDecks() {
-        List<Punkt.Item> it = new ArrayList<>();
-        int sel = 0;
-        String fehler = null;
+        List<Stapel> alle = new ArrayList<>();
+        boolean fehler = false;
         try (Cursor c = getContentResolver().query(DECKS, null, null, null, null)) {
             while (c != null && c.moveToNext()) {
-                long id = c.getLong(c.getColumnIndex("deck_id"));
-                String name = c.getString(c.getColumnIndex("deck_name"));
                 int[] n = counts(c.getString(c.getColumnIndex("deck_count")));
-                int sum = n[0] + n[1] + n[2];
-                if (name.equals("Default") && sum == 0) continue; // leerer Standardstapel
-                if (id == deck) sel = it.size();
-                String sub = sum == 0 ? getString(R.string.done_for_today) : getString(R.string.new_due, n[2], n[0] + n[1]);
-                it.add(new Punkt.Item(name.replace("::", " › "), sub, id));
+                alle.add(new Stapel(c.getLong(c.getColumnIndex("deck_id")), c.getString(c.getColumnIndex("deck_name")), n[2], n[0] + n[1]));
             }
-        } catch (Exception e) { fehler = "x"; }
-        final int fsel = sel; final String ff = fehler;
+        } catch (Exception e) { fehler = true; }
+        final List<Stapel> l = Stapel.ordnen(alle);
+        final boolean ff = fehler;
         runOnUiThread(() -> {
             if (karte.getVisibility() == View.VISIBLE) return; // inzwischen beim Lernen
-            if (ff != null) { info(getString(R.string.open_ankidroid), getString(R.string.start_once_back)); return; }
-            if (it.isEmpty()) { info(getString(R.string.no_decks), getString(R.string.star_sync)); return; }
-            liste.set(it, fsel);
-            liste.hint = getString(R.string.star_sync); // Tastenhinweis
-            liste.invalidate();
+            if (ff) { info(getString(R.string.open_ankidroid), getString(R.string.start_once_back)); return; }
+            if (l.isEmpty()) { info(getString(R.string.no_decks), getString(R.string.star_sync)); return; }
+            merken(); // inzwischen weitergeblaettert: Auswahl behalten
+            stapel = l;
+            zeigeStapel();
         });
+    }
+
+    void merken() {
+        Punkt.Item it = liste.current();
+        if (stapelDa && it != null && it.tag instanceof Long) wahl = (Long) it.tag;
+    }
+
+    /** Eine Ebene des Stapelbaums: oben die Oberstapel, auf der Seite eines Oberstapels zuerst er selbst als Ganzes. */
+    void zeigeStapel() {
+        Stapel o = Stapel.mit(stapel, ort);
+        if (o == null || !o.ober) { ort = 0; o = null; } // nach einem Abgleich kann er fehlen
+        List<Punkt.Item> it = new ArrayList<>();
+        if (o != null) {
+            Punkt.Item ganz = zeile(o, getString(R.string.learn_all));
+            ganz.ueber = o.kurz;
+            it.add(ganz);
+        }
+        for (Stapel s : Stapel.unter(stapel, ort)) it.add(zeile(s, s.kurz));
+        int sel = 0;
+        for (int i = 0; i < it.size(); i++) if (it.get(i).tag.equals(wahl)) sel = i;
+        liste.set(it, sel);
+        if (o != null) liste.trenner = 1; // Linie wie bei Punkt: oben die Handlung, darunter der Inhalt
+        liste.hint = getString(R.string.star_sync); // Tastenhinweis
+        stapelDa = true;
+        liste.invalidate();
+    }
+
+    Punkt.Item zeile(Stapel s, String text) {
+        Punkt.Item i = new Punkt.Item(text, s.summe() == 0 ? getString(R.string.done_for_today) : getString(R.string.new_due, s.neu, s.faellig), s.id);
+        if (s.summe() > 0) i.rechts = String.valueOf(s.summe());
+        return i;
+    }
+
+    /** Punkt auf einem Stapel: Oberstapel oeffnen, sonst lernen. */
+    void waehlen() {
+        Punkt.Item it = liste.current();
+        if (laeuft || !stapelDa || it == null) return;
+        merken();
+        Stapel s = Stapel.mit(stapel, wahl);
+        if (s != null && s.ober && s.id != ort) { ort = s.id; zeigeStapel(); }
+        else start(wahl);
+    }
+
+    /** Zurueck: eine Ebene hoeher; false, wenn schon ganz oben. */
+    boolean hoeher() {
+        Stapel o = Stapel.mit(stapel, ort);
+        if (laeuft || !stapelDa || o == null) return false;
+        wahl = ort;
+        ort = o.eltern;
+        zeigeStapel();
+        return true;
     }
 
     /** "[lernen, wiederholen, neu]" aus AnkiDroid. */
@@ -270,11 +320,8 @@ public class MainActivity extends Activity {
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
-            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
-                Punkt.Item it = liste.current();
-                if (it != null && it.tag instanceof Long) start((Long) it.tag);
-                return true;
-            }
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: waehlen(); return true;
+            case KeyEvent.KEYCODE_BACK: return hoeher() || super.onKeyDown(c, e);
             case KeyEvent.KEYCODE_STAR: case KeyEvent.KEYCODE_POUND: sync(); return true;
             default: return super.onKeyDown(c, e);
         }

@@ -28,7 +28,6 @@
     <string name="mic_unavailable">Mikrofon nicht verfügbar</string>
     <string name="too_short">Zu kurz, nicht gesendet</string>
     <string name="playing">Spielt… (Zurück: Stopp)</string>
-    <string name="stopped">Gestoppt</string>
     <string name="not_playable">Nicht abspielbar</string>
     <string name="not_viewable">Nicht anzeigbar</string>
     <string name="discarded">Verworfen</string>
