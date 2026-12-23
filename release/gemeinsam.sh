@@ -52,6 +52,8 @@ baue() { local b; b=$(feld "$1" 3); if [ "$b" = "-" ]; then (cd "$2/$1" && bash 
 # Das MP02 laeuft im Sparmodus fuer wenig Speicher (ro.config.low_ram): dort nimmt Android „cmd notification
 # allow_listener“ an, vergibt den Zugriff aber nicht. Beim Start liest es ihn jedoch aus der Einstellung
 # enabled_notification_listeners. Also dort eintragen (Eintraege anderer Apps bleiben); er gilt ab dem naechsten Neustart.
+# Bis dahin ueberschreibt Android die Einstellung bei jedem Speichern mit seinem alten Stand; darum traegt einmal_oeffnen
+# sie zum Schluss noch einmal ein. Ueber diesen Zugriff schaltet der Startbildschirm auch „Nicht stoeren“ (siehe Stille.java).
 MELDUNGEN="$P.start/$P.start.Meldungen"
 meldungen_liste() { local l; l=$(adb shell settings get secure enabled_notification_listeners </dev/null | tr -d '\r'); [ "$l" = null ] || printf '%s' "$l"; }
 meldungen_erlauben() {
@@ -63,8 +65,8 @@ meldungen_erlauben() {
   l=$(meldungen_liste)
   case ":$l:" in *":$MELDUNGEN:"*) return 0 ;; esac
   adb shell settings put secure enabled_notification_listeners "${l:+$l:}$MELDUNGEN" </dev/null
-  tx "  Benachrichtigungen von Apps am Startbildschirm: ab dem naechsten Neustart des Telefons." \
-     "  App notifications on the home screen: from the next restart of the phone."
+  tx "  Benachrichtigungen am Startbildschirm und „Nicht stoeren“: ab dem naechsten Neustart. Bitte das Telefon am Ende einmal neu starten." \
+     "  Notifications on the home screen and Do Not Disturb: from the next restart. Please restart the phone once at the end."
 }
 # Den Eintrag wieder entfernen, die anderer Apps bleiben (deinstallieren.sh)
 meldungen_entziehen() {
@@ -85,7 +87,8 @@ rechte_vergeben() {
       adb shell pm grant "$pkg" "$perm" </dev/null >/dev/null 2>&1
     done
   done
-  # 2. Nicht stoeren: Helfer (Ruhemodus), Start (Lautlos ganz still), Wecker (Schlafenszeit)
+  # 2. Nicht stoeren: Helfer (Ruhemodus), Wecker (Schlafenszeit). Am MP02 ohne Wirkung (ro.config.low_ram), dort
+  #    schaltet der Startbildschirm im Auftrag, siehe meldungen_erlauben
   for p in helfer start wecker; do adb shell cmd notification allow_dnd "$P.$p" </dev/null >/dev/null 2>&1; done
   # 3. Helfer: Helligkeit/Bildschirmzeit schreiben, Tastendienst (Annehmen-Taste, Ohr-Erkennung)
   adb shell appops set "$P.helfer" WRITE_SETTINGS allow </dev/null >/dev/null 2>&1

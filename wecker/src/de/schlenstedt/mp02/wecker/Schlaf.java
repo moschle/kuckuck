@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import de.schlenstedt.mp02.ui.Stille;
 import java.util.Calendar;
 
 /**
@@ -151,24 +152,17 @@ public class Schlaf extends BroadcastReceiver {
         helfer(c, false);
     }
 
-    /** Vorrang-Modus: Favoriten (Stern) und Wiederholer duerfen anrufen; Wecker gehen unter Android 8 immer durch. */
+    /** Vorrang-Modus: Favoriten (Stern) und Wiederholer duerfen anrufen; geht am MP02 ueber den Startbildschirm, siehe Stille. */
     static void nichtStoeren(Context c, boolean an) {
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (!nm.isNotificationPolicyAccessGranted()) return; // per USB: cmd notification allow_dnd de.schlenstedt.mp02.wecker
+        if (!Stille.darf(c)) return;
         SharedPreferences s = sp(c);
-        try {
-            if (an) {
-                if (!s.contains(DND_VORHER)) s.edit().putInt(DND_VORHER, nm.getCurrentInterruptionFilter()).apply();
-                int kat = NotificationManager.Policy.PRIORITY_CATEGORY_CALLS | NotificationManager.Policy.PRIORITY_CATEGORY_MESSAGES
-                    | NotificationManager.Policy.PRIORITY_CATEGORY_REPEAT_CALLERS;
-                int stern = NotificationManager.Policy.PRIORITY_SENDERS_STARRED;
-                nm.setNotificationPolicy(new NotificationManager.Policy(kat, stern, stern));
-                nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
-            } else if (s.contains(DND_VORHER)) {
-                nm.setInterruptionFilter(s.getInt(DND_VORHER, NotificationManager.INTERRUPTION_FILTER_ALL));
-                s.edit().remove(DND_VORHER).apply();
-            }
-        } catch (Exception ignored) { }
+        if (an) {
+            if (!s.contains(DND_VORHER)) s.edit().putInt(DND_VORHER, Stille.jetzt(c)).apply();
+            Stille.setze(c, NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+        } else if (s.contains(DND_VORHER)) {
+            Stille.setze(c, s.getInt(DND_VORHER, NotificationManager.INTERRUPTION_FILTER_ALL));
+            s.edit().remove(DND_VORHER).apply();
+        }
     }
 
     /**

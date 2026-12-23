@@ -457,7 +457,7 @@ public class MainActivity extends Activity {
                 sp.edit().putBoolean(Schlaf.AN, !an).apply();
                 Plan.planen(this);
                 schlafenszeit(s);
-                if (!an && !((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).isNotificationPolicyAccessGranted())
+                if (!an && !de.schlenstedt.mp02.ui.Stille.darf(this))
                     melde(getString(R.string.dnd_not_allowed));
             }
         }, this::haupt);
