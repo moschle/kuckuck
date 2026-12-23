@@ -400,8 +400,6 @@ public final class Punkt {
         // Wie in Punkts Anrufliste: Pfeil vor der Zeile (siehe pfeil()), rechts die Uhrzeit; ist die Zeile gewaehlt,
         // steht ueber ihr eine weisse Zeile (Pfeil, „Heute um 19:56“, Anzahl im Kreis).
         public String ueber, rechts;
-        /** Text der Zeile, solange sie nicht gewaehlt ist (sonst text): gewaehlt steht das Wesentliche gross, der Rest in ueber und sub. */
-        public String ruhe;
         public int pfeil, kreis;
         /** Richtungspfeil eines Wegs vor der Zeile (siehe Zeichen.richtung): ungewaehlt vor dem Text, gewaehlt vor ueber. 0 = keiner. */
         public int richtung;
