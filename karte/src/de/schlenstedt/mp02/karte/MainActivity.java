@@ -97,6 +97,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     final List<double[]> route = new ArrayList<>();
     final List<Schritt> schritte = new ArrayList<>();
     int schritt, selWeg;
+    Fuehrung fuehrung; // wie weit man auf dem Fussweg schon ist
     long letzteNeuberechnung;
     boolean ladeWeg, loeschen, gpsMeldung;
     volatile boolean zu; // Activity beendet: nichts mehr starten
@@ -107,6 +108,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     final List<Ort> treffer = new ArrayList<>();
     int selTreffer, selMenue, trefferZurueck = KARTE, fahrtenZurueck = KARTE; // fahrtenZurueck: woher die Verbindungen aufgerufen wurden
     Ort gewaehlt;
+    final List<Ort> ziele = new ArrayList<>(); // letzte Ziele, neuestes zuerst
+    boolean letzte, loeschenZiel; // die Treffer sind die letzten Ziele; 0 zweimal entfernt eines
     // Bus und Bahn
     Ort von, nach;
     long ankunft; // aus dem Kalender: Beginn des Termins (sonst 0 = ab jetzt)
@@ -126,7 +129,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     boolean loeschenFav, ladeTafel;
     Ort tafelHalt;
     final List<Dep> deps = new ArrayList<>();
-    long tafelVersuch;
+    long tafelVersuch, tafelVon; // letzter Abruf; von wann die Abfahrten sind
 
     SharedPreferences prefs;
     LocationManager lm;
@@ -195,7 +198,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         final List<double[]> form = new ArrayList<>(); // Verlauf auf der Karte
         boolean fuss() { return !fahrzeug || halte.size() < 2; }
     }
-    static final class Trip { long start, end, plan; int transfers; final List<Leg> legs = new ArrayList<>(); }
+    static final class Trip { JSONObject roh; long start, end, plan; int transfers; final List<Leg> legs = new ArrayList<>(); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -215,6 +218,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         liste = new Punkt.Liste(this);
         eingabe = new Eingabe(this, getString(R.string.search_hint));
         eingabe.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        eingabe.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence t, int a, int n, int m) { }
+            @Override public void onTextChanged(CharSequence t, int a, int n, int m) { }
+            @Override public void afterTextChanged(android.text.Editable t) { if (modus == SUCHE) liste.set(sucheZeilen(), 0); }
+        });
         eingabe.setOnEditorActionListener((v, a, e) -> { suchen(); return true; });
         suchBox = new LinearLayout(this);
         suchBox.setOrientation(LinearLayout.VERTICAL);
@@ -247,7 +255,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             einrichtung = true;
             zeige(SUCHE);
             liste.status(getString(R.string.setup_home_hint));
-        }
+        } else holeFahrt();
     }
 
     boolean einrichtung; // von der Ersteinrichtung geoeffnet: Zuhause suchen und speichern
@@ -277,6 +285,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     @Override protected void onPause() {
         super.onPause();
         lm.removeUpdates(this); // kein GPS im Hintergrund
+        merkeFahrt();
         if (ortungAus != null) { ortungAus.run(); ortungAus = null; }
         h.removeCallbacks(spaeter);
         h.removeCallbacks(tick); // Tafel nur neu laden, solange sie sichtbar ist
@@ -337,13 +346,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     /** Naechste Anweisung bestimmen; vom Weg abgekommen -> neu berechnen (hoechstens jede Minute). */
     void fuehren() {
-        if (schritt < schritte.size() - 1) {
-            Schritt s = schritte.get(schritt);
-            if (abstand(ich.getLatitude(), ich.getLongitude(), s.lat, s.lon) < 20) { schritt++; brumm(); }
-        }
-        double min = Double.MAX_VALUE;
-        for (double[] p : route) min = Math.min(min, abstand(ich.getLatitude(), ich.getLongitude(), p[0], p[1]));
-        if (min > 80 && ziel != null && System.currentTimeMillis() - letzteNeuberechnung > 60000) weg();
+        if (fuehrung == null || ich == null) return;
+        if (fuehrung.standort(ich.getLatitude(), ich.getLongitude(), ich.hasAccuracy() ? ich.getAccuracy() : 20)) brumm();
+        schritt = fuehrung.schritt;
+        if (fuehrung.abgekommen() && ziel != null && System.currentTimeMillis() - letzteNeuberechnung > 60000) weg();
     }
 
     void brumm() {
@@ -401,9 +407,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         karte.setVisibility(m == KARTE ? View.VISIBLE : View.GONE);
         liste.setVisibility(m == KARTE ? View.GONE : View.VISIBLE);
         liste.hint = ""; liste.status("");
-        loeschen = false; loeschenFav = false;
+        loeschen = false; loeschenFav = false; loeschenZiel = false;
         if (m == SUCHE) {
-            liste.set(new ArrayList<Punkt.Item>(), 0);
+            liste.set(sucheZeilen(), 0);
             eingabe.requestFocus();
         } else {
             eingabe.hideKeyboard();
@@ -411,6 +417,23 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             fuelle();
         }
         karte.invalidate();
+    }
+
+    /** Unter dem leeren Suchfeld stehen die letzten Ziele; runter fuehrt hinein. */
+    List<Punkt.Item> sucheZeilen() {
+        List<Punkt.Item> it = new ArrayList<>();
+        if (einrichtung || ziele.isEmpty() || eingabe.length() > 0) return it;
+        Punkt.Item feld = new Punkt.Item("");
+        feld.feld = true;
+        it.add(feld);
+        for (Ort o : ziele) it.add(new Punkt.Item(o.name, o.sub, o));
+        return it;
+    }
+
+    void letzteZiele() {
+        eingabe.hideKeyboard();
+        treffer.clear(); treffer.addAll(ziele); selTreffer = 0; trefferZurueck = SUCHE; letzte = true;
+        zeige(TREFFER);
     }
 
     /** Liste der aktuellen Ansicht neu fuellen; die Items tragen ihr Objekt (bleibt gueltig, wenn Daten neu kommen). */
@@ -426,7 +449,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 break;
             case TREFFER:
                 for (Ort o : treffer) it.add(new Punkt.Item(o.name, o.sub, o));
-                sel = selTreffer; hint = getString(R.string.hint_results);
+                sel = selTreffer; hint = getString(letzte ? R.string.hint_recent : R.string.hint_results);
                 if (einrichtung) liste.status(getString(R.string.setup_home_pick)); // auch ohne Tastenhilfe sichtbar
                 break;
             case MENUE:
@@ -585,7 +608,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             for (String[] k : de.schlenstedt.mp02.ui.Kontakte.adressen(this)) {
                 if (!k[0].toLowerCase(Locale.ROOT).startsWith(q.toLowerCase(Locale.ROOT)) || kontakte.size() >= 3) continue;
                 try {
-                    JSONArray a = new JSONArray(text(get("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=" + sprache
+                    JSONArray a = new JSONArray(text(nominatim("&limit=1&accept-language=" + sprache
                         + "&q=" + URLEncoder.encode(k[1], "UTF-8"))));
                     if (a.length() == 0) continue;
                     JSONObject o = a.getJSONObject(0);
@@ -597,7 +620,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             }
             try {
                 String box = (lo - 0.5) + "," + (la + 0.3) + "," + (lo + 0.5) + "," + (la - 0.3);
-                JSONArray a = new JSONArray(text(get("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=" + sprache
+                JSONArray a = new JSONArray(text(nominatim("&limit=8&accept-language=" + sprache
                     + "&viewbox=" + box + "&q=" + URLEncoder.encode(q, "UTF-8"))));
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject o = a.getJSONObject(i);
@@ -612,6 +635,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 }
                 netz = true;
             } catch (Exception ignored) { }
+            // Kein Ort gefunden: Photon versteht auch Tippfehler. Nur dann, denn fuer „Apotheke“ findet Nominatim Besseres.
+            boolean ersatz = false;
+            if (orte.isEmpty()) try {
+                for (Ort x : photon(q, la, lo, sprache)) {
+                    if (mitPos) x.sub = meter(abstand(la, lo, x.lat, x.lon)) + (x.sub.isEmpty() ? "" : " · " + x.sub);
+                    orte.add(x);
+                }
+                ersatz = !orte.isEmpty(); netz = true;
+            } catch (Exception ignored) { }
             try {
                 JSONArray a = new JSONArray(text(get(API + "v1/geocode?type=STOP&language=" + sprache + "&placeBias=5&place="
                     + la + "," + lo + "&text=" + enc(q))));
@@ -624,18 +656,51 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 }
                 netz = true;
             } catch (Exception ignored) { }
-            // erst drei Haltestellen, dann die Orte, dann die uebrigen Haltestellen
+            // erst drei Haltestellen, dann die Orte, dann die uebrigen Haltestellen; bei einem Tippfehler zuerst die Orte (die
+            // Haltestellen sind dann oft nur aehnlich geschrieben und weit weg)
             final List<Ort> r = new ArrayList<>(kontakte);
-            for (int i = 0; i < halte.size() && i < 3; i++) r.add(halte.get(i));
+            int vorn = ersatz ? 0 : Math.min(3, halte.size());
+            r.addAll(halte.subList(0, vorn));
             r.addAll(orte);
-            for (int i = 3; i < halte.size(); i++) r.add(halte.get(i));
+            r.addAll(halte.subList(vorn, halte.size()));
             final String f = !r.isEmpty() ? "" : netz ? nichts : keine;
             h.post(() -> {
                 if (zu) return;
-                treffer.clear(); treffer.addAll(r); selTreffer = 0; trefferZurueck = KARTE;
+                treffer.clear(); treffer.addAll(r); selTreffer = 0; trefferZurueck = KARTE; letzte = false;
                 zeige(TREFFER); liste.status(f);
             });
         });
+    }
+
+    static long nominatimZuletzt; // nur im Such-Thread
+
+    /** Nominatim erlaubt hoechstens eine Anfrage je Sekunde; Kontakte und Suchtext fragen nacheinander. */
+    static HttpURLConnection nominatim(String rest) throws Exception {
+        long warten = nominatimZuletzt + 1100 - android.os.SystemClock.uptimeMillis();
+        if (nominatimZuletzt > 0 && warten > 0) Thread.sleep(warten);
+        nominatimZuletzt = android.os.SystemClock.uptimeMillis();
+        return get("https://nominatim.openstreetmap.org/search?format=jsonv2" + rest);
+    }
+
+    /** Orte von Photon (komoot, OpenStreetMap-Daten). Der Dienst sieht Suchtext, IP-Adresse und den Ort auf rund 1 km gerundet. */
+    static List<Ort> photon(String q, double la, double lo, String sprache) throws Exception {
+        String u = String.format(Locale.ROOT, "https://photon.komoot.io/api/?limit=6&lat=%.2f&lon=%.2f", la, lo);
+        if (sprache.equals("de") || sprache.equals("en") || sprache.equals("fr")) u += "&lang=" + sprache;
+        JSONArray a = new JSONObject(text(get(u + "&q=" + enc(q)))).getJSONArray("features");
+        List<Ort> r = new ArrayList<>();
+        Set<String> da = new HashSet<>();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject f = a.getJSONObject(i), e = f.getJSONObject("properties");
+            JSONArray c = f.getJSONObject("geometry").getJSONArray("coordinates");
+            String strasse = (e.optString("street", "") + " " + e.optString("housenumber", "")).trim(), stadt = e.optString("city", e.optString("county", ""));
+            String name = e.optString("name", "");
+            if (name.isEmpty()) { name = strasse; strasse = ""; }
+            if (name.isEmpty()) continue;
+            Ort x = new Ort(name, c.getDouble(1), c.getDouble(0), null);
+            x.sub = strasse.isEmpty() || stadt.isEmpty() ? strasse + stadt : strasse + ", " + stadt;
+            if (da.add(name + "|" + stadt)) r.add(x);   // ein Ort steht dort oft mehrfach (Gebaeude, Haltestelle, Weg)
+        }
+        return r;
     }
 
     /** Haltestellen rund um den Standort (aus der Haltestellenliste: „In der Nähe“). */
@@ -662,7 +727,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             h.post(() -> {
                 if (zu) return;
                 if (r.isEmpty()) { liste.status(fehlerText); return; }
-                treffer.clear(); treffer.addAll(r); selTreffer = 0; trefferZurueck = FAVORITEN;
+                treffer.clear(); treffer.addAll(r); selTreffer = 0; trefferZurueck = FAVORITEN; letzte = false;
                 zeige(TREFFER); liste.status(fehlerText);
             });
         });
@@ -713,6 +778,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     /** Neues Ziel: alles Alte (Weg, Verbindungen) verwerfen. */
     void setzeZiel(Ort o) {
         ziel = o; planNr++;
+        merkeZiel(o);
         fahrt = null; trips.clear(); prevCursor = nextCursor = null; selTrip = 0;
         route.clear(); schritte.clear(); wartetFahrt = false; ankunft = 0;
         lat = o.lat; lon = o.lon; folgen = false;
@@ -810,7 +876,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 if (zu || nr != planNr) return; // Ziel inzwischen geaendert
                 meldung = "";
                 if (!r.isEmpty()) {
-                    route.clear(); route.addAll(r); schritte.clear(); schritte.addAll(s); schritt = s.size() > 1 ? 1 : 0;
+                    route.clear(); route.addAll(r); schritte.clear(); schritte.addAll(s);
+                    List<double[]> orte = new ArrayList<>();
+                    for (Schritt e : s) orte.add(new double[]{e.lat, e.lon});
+                    fuehrung = new Fuehrung(r, orte); schritt = fuehrung.schritt;
                     if (modus == WEG) { selWeg = liste.selected(); fuelle(); } // offene Liste passt zum neuen Weg
                     if (wegFuer != nr && !gehen) { wegFuer = nr; passend(r); }   // beim ersten Mal den ganzen Weg zeigen
                 } else kurz(keinWeg);
@@ -852,10 +921,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         }
     }
 
+    static final int FUSSWEG_MAX = 4 * 3600; // Sekunden; ohne Angabe findet Transitous nur Wege bis 30 min
+
     /** Fussweg von Transitous: Verlauf und Strassennamen kommen vom Dienst, die Abbiegungen aus dem Verlauf (siehe abbiegungen). */
     static void wegTransitous(double la, double lo, double zla, double zlo, List<double[]> r, List<Schritt> s) throws Exception {
         JSONObject o = new JSONObject(text(get(String.format(Locale.ROOT,
-            API + "v5/plan?directModes=WALK&transitModes=&fromPlace=%.6f,%.6f&toPlace=%.6f,%.6f", la, lo, zla, zlo))));
+            API + "v5/plan?directModes=WALK&transitModes=&maxDirectTime=" + FUSSWEG_MAX + "&fromPlace=%.6f,%.6f&toPlace=%.6f,%.6f", la, lo, zla, zlo))));
         JSONObject leg = o.getJSONArray("direct").getJSONObject(0).getJSONArray("legs").getJSONObject(0);
         List<String> namen = new ArrayList<>(); // namen[i]: Strasse des Stuecks, das bei Punkt i endet
         JSONArray st = leg.optJSONArray("steps");
@@ -985,9 +1056,65 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         return r;
     }
 
+    /** Linie, wie sie am Zug steht: im Fernverkehr „ICE 1559“ (routeShortName ist dort nur die Nummer der Linie, „50“),
+     *  sonst die Linie („S1“, „RE50“, „16“). */
+    static String linienname(JSONObject o, String sonst) {
+        String kurz = o.optString("routeShortName", ""), zug = o.optString("displayName", "");
+        String art = o.optString("mode", "");
+        boolean fern = art.equals("HIGHSPEED_RAIL") || art.equals("LONG_DISTANCE") || art.equals("NIGHT_RAIL");
+        if (!zug.isEmpty() && (fern || kurz.isEmpty())) return zug;
+        return kurz.isEmpty() ? sonst : kurz;
+    }
+
     static Halt halt(JSONObject o, boolean an) {
         return new Halt(o.optString("name"), o.optDouble("lat", Double.NaN), o.optDouble("lon", Double.NaN),
             iso(o.optString(an ? "arrival" : "departure")));
+    }
+
+    /** Eine Verbindung, wie Transitous sie liefert. */
+    static Trip trip(JSONObject it) throws Exception {
+        Trip t = new Trip();
+        t.roh = it;
+        t.start = iso(it.optString("startTime"));
+        t.end = iso(it.optString("endTime"));
+        t.transfers = it.optInt("transfers");
+        JSONArray ls = it.getJSONArray("legs");
+        for (int j = 0; j < ls.length(); j++) {
+            JSONObject l = ls.getJSONObject(j);
+            Leg g = new Leg();
+            g.mode = l.optString("mode", "");
+            g.line = linienname(l, "");
+            g.dir = l.optString("headsign", "");
+            g.von = halt(l.getJSONObject("from"), false);
+            g.nach = halt(l.getJSONObject("to"), true);
+            g.track = l.getJSONObject("from").optString("track", "");
+            g.start = iso(l.optString("startTime"));
+            g.plan = iso(l.optString("scheduledStartTime"));
+            g.end = iso(l.optString("endTime"));
+            g.mins = (int) Math.round(l.optDouble("duration", 0) / 60.0);
+            g.cancelled = l.optBoolean("cancelled");
+            JSONArray zs = l.optJSONArray("intermediateStops");
+            boolean fahrzeug = !"WALK".equals(g.mode) && !"BIKE".equals(g.mode) && !"CAR".equals(g.mode);
+            g.fahrzeug = fahrzeug;
+            if (fahrzeug) {
+                g.halte.add(g.von);
+                if (zs != null) for (int q = 0; q < zs.length(); q++) g.halte.add(halt(zs.getJSONObject(q), true));
+                g.halte.add(g.nach);
+                for (int q = g.halte.size() - 1; q >= 0; q--) if (Double.isNaN(g.halte.get(q).lat)) g.halte.remove(q);
+            }
+            JSONObject geo = l.optJSONObject("legGeometry");
+            if (geo != null) g.form.addAll(polyline(geo.optString("points", ""), geo.optInt("precision", 6)));
+            if (g.form.size() < 2) {
+                g.form.clear();
+                if (fahrzeug) for (Halt s : g.halte) g.form.add(new double[]{s.lat, s.lon});
+                else if (!Double.isNaN(g.von.lat) && !Double.isNaN(g.nach.lat)) {
+                    g.form.add(new double[]{g.von.lat, g.von.lon}); g.form.add(new double[]{g.nach.lat, g.nach.lon});
+                }
+            }
+            t.legs.add(g);
+        }
+        for (Leg g : t.legs) if (!g.fuss()) { t.plan = g.plan; break; }
+        return t;
     }
 
     /** Verbindungen laden. wahl: -1 = nur Liste, 0 = erste auf der Karte zeigen, 1 = letzte auf der Karte zeigen. */
@@ -1017,51 +1144,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 nc = o.optString("nextPageCursor", null);
                 JSONArray its = o.getJSONArray("itineraries");
                 for (int i = 0; i < its.length(); i++) {
-                    JSONObject it = its.getJSONObject(i);
-                    Trip t = new Trip();
-                    t.start = iso(it.optString("startTime"));
-                    t.end = iso(it.optString("endTime"));
-                    t.transfers = it.optInt("transfers");
-                    JSONArray ls = it.getJSONArray("legs");
-                    for (int j = 0; j < ls.length(); j++) {
-                        JSONObject l = ls.getJSONObject(j);
-                        Leg g = new Leg();
-                        g.mode = l.optString("mode", "");
-                        g.line = l.optString("routeShortName", "");
-                        if (g.line.isEmpty()) g.line = l.optString("displayName", "");
-                        g.dir = l.optString("headsign", "");
-                        g.von = halt(l.getJSONObject("from"), false);
-                        g.nach = halt(l.getJSONObject("to"), true);
-                        g.track = l.getJSONObject("from").optString("track", "");
-                        g.start = iso(l.optString("startTime"));
-                        g.plan = iso(l.optString("scheduledStartTime"));
-                        g.end = iso(l.optString("endTime"));
-                        g.mins = (int) Math.round(l.optDouble("duration", 0) / 60.0);
-                        g.cancelled = l.optBoolean("cancelled");
-                        JSONArray zs = l.optJSONArray("intermediateStops");
-                        boolean fahrzeug = !"WALK".equals(g.mode) && !"BIKE".equals(g.mode) && !"CAR".equals(g.mode);
-                        g.fahrzeug = fahrzeug;
-                        if (fahrzeug) {
-                            g.halte.add(g.von);
-                            if (zs != null) for (int q = 0; q < zs.length(); q++) g.halte.add(halt(zs.getJSONObject(q), true));
-                            g.halte.add(g.nach);
-                            for (int q = g.halte.size() - 1; q >= 0; q--) if (Double.isNaN(g.halte.get(q).lat)) g.halte.remove(q);
-                        }
-                        JSONObject geo = l.optJSONObject("legGeometry");
-                        if (geo != null) g.form.addAll(polyline(geo.optString("points", ""), geo.optInt("precision", 6)));
-                        if (g.form.size() < 2) {
-                            g.form.clear();
-                            if (fahrzeug) for (Halt s : g.halte) g.form.add(new double[]{s.lat, s.lon});
-                            else if (!Double.isNaN(g.von.lat) && !Double.isNaN(g.nach.lat)) {
-                                g.form.add(new double[]{g.von.lat, g.von.lon}); g.form.add(new double[]{g.nach.lat, g.nach.lon});
-                            }
-                        }
-                        t.legs.add(g);
-                    }
-                    if (!t.legs.isEmpty()) {
-                        for (Leg g : t.legs) if (!g.fuss()) { t.plan = g.plan; break; }
-                        r.add(t);
-                    }
+                    Trip t = trip(its.getJSONObject(i));
+                    if (!t.legs.isEmpty()) r.add(t);
                 }
                 if (r.isEmpty()) err = keine;
             } catch (Exception e) { err = dienst; }
@@ -1085,6 +1169,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     /** Verbindung auf der Karte zeigen, ganzen Weg ins Bild, Fuehrung ab dem ersten Abschnitt. */
     void zeigeFahrt(Trip t) {
         fahrt = t; abschnitt = 0; halt = 0;
+        merkeFahrt();
         route.clear(); schritte.clear();
         List<double[]> alle = new ArrayList<>();
         for (Leg g : t.legs) alle.addAll(g.form);
@@ -1215,25 +1300,106 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     // ---------- Haltestellen (Favoriten) und Tafel ----------
 
-    void leseFavs() {
-        favs.clear();
+    void leseFavs() { leseOrte("favs", favs); leseOrte("ziele", ziele); }
+
+    void leseOrte(String wo, List<Ort> l) {
+        l.clear();
         try {
-            JSONArray a = new JSONArray(prefs.getString("favs", "[]"));
-            for (int i = 0; i < a.length(); i++) {
-                JSONArray x = a.getJSONArray(i);
-                favs.add(new Ort(x.getString(1), x.optDouble(2, Double.NaN), x.optDouble(3, Double.NaN), x.getString(0)));
-            }
+            JSONArray a = new JSONArray(prefs.getString(wo, "[]"));
+            for (int i = 0; i < a.length(); i++) l.add(ort(a.getJSONArray(i)));
         } catch (Exception ignored) { }
     }
 
-    void schreibeFavs() {
+    /** Ort zum Speichern: [Haltestelle oder "", Name, Breite, Laenge, Zusatz]. */
+    static JSONArray ort(Ort f) {
+        JSONArray x = new JSONArray().put(f.halt == null ? "" : f.halt).put(f.name);
+        try { x.put(f.lat).put(f.lon); } catch (Exception ignored) { } // NaN (unbekannt) wird nicht gespeichert
+        return x;
+    }
+
+    static Ort ort(JSONArray x) throws Exception {
+        return new Ort(x.getString(1), x.optDouble(2, Double.NaN), x.optDouble(3, Double.NaN), x.getString(0).isEmpty() ? null : x.getString(0));
+    }
+
+    /** Neues Ziel nach vorn; Zuhause hat seine eigene Taste und steht nicht in der Liste. */
+    void merkeZiel(Ort o) {
+        if (o.name.equals(getString(R.string.common_home)) || Double.isNaN(o.lat) || Double.isNaN(o.lon)) return;
+        for (int i = ziele.size() - 1; i >= 0; i--) if (ziele.get(i).name.equals(o.name) && abstand(ziele.get(i).lat, ziele.get(i).lon, o.lat, o.lon) < 200) ziele.remove(i);
+        ziele.add(0, new Ort(o.name, o.lat, o.lon, o.halt));
+        while (ziele.size() > 10) ziele.remove(10);
+        schreibeOrte("ziele", ziele);
+    }
+
+    // ---------- Gemerktes, auch ohne Netz und nach dem Schliessen: laufende Verbindung, letzte Tafeln ----------
+
+    Trip gemerkt; // steht so in der Datei
+
+    /** Gezeigte Verbindung merken, bis sie geloescht wird. Oeffnet eine andere App Karten mit einer Suche, ist hier keine geladen: dann bleibt die Datei. */
+    void merkeFahrt() {
+        File f = new File(getFilesDir(), "fahrt.json");
+        if (fahrt == null || von == null || nach == null) { if (gemerkt != null) f.delete(); gemerkt = null; return; }
+        if (gemerkt == fahrt) return;
+        try {
+            schreibe(f, new JSONObject().put("fahrt", fahrt.roh).put("von", ort(von)).put("nach", ort(nach)).toString().getBytes("UTF-8"));
+            gemerkt = fahrt;
+        } catch (Exception ignored) { }
+    }
+
+    /** Beim Oeffnen: eine Verbindung, die noch laeuft, steht wieder da. */
+    void holeFahrt() {
+        File f = new File(getFilesDir(), "fahrt.json");
+        if (!f.exists()) return;
+        try {
+            JSONObject o = new JSONObject(new String(lies(new java.io.FileInputStream(f)), "UTF-8"));
+            Trip t = trip(o.getJSONObject("fahrt"));
+            if (t.legs.isEmpty() || System.currentTimeMillis() > t.end + 60 * 60000L) { f.delete(); return; }   // Verspaetung: eine Stunde Luft
+            von = ort(o.getJSONArray("von")); nach = ort(o.getJSONArray("nach"));
+            ziel = nach; zielOev = true; planNr++;
+            trips.clear(); trips.add(t); selTrip = 0; gemerkt = t;
+            zeigeFahrt(t);
+        } catch (Exception e) { f.delete(); }
+    }
+
+    File tafelDatei(String halt) { return new File(new File(getFilesDir(), "tafeln"), Integer.toHexString(halt.hashCode()) + ".json"); }
+
+    /** Abfahrten einer Haltestelle merken (im Such-Thread); es bleiben die zehn neuesten Tafeln. */
+    void merkeTafel(String halt, List<Dep> l) {
+        try {
+            JSONArray a = new JSONArray();
+            for (Dep d : l) a.put(new JSONArray().put(d.line).put(d.dir).put(d.track).put(d.when).put(d.plan).put(d.cancelled));
+            File f = tafelDatei(halt);
+            f.getParentFile().mkdirs();
+            schreibe(f, new JSONObject().put("halt", halt).put("deps", a).toString().getBytes("UTF-8"));
+            File[] alle = f.getParentFile().listFiles();
+            if (alle == null || alle.length <= 10) return;
+            java.util.Arrays.sort(alle, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
+            for (int i = 10; i < alle.length; i++) alle[i].delete();
+        } catch (Exception ignored) { }
+    }
+
+    List<Dep> holeTafel(String halt) {
+        List<Dep> r = new ArrayList<>();
+        try {
+            JSONObject o = new JSONObject(new String(lies(new java.io.FileInputStream(tafelDatei(halt))), "UTF-8"));
+            if (!halt.equals(o.getString("halt"))) return r;
+            JSONArray a = o.getJSONArray("deps");
+            for (int i = 0; i < a.length(); i++) {
+                JSONArray x = a.getJSONArray(i);
+                Dep d = new Dep();
+                d.line = x.getString(0); d.dir = x.getString(1); d.track = x.getString(2);
+                d.when = x.getLong(3); d.plan = x.getLong(4); d.cancelled = x.getBoolean(5);
+                r.add(d);
+            }
+        } catch (Exception ignored) { }
+        return r;
+    }
+
+    void schreibeFavs() { schreibeOrte("favs", favs); }
+
+    void schreibeOrte(String wo, List<Ort> l) {
         JSONArray a = new JSONArray();
-        for (Ort f : favs) {
-            JSONArray x = new JSONArray().put(f.halt).put(f.name);
-            try { x.put(f.lat).put(f.lon); } catch (Exception ignored) { } // NaN (unbekannt) wird nicht gespeichert
-            a.put(x);
-        }
-        prefs.edit().putString("favs", a.toString()).apply();
+        for (Ort f : l) a.put(ort(f));
+        prefs.edit().putString(wo, a.toString()).apply();
     }
 
     /** Geoeffnete Tafeln kommen in die Haltestellenliste (wie frueher in Abfahrten). */
@@ -1259,7 +1425,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             String zwei = d.cancelled ? getString(R.string.cancelled) : (late >= 1 ? "+" + late : "")
                 + (d.track.isEmpty() ? "" : (late >= 1 ? " · " : "") + getString(R.string.track, d.track));
             Punkt.Item x = new Punkt.Item(wann + " " + d.line, zwei.isEmpty() ? d.dir : d.dir + "\n" + zwei, d);
-            x.ueber = tafelHalt == null ? "" : tafelHalt.name;
+            // aeltere Abfahrten (kein Netz): statt der Haltestelle steht da, von wann sie sind
+            x.ueber = now - tafelVon > 150000 ? getString(R.string.as_of, hm(tafelVon)) : tafelHalt == null ? "" : tafelHalt.name;
             x.ruhe = d.line + " " + d.dir;
             x.rechts = d.cancelled ? getString(R.string.cancelled) : wann;
             it.add(x);
@@ -1272,7 +1439,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         merkeHalt(o);
         tafelHalt = o; tafelZurueck = zurueck;
         deps.clear(); scroll = 0; tafelVersuch = 0;
+        tafelVon = tafelDatei(o.halt).lastModified();
+        deps.addAll(holeTafel(o.halt));   // gleich da, frische Zeiten folgen; ohne Netz bleibt sie stehen
         zeige(TAFEL);
+        if (!deps.isEmpty()) liste.status(getString(R.string.loading));
         ladeTafel();
     }
 
@@ -1292,8 +1462,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject s = a.getJSONObject(i), p = s.getJSONObject("place");
                     Dep d = new Dep();
-                    d.line = s.optString("routeShortName", "");
-                    if (d.line.isEmpty()) d.line = s.optString("displayName", "?");
+                    d.line = linienname(s, "?");
                     d.dir = s.optString("headsign");
                     d.when = iso(p.optString("departure"));
                     d.plan = iso(p.optString("scheduledDeparture"));
@@ -1301,16 +1470,18 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     d.track = p.optString("track", "");
                     if (d.when > 0) r.add(d);
                 }
+                if (!r.isEmpty()) merkeTafel(id, r);
             } catch (Exception e) { err = alt; }
             final String m = err;
             h.post(() -> {
                 ladeTafel = false;
                 if (zu || tafelHalt == null || !id.equals(tafelHalt.halt)) return;
-                if (m.isEmpty()) { deps.clear(); deps.addAll(r); }
+                if (m.isEmpty()) { deps.clear(); deps.addAll(r); tafelVon = System.currentTimeMillis(); }
                 if (modus != TAFEL) return;
-                liste.leer = getString(R.string.no_departures);
-                liste.auffrischen(tafelZeilen());
-                liste.status(m);
+                List<Punkt.Item> zeilen = tafelZeilen();
+                liste.leer = getString(m.isEmpty() ? R.string.no_departures : R.string.common_no_connection);
+                liste.auffrischen(zeilen);
+                liste.status(zeilen.isEmpty() ? "" : m);   // „alte Daten“ nur, wenn welche dastehen
             });
         });
     }
@@ -1414,6 +1585,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
         if (modus == SUCHE && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) { if (e.getAction() == KeyEvent.ACTION_DOWN) suchen(); return true; }
+        if (modus == SUCHE && !einrichtung && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN && eingabe.length() == 0 && !ziele.isEmpty()) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) letzteZiele();
+            return true;
+        }
         return super.dispatchKeyEvent(e);
     }
 
@@ -1434,7 +1609,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             return super.onKeyDown(c, e);
         }
         if (modus != KARTE) { // Listen
-            if (c != KeyEvent.KEYCODE_0) loeschenFav = false;
+            if (c != KeyEvent.KEYCODE_0) loeschenFav = loeschenZiel = false;
             switch (c) {
                 case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); merkeAuswahl(); return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); merkeAuswahl(); return true;
@@ -1446,6 +1621,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 case KeyEvent.KEYCODE_POUND: zeige(SUCHE); return true;
             }
             if (punkt) { zeileGewaehlt(); return true; }
+            if (modus == TREFFER && letzte && c == KeyEvent.KEYCODE_0) {
+                int s = liste.selected();
+                if (s < 0 || s >= ziele.size()) return true;
+                if (!loeschenZiel) { loeschenZiel = true; liste.status(getString(R.string.press_0_again_remove)); return true; }
+                loeschenZiel = false;
+                ziele.remove(s); schreibeOrte("ziele", ziele);
+                if (ziele.isEmpty()) { zeige(SUCHE); return true; }
+                treffer.clear(); treffer.addAll(ziele); selTreffer = Math.min(s, ziele.size() - 1);
+                fuelle(); liste.status(getString(R.string.removed));
+                return true;
+            }
             if (modus == TREFFER && c == KeyEvent.KEYCODE_0) { // Kuerzel: Treffer gleich als Zuhause speichern
                 Punkt.Item it = liste.current();
                 if (it != null && it.tag instanceof Ort) zuhauseMerken((Ort) it.tag);
@@ -1655,10 +1841,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             if (fahrt != null && !fahrt.legs.isEmpty()) { fahrtFeld(); return; }
             if (!schritte.isEmpty() && schritt < schritte.size()) {
                 Schritt s = schritte.get(schritt);
-                double rest = 0;
-                for (int i = schritt; i < schritte.size(); i++) rest += schritte.get(i).m;
+                double rest = fuehrung.abSchritt();
                 if (ich != null) {
-                    double d = abstand(ich.getLatitude(), ich.getLongitude(), s.lat, s.lon);
+                    double d = fuehrung.bisSchritt();   // auf dem Weg gemessen; daneben zaehlt die Luftlinie
+                    if (d < 0) d = abstand(ich.getLatitude(), ich.getLongitude(), s.lat, s.lon);
                     gross = meter(d); rest += d;
                 } else gross = wort(s.art);
                 pfeil = s.art;
