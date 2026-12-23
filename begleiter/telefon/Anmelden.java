@@ -27,7 +27,9 @@ public class Anmelden {
         if (k.getText() != null && k.getText().length() != p.length()) return "falsch"; // vom Passwort zeigt Android nur Punkte, also nur die Laenge
         return a.isEnabled() && a.performAction(AccessibilityNodeInfo.ACTION_CLICK) ? "ok" : "druecken";
     }
-    public static void main(String[] args) {
+    interface Tat { String tun(JSONObject o) throws Exception; }
+    /** Verbindet die Bedienungshilfe, liest die Eingabezeile, gibt das Ergebniswort aus. */
+    static void mit(int merkmale, Tat t) {
         String r;
         try {
             JSONObject o = new JSONObject(new String(Base64.decode(new BufferedReader(new InputStreamReader(System.in)).readLine(), 0), "UTF-8"));
@@ -36,10 +38,11 @@ public class Anmelden {
             ui = (UiAutomation) UiAutomation.class.getConstructor(Looper.class, v).newInstance(h.getLooper(), Class.forName("android.app.UiAutomationConnection").getConstructor().newInstance());
             UiAutomation.class.getMethod("connect", int.class).invoke(ui, 1); // 1: die Bedienungshilfe von kuckuck (Tasten) laeuft weiter
             try {
-                AccessibilityServiceInfo i = ui.getServiceInfo(); i.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS; ui.setServiceInfo(i);
-                r = tun(o.getString("u"), o.getString("p"));
+                AccessibilityServiceInfo i = ui.getServiceInfo(); i.flags |= merkmale; ui.setServiceInfo(i);
+                r = t.tun(o);
             } finally { UiAutomation.class.getMethod("disconnect").invoke(ui); }
         } catch (Throwable e) { r = "fehler " + e.getClass().getSimpleName(); }
         System.out.println(r); System.exit(r.equals("ok") ? 0 : 1);
     }
+    public static void main(String[] args) { mit(AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS, new Tat() { public String tun(JSONObject o) throws Exception { return Anmelden.tun(o.getString("u"), o.getString("p")); } }); }
 }

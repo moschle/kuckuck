@@ -129,6 +129,20 @@ struct Telefon {
         default: return tx("Bitte am Telefon eintippen", "Please type it on the phone")
         }
     }
+    /// Anmeldeseite der Bahn in Fennec (telefon/Bahn.java). Ohne Werte wird nur nachgesehen, ob sie offen ist. nil = geklappt.
+    func bahn(mail: String = "", passwort: String = "", nur: Bool = false) async -> String? {
+        await sh("input keyevent 224") // Bildschirm an, sonst ist keine Seite zu sehen
+        let r = await helfer("Bahn", ["u": mail, "p": passwort, "nur": nur])?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        switch r {
+        case "ok": return nil
+        case "nicht-offen": return tx("Am Telefon ist die Anmeldeseite der Bahn nicht offen", "The Bahn login page is not open on the phone")
+        case "fremd": return tx("Die offene Seite gehört nicht zur Bahn", "The open page is not a Bahn page")
+        case "weiter": return tx("Am Telefon auf Weiter drücken, dann noch einmal", "Press Continue on the phone, then try again")
+        case "kein-passwort": return tx("Das Telefon zeigt kein Feld für das Passwort", "The phone shows no password field")
+        case "druecken": return tx("Am Telefon noch auf Anmelden drücken", "Press Log in on the phone")
+        default: return tx("Bitte am Telefon eintippen", "Please type it on the phone")
+        }
+    }
     func ticketsFassung() async -> Int {
         let r = await sh("dumpsys package de.schlenstedt.mp02.tickets | grep -m1 versionCode").text
         return r.range(of: "versionCode=[0-9]+", options: .regularExpression).flatMap { Int(r[$0].dropFirst(12)) } ?? 0
