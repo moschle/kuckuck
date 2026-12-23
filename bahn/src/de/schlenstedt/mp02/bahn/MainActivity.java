@@ -80,6 +80,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (getPackageManager().getLaunchIntentForPackage(DB) == null) { Punkt.toast(this, getString(R.string.kein_navigator)); return; }
         if (Dienst.da == null) { Punkt.toast(this, getString(R.string.kein_dienst)); return; }
         if (i == null) i = getPackageManager().getLaunchIntentForPackage(DB);
+        Dienst.da.vonKarten = false; Dienst.da.neueFahrt = null;
         Dienst.da.auftrag(was);
         // Auflegen beendet am MP02 alles aus der Liste der letzten Apps. Der DB Navigator bleibt draussen und damit im Speicher:
         // ein Kaltstart dauert bis zum Code um die 40 s, sonst sind es 4 bis 7

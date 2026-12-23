@@ -384,6 +384,8 @@ public final class Punkt {
 
     /** Teilt s in hoechstens zwei Zeilen der Breite b, am Wortende; die zweite enthaelt den ganzen Rest (evtl. zu breit). */
     public static String[] zweiZeilen(Paint p, String s, float b) {
+        int nl = s.indexOf('\n');   // fester Umbruch: jede Haelfte ist eine Zeile fuer sich (evtl. zu breit)
+        if (nl >= 0) return new String[]{s.substring(0, nl).trim(), s.substring(nl + 1).trim()};
         if (p.measureText(s) <= b) return new String[]{s};
         int n = Math.max(1, p.breakText(s, true, b, null));
         int sp = s.lastIndexOf(' ', n);
@@ -398,6 +400,8 @@ public final class Punkt {
         // Wie in Punkts Anrufliste: Pfeil vor der Zeile (siehe pfeil()), rechts die Uhrzeit; ist die Zeile gewaehlt,
         // steht ueber ihr eine weisse Zeile (Pfeil, „Heute um 19:56“, Anzahl im Kreis).
         public String ueber, rechts;
+        /** Text der Zeile, solange sie nicht gewaehlt ist (sonst text): gewaehlt steht das Wesentliche gross, der Rest in ueber und sub. */
+        public String ruhe;
         public int pfeil, kreis;
         /** Auswahlkreis rechts, wie bei Punkt: 0 = keiner, 1 = leer, 2 = ausgewaehlt. */
         public int haken;
@@ -742,7 +746,7 @@ public final class Punkt {
                 if (it.haken != 0) { haken(c, p, w, y - 8 * k, it.haken, k); platz -= 36 * k; }
                 if (it.wiedergabe != 0) { Zeichen.wiedergabe(c, p, w - 13 * k - Zeichen.wiedergabeBreite(ROW_T * k), y, ROW_T * k, it.wiedergabe == 1); platz -= 36 * k; }
                 if (it.farbpunkt != 0) platz -= 17 * k;
-                String t = it.zustand && it.ueber != null ? it.ueber : it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text;
+                String t = it.ruhe != null ? it.ruhe : it.zustand && it.ueber != null ? it.ueber : it.zusammen && it.ueber != null ? it.ueber + " " + it.text : it.text;
                 if (it.zusammen && it.kurz != null && (skala || p.measureText(t) > platz)) t = it.kurz;   // lieber ohne Wert als mit abgeschnittenem
                 t = fit(p, t, platz);
                 c.drawText(t, x0, y, p);
