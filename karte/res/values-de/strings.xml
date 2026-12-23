@@ -27,7 +27,6 @@
     <string name="home_missing">Zuhause fehlt: Ort suchen, Punkt, Als Zuhause speichern</string>
     <string name="start_point">Ausgangspunkt</string>
     <string name="no_route">Kein Weg gefunden</string>
-    <string name="walk_summary">%1$s · %2$d min zu Fuß</string>
     <string name="turn_left">Links</string>
     <string name="turn_right">Rechts</string>
     <string name="turn_slight_left">Halblinks</string>
@@ -39,14 +38,7 @@
     <string name="step_depart">Los</string>
     <string name="step_roundabout">Im Kreisel</string>
     <string name="arrived">Ziel erreicht</string>
-    <string name="destination">Ziel</string>
-    <string name="destination_in">Ziel in %1$s: %2$s</string>
-    <string name="in_distance">In %1$s: %2$s</string>
-    <string name="board_at">Haltestelle %1$s, %2$s um %3$s Richtung %4$s</string>
-    <string name="ride_board">%1$s um %2$s Richtung %3$s</string>
-    <string name="stops_left">Noch %1$d Halte, dann aussteigen: %2$s</string>
-    <string name="next_stop_get_off">Nächster Halt: %1$s – aussteigen</string>
-    <string name="get_off">Aussteigen: %1$s</string>
+    <string name="get_off">Aussteigen</string>
     <string name="track">Gl. %1$s</string>
     <string name="no_connection_found">Keine Verbindung gefunden</string>
     <string name="service_unreachable">Keine Verbindung zum Dienst</string>
@@ -58,12 +50,8 @@
     <string name="mode_train">Zug</string>
     <string name="direct">direkt</string>
     <string name="transfers">%1$d× um</string>
-    <string name="walk_leg">Fußweg %1$d min bis %2$s</string>
-    <string name="leg_detail">ab %1$s · an %2$s %3$s · %4$d Halte</string>
-    <string name="cancelled_upper">FÄLLT AUS</string>
     <string name="cancelled">fällt aus</string>
     <string name="now">jetzt</string>
-    <string name="as_of">Stand %1$s</string>
     <string name="no_departures">Keine Abfahrten</string>
     <string name="no_connection_old_data">Keine Verbindung – alte Daten</string>
     <string name="nearby">In der Nähe</string>
@@ -88,4 +76,10 @@
     <string name="setup_home_pick">Zuhause wählen, dann 0 speichert es</string>
     <string name="stop_plain">Haltestelle</string>
     <string name="buy_ticket">Ticket kaufen</string>
+    <string name="destination_title">Ziel</string>
+    <string name="stops_n">%1$d Halte</string>
+    <string name="until">bis %1$s</string>
+    <string name="until_at">bis %1$s %2$s</string>
+    <string name="walk_to">%1$s bis %2$s</string>
+    <string name="in_time">in %1$s</string>
 </resources>
