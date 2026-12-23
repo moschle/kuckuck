@@ -5,7 +5,7 @@ Begleit-App: Telefon per Kabel anschließen (USB-Debugging an), Ordner ins Fenst
 - **Musik, Hörbücher:** Ordner oder Dateien. Musik wird nach Interpret/Album/Nummer geordnet, Apple Lossless und AIFF werden zu AAC. Dateien mit Kopierschutz bleiben aus.
 - **Podcasts und Radio:** Podcast über Namen (Suche im Verzeichnis von Apple), Apple-Podcasts-Link oder Feed-Adresse; Sender über Name und Adresse.
 - **Karten:** Bonus- und Kundenkarten, BahnCard, D-Ticket. Bild hineinziehen, wählen oder mit ⌘V einsetzen, oder die Nummer unter dem Strichcode eintippen; dann öffnet sich „Tickets“ am Telefon. Gelesen werden QR, Aztec, PDF417, Code 128, Code 39, EAN und ITF. Eine Karte ersetzt eine vorhandene gleichen Namens.
-- **Zugänge:** WLAN, Kalender (iCloud), AnkiDroid. Passwörter gehen über die Standardeingabe von adb ans Telefon, der Mac speichert sie nicht. Für Anki muss am Telefon die Anmeldung offen sein.
+- **Zugänge:** WLAN, Kalender (iCloud), AnkiDroid. Passwörter gehen über die Standardeingabe von adb ans Telefon, der Mac speichert sie nicht. Für Anki muss am Telefon die Anmeldung offen sein. Die App setzt den Text direkt in die Felder, nicht über die Tastatur, und drückt „Anmelden“ erst, wenn die E-Mail richtig dort steht.
 - Ein Klick auf ein Album, Buch, einen Podcast oder Sender fragt, ob er vom Telefon gelöscht werden soll. Ohne „Ja“ wird nichts gelöscht.
 - Tasten: hoch/runter, Enter, Esc = zurück.
 

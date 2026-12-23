@@ -238,11 +238,10 @@ enum Blatt { case formular(Formular), auswahl([Zeile]), meldung(String, String),
     func anki() {
         guard let t = telefon else { return }
         Task {
-            guard await t.ankiOffen() else { blatt = .meldung(tx("Anmeldung öffnen", "Open the login"), tx("Am Telefon in AnkiDroid, Feld E-Mail", "On the phone in AnkiDroid, email field")); return }
+            guard await t.ankiOffen() else { blatt = .meldung(tx("Anmeldung öffnen", "Open the login"), tx("Am Telefon in AnkiDroid", "On the phone in AnkiDroid")); return }
             blatt = .formular(Formular(felder: ["E-Mail", tx("Passwort", "Password")], werte: ["", ""], geheim: 1) { w in
                 guard !w[0].isEmpty, !w[1].isEmpty else { return }
-                guard w.allSatisfy({ $0.allSatisfy { $0.isASCII && !$0.isNewline } }) else { self.blatt = .meldung(tx("Nicht geklappt", "Did not work"), tx("Umlaute nimmt das Telefon hier nicht an", "Only plain letters and signs work here")); return }
-                self.arbeit(tx("Senden", "Sending")) { await $0.anki(mail: w[0], passwort: w[1]) ? nil : tx("Die Anmeldung ist nicht mehr offen", "The login is no longer open") }
+                self.arbeit(tx("Senden", "Sending")) { await $0.anki(mail: w[0], passwort: w[1]) }
             })
         }
     }
