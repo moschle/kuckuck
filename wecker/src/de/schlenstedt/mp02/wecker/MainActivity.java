@@ -286,7 +286,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 weckerMenue(0);
             }
         }, this::zurWecker);
-        liste.grund = 0xff343434;   // bei Punkt ein Dialog (CustomDialog) ueber der Weckerliste: grauer Grund wie die Rueckfragen
+        liste.grund = Punkt.SCHWARZ;   // bei Punkt ein Fenster ohne eigenen Grund ueber der schwarzen Weckerliste (CustomDialog, nicht der graue ChoiceDialog)
     }
 
     void bearbeiten(int sel) {
@@ -309,6 +309,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         List<Punkt.Item> it = new ArrayList<>();
         optionenZeilen(it, w);
         menueMit(null, it, sel, e -> { int s = liste.selected(); option(e, () -> klingeln(s)); }, () -> bearbeiten(3));
+        liste.grund = Punkt.SCHWARZ;   // dieselben Zeilen wie in den Einstellungen der Uhr: schwarz wie dort
     }
 
     // ---------- Anschwellen, Vorwecken, Schlummern, Vibration (je Wecker oder Standard) ----------
@@ -777,6 +778,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     Plan.sp(MainActivity.this).edit().putLong("timer", 0).putLong("timerRest", 0).apply(); Plan.planen(MainActivity.this);
                     if (e.equals(zurueck)) timerStellen(); else haupt();
                 }, () -> zeige(GROSS));
+                liste.grund = Punkt.SCHWARZ;   // ueber der schwarzen Timerseite
                 timerMenue = true;
                 h.postDelayed(titelLauf, 1000);
                 return true;
