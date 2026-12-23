@@ -113,6 +113,26 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
         *) stopp "$(tx "Startbild liess sich nicht einsetzen. Nichts aufgespielt – system.img neu aus der Sicherung kopieren." "Could not add the start screen. Nothing was flashed – copy system.img from your backup again.")" ;;
       esac
     fi
+    # WLAN-Call: drei Zeilen in die build.prop des Abbilds (wlancall.sh); eingeschaltet wird in Schritt 7
+    if [ -f wlancall.sh ]; then
+      tx "  WLAN-Call: Telefonieren ueber das WLAN, wenn das Mobilfunknetz schwach ist. Am Modem aendert sich nichts." \
+         "  Wi-Fi calling: phone calls over Wi-Fi where the mobile network is weak. Nothing is changed in the modem."
+      tx "  Belegt auf einem MP02 mit deutscher Telekom und gutem WLAN. Andere Anbieter und Notrufe ueber WLAN: ungeprueft." \
+         "  Shown to work on one MP02 with Deutsche Telekom and good Wi-Fi. Other carriers and emergency calls over Wi-Fi: untested."
+      tx "  Noch ungeprueft: Von einem so geaenderten Abbild ist bisher kein Telefon gestartet (dort kamen die Werte auf anderem Weg hinein)." \
+         "  Not yet checked: no phone has been started from an image changed this way so far (there the values got in another way)."
+      tx "  Startet das Telefon danach nicht: retten.sh, dann zurueck.sh. Im Zweifel mit n antworten." \
+         "  If the phone does not start afterwards: retten.sh, then zurueck.sh. If in doubt, answer n."
+      if frage "$(tx "WLAN-Call einschalten?" "Turn on Wi-Fi calling?")"; then
+        bash wlancall.sh system.img >/dev/null; case $? in
+          0) WLANCALL=1; tx "  WLAN-Call eingetragen" "  Wi-Fi calling added" ;;
+          2) tx "  WLAN-Call uebersprungen: debugfs fehlt (Mac: brew install e2fsprogs)" "  Wi-Fi calling skipped: debugfs is missing (Mac: brew install e2fsprogs)" ;;
+          *) stopp "$(tx "WLAN-Call liess sich nicht eintragen. Nichts aufgespielt – system.img neu aus der Sicherung kopieren." "Could not add Wi-Fi calling. Nothing was flashed – copy system.img from your backup again.")" ;;
+        esac
+      else
+        bash wlancall.sh system.img aus >/dev/null 2>&1 || true
+      fi
+    fi
     adb reboot bootloader </dev/null; fastboot_warten
     bootloader_vorbereiten
     fastboot flash system system.img || stopp "$(tx "Aufspielen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen, zurueck.sh starten." "Flashing failed. Do NOT restart the phone, keep the cable in, run zurueck.sh.")"
@@ -188,6 +208,10 @@ echo "  ok"
 
 schritt "7/8  $(tx "Einstellungen" "Settings")"
 einstellungen_setzen
+if [ "${WLANCALL:-0}" = 1 ] && ist_mp02; then
+  if wlancall_moeglich; then wlancall_einschalten; tx "  WLAN-Call eingeschaltet (WLAN bevorzugt). Abschalten: deinstallieren.sh" "  Wi-Fi calling turned on (Wi-Fi preferred). To turn it off: deinstallieren.sh"
+  else tx "  WLAN-Call: Das Telefon meldet die Freigabe nicht – nicht eingeschaltet." "  Wi-Fi calling: the phone does not report it as available – not turned on."; fi
+fi
 echo "  ok"
 
 schritt "8/8  $(tx "Neue Startseite, Telefon und Nachrichten als Standard" "New home screen, phone and messages as default")"

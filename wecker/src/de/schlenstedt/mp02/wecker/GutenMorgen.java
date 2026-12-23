@@ -136,7 +136,9 @@ public class GutenMorgen extends de.schlenstedt.mp02.ui.Seite {
                 boolean ganz = "1".equals(t[2]);
                 if (s >= bis || e <= von) continue;
                 if (!ganz && e <= jetzt) continue; // schon vorbei
-                l.add(MainActivity.wert(ganz ? getString(R.string.all_day) : hm.format(new Date(s)), t[3], "termin"));
+                Punkt.Item i = MainActivity.wert(ganz ? getString(R.string.all_day) : hm.format(new Date(s)), t[3], "termin");
+                i.kurz = null; // langer Titel: abgeschnitten zeigen statt nur der Uhrzeit
+                l.add(i);
                 if (l.size() >= n) break;
             } catch (Exception ignored) { }
         }

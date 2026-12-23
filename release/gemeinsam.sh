@@ -143,7 +143,7 @@ einstellungen_setzen() {
   s system accelerometer_rotation 0
   s secure location_providers_allowed +gps   # GPS an: nur Karten und Wetter fragen ihn ab, und nur auf Knopfdruck
   s system screen_off_timeout 30000
-  # Tastatur: TT9 (aus dem Paket), sonst Punkts eigene; # wechselt deutsch / 123 / abc (Mehrfachdruck)
+  # Tastatur: TT9 (aus dem Paket), sonst Punkts eigene; Tasten wie bei Punkts Tastatur (* Sonderzeichen, # gross/klein, # lang Sprache)
   local ime=io.github.sspanak.tt9/.ime.TraditionalT9
   adb shell pm list packages io.github.sspanak.tt9 </dev/null | grep -q tt9 || { ime=com.iqqijni.dv12key/.keyboard_service.view.HDKeyboardService; adb shell pm enable com.iqqijni.dv12key </dev/null >/dev/null 2>&1; }
   adb shell ime enable $ime </dev/null >/dev/null 2>&1; adb shell ime set $ime </dev/null >/dev/null 2>&1
@@ -162,6 +162,28 @@ einstellungen_setzen() {
   done
   # Weniger Protokoll: nur Info und wichtiger (Punkt laesst alles bis Debug mitschreiben). Rueckgaengig: punkt_einschalten
   adb shell setprop persist.log.tag I </dev/null >/dev/null 2>&1
+}
+
+# WLAN-Call (Telefonieren ueber WLAN, nur MP02). Voraussetzung sind drei Zeilen in der build.prop des Systemabbilds
+# (wlancall.sh, Schritt 4); „adb shell“ darf sie auf Punkts Firmware nicht setzen. Hier nur der Schalter in den Einstellungen.
+# Android 8.1 fuehrt ihn je SIM (Schluessel mit angehaengter Nummer der SIM-Karte in der Liste) und einmal ohne Nummer.
+wlancall_moeglich() { [ "$(adb shell getprop persist.dbg.wfc_avail_ovr </dev/null | tr -d '\r')" = 1 ] && [ "$(adb shell getprop persist.data.iwlan.enable </dev/null | tr -d '\r')" = true ]; }
+wlancall_schluessel() {   # vorhandene Schluessel und die Nummern der eingelegten SIM-Karten
+  { echo ""; adb shell settings list global </dev/null | tr -d '\r' | sed -n 's/^wfc_ims_enabled\([0-9][0-9]*\)=.*/\1/p'
+    adb shell dumpsys isub </dev/null 2>/dev/null | tr -d '\r' | grep -oE '\{id=[0-9]+' | tr -dc '0-9\n'; } | sort -u
+}
+wlancall_einschalten() {   # 2 = WLAN bevorzugt
+  local n; for n in $(wlancall_schluessel) ""; do
+    adb shell settings put global "wfc_ims_enabled$n" 1 </dev/null; adb shell settings put global "wfc_ims_mode$n" 2 </dev/null
+  done
+  adb shell settings put global mp02_wlancall 1 </dev/null
+}
+wlancall_ausschalten() {   # nur, wenn der Assistent es eingeschaltet hat; die Zeilen im Abbild nimmt zurueck.sh mit der Sicherung zurueck
+  [ "$(adb shell settings get global mp02_wlancall </dev/null | tr -d '\r')" = 1 ] || return 0
+  local n; for n in $(wlancall_schluessel) ""; do
+    adb shell settings put global "wfc_ims_enabled$n" 0 </dev/null; adb shell settings delete global "wfc_ims_mode$n" </dev/null >/dev/null
+  done
+  adb shell settings delete global mp02_wlancall </dev/null >/dev/null
 }
 
 # Anleitung zum Entsperren (Bootloader, lk2nd, Installationssperre in services.jar) – von remowashere, MIT
