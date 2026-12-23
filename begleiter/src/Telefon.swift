@@ -131,7 +131,8 @@ struct Telefon {
     }
     /// Anmeldeseite der Bahn in Fennec (telefon/Bahn.java). Ohne Werte wird nur nachgesehen, ob sie offen ist. nil = geklappt.
     func bahn(mail: String = "", passwort: String = "", nur: Bool = false) async -> String? {
-        await sh("input keyevent 224") // Bildschirm an, sonst ist keine Seite zu sehen
+// Bildschirm an und die Tastensperre weg (sie kommt nach 30 Sekunden), sonst ist keine Seite zu sehen
+        await sh("input keyevent 224; wm dismiss-keyguard; sleep 1")
         let r = await helfer("Bahn", ["u": mail, "p": passwort, "nur": nur])?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         switch r {
         case "ok": return nil
