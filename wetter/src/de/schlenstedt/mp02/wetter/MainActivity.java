@@ -340,12 +340,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         final android.graphics.Path linie = new android.graphics.Path();
         final float k;
+        final float X = Punkt.MP02 ? 20 : Punkt.FOCUS_X;   // linke Kante und Rand rechts, wie Tagesansicht und Player; andere Telefone haben schon einen Rand
 
         Bild(android.content.Context c) { super(c); k = Punkt.scale(c); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
         @Override protected void onDraw(android.graphics.Canvas c) {
             c.drawColor(Punkt.BG);
-            float w = getWidth(), h = getHeight(), x = Punkt.FOCUS_X;
+            float w = getWidth(), h = getHeight(), x = X;
             p.setStyle(android.graphics.Paint.Style.FILL);
             String m = liste.zeile(this);   // frische Meldung, sonst Tastenhinweis (nur mit Tastenhilfe)
             boolean laeuft = m != null && m.endsWith("…");
@@ -381,8 +382,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             for (int i = 0; i < tage.size() && y <= h - 6 * k; i++, y += Punkt.ROW_H * k) {
                 String[] t = tage.get(i);
                 float b = p.measureText(t[1]);
-                p.setColor(Punkt.FG); c.drawText(t[1], w - Punkt.FOCUS_X - b, y, p);
-                p.setColor(Punkt.DIM); c.drawText(Punkt.fit(p, t[0], w - 2 * Punkt.FOCUS_X - b - 12 * k), Punkt.FOCUS_X, y, p);
+                p.setColor(Punkt.FG); c.drawText(t[1], w - X - b, y, p);
+                p.setColor(Punkt.DIM); c.drawText(Punkt.fit(p, t[0], w - 2 * X - b - 12 * k), X, y, p);
             }
         }
 
@@ -397,7 +398,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             int[] stP = java.util.Arrays.copyOfRange(MainActivity.this.stP, v, v + n);
             double[] stR = MainActivity.this.stR.length >= v + n ? java.util.Arrays.copyOfRange(MainActivity.this.stR, v, v + n) : new double[n];
             String[] stH = java.util.Arrays.copyOfRange(MainActivity.this.stH, v, v + n);
-            float dx = (w - 2 * Punkt.FOCUS_X) / n, x0 = Punkt.FOCUS_X + dx / 2, x1 = x0 + (n - 1) * dx, lab = 26 * k;   // Balken beginnen an der linken Kante
+            float dx = (w - 2 * X) / n, x0 = X + dx / 2, x1 = x0 + (n - 1) * dx, lab = 26 * k;   // Balken beginnen an der linken Kante
             float gTop = top, gBot = bottom - lab;
             double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
             int iLo = 0, iHi = 0;
@@ -434,7 +435,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             p.setColor(Punkt.DIM); p.setTextSize(Punkt.ROW_T * k);
             for (int i = 6; i < n; i += 6) {
                 float b = p.measureText(stH[i]);
-                c.drawText(stH[i], Math.min(w - Punkt.FOCUS_X - b, x0 + i * dx - b / 2), bottom, p);
+                c.drawText(stH[i], Math.min(w - X - b, x0 + i * dx - b / 2), bottom, p);
             }
             p.setStrokeWidth(0);
         }

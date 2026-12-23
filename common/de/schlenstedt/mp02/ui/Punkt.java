@@ -228,6 +228,11 @@ public final class Punkt {
         return new java.text.SimpleDateFormat(muster, java.util.Locale.getDefault()).format(d).replace(".", "");
     }
 
+    /** Uhrzeit im Muster nach der Einstellung des Telefons: „HH:mm“ wird bei 12 Stunden zu „h:mm a“. */
+    public static String stunden(Context c, String muster) {
+        return android.text.format.DateFormat.is24HourFormat(c) ? muster : muster.replace("HH:mm", "h:mm a");
+    }
+
     public static String uhrzeit(Context c) {
         return new java.text.SimpleDateFormat(android.text.format.DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm", java.util.Locale.getDefault()).format(new java.util.Date());
     }
