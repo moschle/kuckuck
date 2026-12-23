@@ -307,7 +307,7 @@ public class Dienst extends AccessibilityService {
     boolean springen(AccessibilityNodeInfo w, List<Ziel> z) {
         if (gesprungen) return false;
         if (was == MainActivity.KAUF) {
-            if (suche(w, "angebote_item_") != null) { gesprungen = true; return false; }
+            if (suche(w, "angebote_") != null) { gesprungen = true; return false; }   // bei Verbundtarifen fuellt ein Hinweis erst den ganzen Bildschirm
             AccessibilityNodeInfo b = suche(w, "verbindungsdetailsPrimaryActionBtn");
             if (b != null) { if (!vonSelbst(b)) { gesprungen = true; return false; } return true; }
             Ziel treffer = null; int n = 0, verb = 0;
@@ -320,6 +320,7 @@ public class Dienst extends AccessibilityService {
             if (n == 1) { merken(treffer); if (vonSelbst(treffer.n)) return true; gesprungen = true; return false; }
             if (verb > 0 && ++geblaettert < 4 && rollen(w, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) { nachher(400); return true; }
             if (verb > 0) { gesprungen = true; return false; }   // nicht eindeutig: selbst waehlen
+            nachher(1000);
             return android.os.SystemClock.uptimeMillis() - gedrueckt < 15000;   // laedt noch; danach zeigen, was da steht
         }
         // Von einem Ticketkauf liegt noch die uebergebene Verbindung offen, ohne Reiter: erst schliessen
@@ -347,13 +348,17 @@ public class Dienst extends AccessibilityService {
     boolean hoch(AccessibilityNodeInfo l) {
         if (suche(l, "TESTTAG_MEINE_REISEN_ZEITKARTEN_UND_ABOS_PAGER") != null) return true;
         if (++schwung > 6) return !l.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);   // keine Karten im Konto
+        schwung(l);
+        nachher(800);
+        return false;
+    }
+    /** Sechs schnelle Wische in einer Geste. */
+    void schwung(AccessibilityNodeInfo l) {
         android.graphics.Rect r = new android.graphics.Rect(); l.getBoundsInScreen(r);
         android.graphics.Path weg = new android.graphics.Path(); weg.moveTo(r.centerX(), r.top + 15); weg.lineTo(r.centerX(), r.bottom - 5);
         android.accessibilityservice.GestureDescription.Builder g = new android.accessibilityservice.GestureDescription.Builder();
         for (int i = 0; i < 6; i++) g.addStroke(new android.accessibilityservice.GestureDescription.StrokeDescription(weg, i * 100, 70));
         dispatchGesture(g.build(), null, null);
-        nachher(800);
-        return false;
     }
     /** Kopf der ersten Fahrt. D-Ticket und BahnCard heissen im DB Navigator genauso, stehen aber im Karussell: das zaehlt nicht. */
     static AccessibilityNodeInfo ersteFahrt(AccessibilityNodeInfo n) {
@@ -519,7 +524,7 @@ public class Dienst extends AccessibilityService {
 
     Punkt.Item verbindung(Ziel x, String p) {
         String ab = erstes(Pattern.compile("geplante Abfahrt (\\d{1,2}:\\d{2})"), x.alles), an = erstes(Pattern.compile("geplante Ankunft (\\d{1,2}:\\d{2})"), x.alles);
-        Punkt.Item i = new Punkt.Item(ab + " – " + an, null, x);
+        Punkt.Item i = new Punkt.Item(an == null ? ab : ab == null ? an : ab + " – " + an, null, x);
         i.ueber = i.rechts = p;
         return i;
     }
@@ -538,7 +543,10 @@ public class Dienst extends AccessibilityService {
     }
     void hoch(int ziel, int auftrag) {
         if (was != auftrag || !sucht) return;
-        if (schritte++ < 15 && rollen(vorn(), AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) h.postDelayed(() -> hoch(ziel, auftrag), 200);
+        AccessibilityNodeInfo w = vorn(), l = suche(w, "angebote_list");
+        // Mit vielen Angeboten ist die Seite Dutzende Schritte lang: erst wischen, bis das erste zu sehen ist
+        if (l != null && suche(l, "angebote_item_") != null && suche(l, "angebote_item_root1") == null && schritte++ < 10) { schwung(l); h.postDelayed(() -> hoch(ziel, auftrag), 800); }
+        else if (schritte++ < 25 && rollen(w, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) h.postDelayed(() -> hoch(ziel, auftrag), 200);
         else { schritte = 0; h.postDelayed(() -> runter(ziel, auftrag), 200); }
     }
     void runter(int ziel, int auftrag) {
@@ -552,15 +560,16 @@ public class Dienst extends AccessibilityService {
             if (i.startsWith("angebote_item_root")) {
                 try { laufend = Integer.parseInt(i.substring(18)); } catch (NumberFormatException e) { laufend = 0; }
             } else if (i.startsWith("angebote_item_angebotsname")) {
-                if (laufend > 0 && !angebote.containsKey(laufend)) { angebote.put(laufend, new String[]{alles(n), null}); regeln.put(laufend, new ArrayList<>()); }
+                if (laufend > 0 && !angebote.containsKey(laufend)) { angebote.put(laufend, new String[]{alles(n), null, null}); regeln.put(laufend, new ArrayList<>()); }
             } else if (i.startsWith("db_argument_title")) {
                 List<String> g = regeln.get(laufend); if (g != null && !g.contains(alles(n))) g.add(alles(n));
             } else if (i.startsWith("angebote_item_price") && angebote.get(laufend) != null && angebote.get(laufend)[1] == null) angebote.get(laufend)[1] = erstes(PREIS, alles(n));
+            else if (i.startsWith("angebote_item_nichtbuchbar") && angebote.get(laufend) != null) { if (!alles(n).isEmpty()) angebote.get(laufend)[2] = alles(n); }
             else if (i.startsWith("angebote_item_select_button")) {
                 if (ziel > 0 && laufend == ziel) { sucht = false; preis = angebote.get(ziel)[1]; name = angebote.get(ziel)[0]; bedingungen = regeln.get(ziel); if (!vonSelbst(n)) { leer = 2; nachher(0); } return; }
             }
         }
-        boolean mehr = suche(w, "angebote_cluster_header_item2") == null && schritte++ < 30 && rollen(w, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+        boolean mehr = suche(w, "angebote_cluster_header_item2") == null && schritte++ < 60 && rollen(w, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
         if (mehr) { h.postDelayed(() -> runter(ziel, auftrag), 350); return; }
         sucht = false;
         if (angebote.isEmpty()) {   // laedt noch, bei schwachem Netz auch laenger: weiter warten, erst nach 20 s die Seite zeigen, wie sie ist
@@ -631,7 +640,11 @@ public class Dienst extends AccessibilityService {
     boolean vonSelbst(AccessibilityNodeInfo n) { return druecken(n, false); }
     static boolean kostet(AccessibilityNodeInfo n) {
         AccessibilityNodeInfo k = klickbar(n);
-        return GELD.matcher(alles(n)).find() || k != null && GELD.matcher(alles(k)).find();
+        return GELD.matcher(ohneKarte(alles(n))).find() || k != null && GELD.matcher(ohneKarte(alles(k))).find();
+    }
+    /** Bei Verbundtarifen steht „Ticket kaufen“ schon auf der Karte der Verbindung; ein Druck darauf oeffnet nur deren Einzelheiten. */
+    static String ohneKarte(String t) {
+        return t.contains("geplante Abfahrt") && t.contains("geplante Ankunft") ? t.replaceFirst("(?i) · (Ticket kaufen|Buy ticket)$", "") : t;
     }
     static AccessibilityNodeInfo klickbar(AccessibilityNodeInfo n) {
         for (AccessibilityNodeInfo x = n; x != null; x = x.getParent()) if (x.isClickable()) return x;
@@ -681,8 +694,9 @@ public class Dienst extends AccessibilityService {
         Ziel x = (Ziel) zeilen.get(i).tag;
         if (!x.n.refresh() || !alles(x.n).equals(x.alles)) { nachher(0); return; }   // die Seite ist schon weiter als die Liste: erst neu zeigen
         if (x.feld) { tippen(x); return; }   // beruehrt den DB Navigator nicht: getippt wird auf einer eigenen Seite
-        boolean kauf = GELD.matcher(x.alles).find() || x.alles.toLowerCase(java.util.Locale.ROOT).contains("buchen");
-        if (kauf || KAUFEN.matcher(x.alles).find() || kostet(x.n) || bezahlseite()) {
+        String was0 = ohneKarte(x.alles);
+        boolean kauf = GELD.matcher(was0).find() || was0.toLowerCase(java.util.Locale.ROOT).contains("buchen");
+        if (kauf || KAUFEN.matcher(was0).find() || kostet(x.n) || bezahlseite()) {
             fragtNach = x;
             List<Punkt.Item> it = new ArrayList<>();
             it.add(new Punkt.Item(getString(R.string.nein))); it.add(new Punkt.Item(getString(R.string.ja)));
