@@ -301,16 +301,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             float w = getWidth(), h = getHeight();
             // Masse aus Punkts Kalender (activity_main): Wochenspalte 40, sieben Spalten zu 40, sechs Zeilen zu 28 ab 67,
             // Monat ab 44 = linke Kante von „MO“. Feste Groessen wie dort (px): groessere Ziffern passen nicht in den Kreis.
-            float g = Math.min(k, 1f), colW = (w - 40) / 7f, rowH = (h - 72) / 6f;
-            float radius = Math.min(13.5f, Math.min(rowH, colW) / 2 - 0.5f);   // Nachbarkreise beruehren sich nie
+            // Schmalere Ansichten (andere Telefone): dasselbe Raster im Ganzen kleiner. Hohe Bildschirme strecken es nicht, darunter steht der gewaehlte Tag.
+            float m = Math.min(1f, w / 320f), g = Math.min(k, 1f) * m, links = 40 * m, colW = (w - links) / 7f, rowH = Math.min((h - 72) / 6f, 32 * m);
+            float radius = Math.min(13.5f * m, Math.min(rowH, colW) / 2 - 0.5f);   // Nachbarkreise beruehren sich nie
             p.setStyle(Paint.Style.FILL);
-            p.setTextSize(24 * g); p.setColor(Punkt.FG); p.setTextAlign(Paint.Align.LEFT);
+            p.setTextSize(24 * Math.min(k, 1f)); p.setColor(Punkt.FG); p.setTextAlign(Paint.Align.LEFT);
             String title = head.format(sel.getTime());
             title = title.substring(0, 1).toUpperCase(Locale.getDefault()) + title.substring(1);
-            cv.drawText(title, 44, 30, p);
+            cv.drawText(title, 44 * m, 30, p);
             // Wochentage
             p.setTextSize(19 * g); p.setTextAlign(Paint.Align.CENTER);
-            for (int i = 0; i < 7; i++) { p.setColor(i == 6 ? Punkt.DIM : Punkt.FG); cv.drawText(wd[i], Math.round(40 + colW * (i + 0.5f)), 61, p); }
+            for (int i = 0; i < 7; i++) { p.setColor(i == 6 ? Punkt.DIM : Punkt.FG); cv.drawText(wd[i], Math.round(links + colW * (i + 0.5f)), 61, p); }
             // Raster
             Calendar c = (Calendar) sel.clone();
             c.set(Calendar.DAY_OF_MONTH, 1);
@@ -321,10 +322,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             for (int tag = 1, r = 0; tag <= tage; r++, spalte = 0) {
                 float cy = Math.round(67 + rowH * (r + 0.5f)), grund = cy + 6;
                 p.setTextSize(17 * g); p.setColor(Punkt.DIM);
-                cv.drawText(String.format(Locale.ROOT, "%02d", c.get(Calendar.WEEK_OF_YEAR)), 20, grund, p);
+                cv.drawText(String.format(Locale.ROOT, "%02d", c.get(Calendar.WEEK_OF_YEAR)), 20 * m, grund, p);
                 p.setTextSize(19 * g);
                 for (int i = spalte; i < 7 && tag <= tage; i++, tag++) {
-                    float cx = Math.round(40 + colW * (i + 0.5f));
+                    float cx = Math.round(links + colW * (i + 0.5f));
                     int farbe = i == 6 ? Punkt.DIM : Punkt.FG;
                     if (same(c, sel)) {                     // gewaehlter Tag: voller Kreis (bei Punkt: heute)
                         p.setColor(Punkt.FG);
@@ -342,7 +343,22 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     c.add(Calendar.DAY_OF_MONTH, 1);
                 }
             }
+            if (h > w) tag(cv, 44 * m, w, 67 + 6 * rowH + 36, h);
             statuszeile(cv, p, w, h);
+        }
+
+        /** Hohe Bildschirme: unter dem Monat die Termine des gewaehlten Tags, Beginn grau, Titel weiss, nur ganze Zeilen. */
+        private void tag(Canvas cv, float x, float w, float y, float h) {
+            p.setTextAlign(Paint.Align.LEFT); p.setTextSize(19 * Math.min(k, 1f));
+            float spalte = x + p.measureText("00:00") + 12;
+            SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.getDefault());
+            for (Ev e : on(sel)) {
+                if (y > h - 6) return;
+                boolean zeit = !e.allDay && e.start >= sel.getTimeInMillis();   // begann frueher oder ganztaegig: nur der Titel
+                p.setColor(Punkt.DIM); if (zeit) cv.drawText(hm.format(e.start), x, y, p);
+                p.setColor(Punkt.FG); cv.drawText(Punkt.fit(p, e.title.isEmpty() ? getString(R.string.untitled) : e.title, w - spalte), spalte, y, p);
+                y += 28;
+            }
         }
     }
 

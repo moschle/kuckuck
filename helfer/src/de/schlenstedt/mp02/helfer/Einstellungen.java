@@ -70,11 +70,21 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
         super.onResume();
         Punkt.fenster(this);
         if (skalaKey == null && uhrKey == null) fill(liste.selected());
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_POWER_CONNECTED);
+        f.addAction(Intent.ACTION_POWER_DISCONNECTED);
+        registerReceiver(kabel, f);
     }
+
+    /** „Jetzt voll laden“ gibt es nur am Kabel: beim An- und Abstecken neu aufbauen (kurz warten, bis der Ladedienst nachgezogen hat). */
+    private final Runnable kabelNeu = () -> { if (seite == ANZEIGE && skalaKey == null && uhrKey == null) fill(liste.selected()); };
+    private final android.content.BroadcastReceiver kabel = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(android.content.Context c, Intent i) { liste.removeCallbacks(kabelNeu); liste.postDelayed(kabelNeu, 800); }
+    };
 
     /** Verlassen mitten in einer Vorschau (Start-Taste, Bildschirm aus): nicht uebernommene Farben und Waerme zuruecknehmen. */
     @Override protected void onPause() {
         super.onPause();
+        unregisterReceiver(kabel); liste.removeCallbacks(kabelNeu);
         if (seite == AUSWAHL && "farbe".equals(wahlKey)) { Farbe.vorschau(this, wahlJetzt); zurueck(); }
         if ("waerme".equals(skalaKey)) skalaEnde();
     }

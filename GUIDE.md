@@ -120,6 +120,7 @@ OK start/pause/continue · 4/6 breathing pace or time · 0 twice ends · Back: l
 - **Settings**: default for all alarms and for the bedtime alarm; "Good morning" on/off.
 - **Bedtime**: going to bed and waking up for Mon–Fri and Sat–Sun (the wake-up day counts: Fri→Sat is weekend, Sun→Mon a weekday). At bedtime Do not disturb (favourites and repeat callers get through, alarms always), optionally Wi-Fi and Bluetooth off (mobile data stays on; if you rely on Wi-Fi calling you cannot be reached then) and the screen dim and warm via the Helper, a reminder 30 min before (these three under "At night", OK switches the circle), "Fall asleep with" soundscape or audiobook with a timer. At wake-up time the alarm rings and Do not disturb ends.
 - **Good morning** after the alarm (or at the first look at the phone after wake-up time): clock, greeting and one line of weather · down shows the weather and today's events as a list, Back returns to the greeting, OK or 0 closes. Data from `/sdcard/MP02/wetter.txt` (written by Weather) and `/sdcard/MP02/heute.txt` (written by Calendar).
+- **Battery log** (Helper › Display, off by default): one line per percent and whenever the cable goes in or out, with level, current, screen time and the apps used, in `Android/data/de.schlenstedt.mp02.helfer/files/akku.csv`. It never wakes the phone, and the file stays on the phone.
 
 ## Weather
 1/3 change place · 0 weather here · * reload
