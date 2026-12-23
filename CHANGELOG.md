@@ -20,9 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
-<<<<<<< HEAD
 - **New (MP02, opt-in, shown on one device):** Wi-Fi calling. The assistant can add three lines to the `build.prop` of your own `system.img` before flashing (`sys/wlancall.sh`) and turns the setting on afterwards. Registered and called over Wi-Fi with Deutsche Telekom, also after a restart; needs Wi-Fi at about −73 dBm or better. Nothing is written to the modem. Other carriers, emergency calls over Wi-Fi and a fresh install from the image are untested. Off again with `deinstallieren.sh`.
-=======
 - **Fixed (unlocking):** on some MP02s `fastboot boot` (and so lk2nd) is refused with "unlock device to use this command" although the bootloader says `unlocked: yes`: a second lock, "critical unlocked", is still closed. `entsperren.sh` now shows both locks, tries lk2nd first and only opens the second one (`fastboot flashing unlock_critical`) if the bootloader really refuses, waits for "OEM unlocking" to be switched back on after every erase, and `sicher.sh` names the cause instead of "lk2nd did not start". The window assistant checks the same before flashing and no longer says "flashing failed" when nothing was flashed.
 - **New:** `unlock.sh`, the English front end for `entsperren.sh` (`--help` explains each step). `aussehen.sh`: shared look for `entsperren.sh`, `zurueck.sh` and the installer (steps, ✓/!/✕, progress spinners, boxes for warnings).
 - **More robust:** hint about charge-only cables while waiting for the phone; `vdexExtractor` is built from source if it is missing; the test install waits for the phone to settle and has a time limit.
@@ -34,7 +32,6 @@
 - **New (MP02):** `retten.sh` for a hanging MP02: shows the key combination for fastboot (observed on one device), reads boot and cache, recreates cache and erases userdata only if asked. Done by hand on a real MP02; the script itself has only run against a mock so far.
 - **Changed:** `entsperren.sh` also backs up the start of the boot partition (`boot-anfang.img`) that lk2nd hides. `mke2fs` is bundled.
 - **Who is affected:** please stop using `zurueck.sh` from 2.0.1 to 2.2. If you already used it and your MP02 starts normally, there is nothing to do. If the phone stays on the first Punkt picture: download this package and run `retten.sh` ("MP02 retten" on a Mac). The apps are unchanged from 2.2.
->>>>>>> origin/main
 
 ## 2.2 – 18 Dec 2026
 - **New (other phones, preview, tried in the emulator only):** the phone's own apps appear in the Applications folder, alphabetically; # in the folder moves an app into the menu and back.
