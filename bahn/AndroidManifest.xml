@@ -9,6 +9,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- eigene Aufgabe: nach dem Tippen steht wieder der DB Navigator da, nicht die Startseite -->
+        <activity android:name=".Tippen" android:screenOrientation="nosensor" android:launchMode="singleInstance"
+            android:taskAffinity="" android:excludeFromRecents="true" android:windowSoftInputMode="stateVisible|adjustNothing" />
         <service android:name=".Dienst" android:label="@string/app_name"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>

@@ -11,15 +11,14 @@ Eigene Oberfläche im Punkt-Look für den DB Navigator: Fahrten, D-Ticket, BahnC
 
 ## Regeln
 - Kein Kauf ohne Rückfrage: jede Schaltfläche mit kaufen, buchen, zahlen, bestellen oder einlösen fragt vorher (deutsch und englisch), *Nein* steht vorn. Das Ja gilt nur, solange Schaltfläche und Preis dieselben sind. Stehen mehrere Preise da und kein Gesamtpreis, fragt sie ohne Betrag. Auch vor „Reservieren“, „Bestätigen“ und auf Bezahlseiten vor jedem Druck fragt sie: „Ticket kaufen?“
+- Felder im DB Navigator (etwa bei „Auftrag hinzufügen“) füllt die eigene Eingabeseite `Tippen`; die Liste gibt dafür nie Tasten an den DB Navigator weiter, und gespeichert wird nichts.
 - Von selbst drückt der Dienst nichts, das Geld kostet, und nichts außerhalb des DB Navigators.
 - D-Ticket und BahnCard kommen zuerst aus Tickets (Extra `zeige`), sonst aus dem DB Navigator.
 - Übergabe aus Karten: Extras `von`, `nach`, `zeit` (planmäßige Abfahrt in Millisekunden). Keine Übergabe bei FlixBus und FlixTrain.
 
 ## Geprüft (23.12.2026)
-- Im Emulator, abgemeldet: Startseite; eine Verbindung aus Karten bis zu den Angeboten mit Preis; Prüfseite; Rückfrage, auch direkt nach dem Rollen; Weg zur Anmeldung und zurück; D-Ticket mit einem Testticket.
+- Im Emulator, abgemeldet: Startseite; eine Verbindung aus Karten bis zu den Angeboten mit Preis; Prüfseite; Rückfrage, auch direkt nach dem Rollen; Weg zur Anmeldung und zurück; Texteingabe in zwei Felder mit Fehlermeldung; D-Ticket mit einem Testticket.
 - Am MP02, angemeldet: Fahrten, BahnCard, Angebote mit BahnCard-Rabatt, Zahlungsseite bis vor „Jetzt kaufen“.
 
 ## Ungeprüft
 Echter Kauf (geprüft bis zur Schaltfläche „Jetzt kaufen“), Komfort Check-in während einer Fahrt, Reservieren und Bestätigen, Ticketcodes im DB Navigator, Verbindungen mit Umstieg, die englische Fassung.
-
-Bekannt: Eingabefelder (etwa bei „Auftrag hinzufügen“) nehmen noch keinen Text an; die Liste tritt dort nur zur Seite, bis im DB Navigator eine neue Seite kommt. Solange gehen die Tasten direkt an den DB Navigator, ohne Rückfrage; auf Bezahlseiten bleibt die Liste deshalb stehen und das Feld gesperrt.

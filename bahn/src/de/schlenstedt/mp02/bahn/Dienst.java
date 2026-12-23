@@ -47,7 +47,10 @@ public class Dienst extends AccessibilityService {
     final Runnable neu = this::lesen;
     int was = -1;               // offener Auftrag, -1 = keiner
     boolean gesprungen;         // Reiter bzw. Verbindung schon angesteuert
-    boolean frei;               // Oberflaeche weg, damit in ein Feld getippt werden kann
+    Ziel tippt;                 // Feld, fuer das gerade die Eingabeseite (Tippen) offen ist
+    String feldName;            // seine Beschriftung: daran wird es wiedergefunden, denn wie viele Felder gerade da sind, wechselt beim Rollen
+    int versuche;
+    String einsetzen;           // fertig getippt, kommt ins Feld, sobald der DB Navigator wieder vorn ist
     boolean unterwegs, sucht;   // Punkt zeigen; Angebote werden gerade durchgegangen
     boolean bewegt;             // seit dem letzten Druck in der Liste gelaufen: dann die Auswahl beim Nachladen halten, sonst steht sie oben
     int gerollt;                // eben am Rand weitergerollt: 1 nach unten, -1 nach oben
@@ -58,7 +61,7 @@ public class Dienst extends AccessibilityService {
     Ziel fragtNach;             // offene Rueckfrage
     String preis, alt = "";
     boolean fertig;             // Seite selbst zusammengestellt (Pruefseite, Anmelden): steht ganz da, nichts zu rollen
-    long gedrueckt, freiSeit, hinweisBis;
+    long gedrueckt;
     Punkt.Liste liste;
     WindowManager.LayoutParams lp;
 
@@ -74,7 +77,7 @@ public class Dienst extends AccessibilityService {
     }
 
     void auftrag(int w) {
-        was = w; hinweisBis = 0; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); frei = false; fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
+        was = w; tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
         weg();
         lauschen(true);
         nachher(600);
@@ -93,9 +96,6 @@ public class Dienst extends AccessibilityService {
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (was < 0) return;
-        // Erst eine neue Seite im DB Navigator holt die Liste zurueck, nicht schon ihr eigenes Verschwinden oder die Tastatur
-        if (e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && frei && MainActivity.DB.equals(s(e.getPackageName()))
-            && android.os.SystemClock.uptimeMillis() - freiSeit > 1500) frei = false;
         nachher(250);
     }
 
@@ -120,12 +120,14 @@ public class Dienst extends AccessibilityService {
         ((WindowManager) getSystemService(WINDOW_SERVICE)).addView(liste, lp);
         liste.requestFocus();
         haengt = true; alt = "";
+        tastatur(false);
     }
 
     void weg() {
         if (!haengt) return;
         try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeViewImmediate(liste); } catch (Exception ignored) { }
         haengt = false; alt = "";
+        tastatur(true);
     }
 
     void fokus(boolean an) {
@@ -182,18 +184,17 @@ public class Dienst extends AccessibilityService {
         if (n == null) return;
         boolean k = n.isClickable() || n.isEditable();
         String eig = !s(n.getText()).isEmpty() ? s(n.getText()) : s(n.getContentDescription());
-        if (k && !innen(n)) { String t = alles(n); if (!t.isEmpty()) l.add(new Ziel(n, t, n.isEditable())); return; }
+        if (n.isEditable() || k && !innen(n)) { String t = alles(n); if (!t.isEmpty()) l.add(new Ziel(n, t, n.isEditable())); return; }
         if (!eig.isEmpty()) l.add(new Ziel(k ? n : null, k ? alles(n) : eig, false));
         for (int i = 0; i < n.getChildCount(); i++) sammeln(n.getChild(i), l);
     }
 
+    static final String LOESCHEN = " · (Löschen|Clear|Delete)$";   // kleines Kreuz im ausgefuellten Feld
     static final String[] REITER = {"Buchen", "Reisen", "Profil"};
     static boolean beginnt(String t, String... w) { for (String x : w) if (t.equalsIgnoreCase(x) || t.startsWith(x + " ·") || t.startsWith(x + ",")) return true; return false; }
 
     void lesen() {
         if (was < 0) return;
-        long rest = hinweisBis - android.os.SystemClock.uptimeMillis();
-        if (rest > 0) { nachher(rest); return; }   // ein Hinweis steht gerade da
         AccessibilityNodeInfo w = fenster();
         String paket = w == null ? "" : s(w.getPackageName());
         // Waehrend der Bildschirm dreht (DB Navigator hochkant, die Liste quer), gibt es kurz kein Fenster. Ginge die Liste
@@ -201,11 +202,16 @@ public class Dienst extends AccessibilityService {
         if (paket.isEmpty() && haengt && ohne++ < 15) { nachher(400); return; }
         if (!paket.isEmpty()) ohne = 0;
         if (!MainActivity.DB.equals(paket)) {
-            weg(); fragtNach = null; sucht = false;   // eine offene Rueckfrage gilt nur auf ihrer Seite
+            if (tippt != null && paket.equals(getPackageName())) { weg(); return; }   // Eingabeseite offen
+            weg(); fragtNach = null; sucht = false; tippt = null; einsetzen = null;   // eine offene Rueckfrage gilt nur auf ihrer Seite
             if (paket.equals(getPackageName()) || paket.contains(".mp02.") || paket.contains("launcher")) { if (android.os.SystemClock.uptimeMillis() - gedrueckt > 3000 && gedrueckt > 0) ende(null); }
             return;
         }
-        if (frei || code(w)) { weg(); return; }
+        if (tippt != null) {   // zurueck von der Eingabeseite
+            if (einsetzen != null && !setzen(w) && versuche++ < 12) { hin(); nachher(400); return; }   // die Seite baut sich nach dem Drehen erst auf
+            tippt = null; einsetzen = null; nachher(500);
+        }
+        if (code(w)) { weg(); return; }
         List<Ziel> z = new ArrayList<>();
         sammeln(w, z);
         if (gedrueckt == 0) gedrueckt = android.os.SystemClock.uptimeMillis();
@@ -227,7 +233,9 @@ public class Dienst extends AccessibilityService {
         // Kurze Seite mit wenigen Handlungen: wie Punkts Menue nur die Handlungen, die erste Textzeile als Titel darueber
         List<Punkt.Item> k = new ArrayList<>(); String titel = null;
         for (Punkt.Item i : it) if (i.tag != null) k.add(i); else if (titel == null && k.isEmpty()) titel = i.text;
-        if (!k.isEmpty() && k.size() <= 3 && it.size() - k.size() <= 3 && suche(w, "TESTTAG_PREISLASCHE") == null) {
+        boolean formular = false;   // Texte zwischen Feldern sind Hinweise („Bitte geben Sie …“) und bleiben stehen
+        for (Punkt.Item i : k) if (i.tag instanceof Ziel && ((Ziel) i.tag).feld) formular = true;
+        if (!formular && !k.isEmpty() && k.size() <= 3 && it.size() - k.size() <= 3 && suche(w, "TESTTAG_PREISLASCHE") == null) {
             if (k.get(0).text.equals(titel)) titel = null;
             zeige(k, null, 0); liste.ueberschrift = titel; liste.invalidate();
         } else zeige(it, null, trenner);
@@ -283,6 +291,7 @@ public class Dienst extends AccessibilityService {
             String p = erstes(PREIS, t); if (p != null && x.n == null) preis = p;
             if (t.contains("geplante Abfahrt")) { it.add(verbindung(x, p)); continue; }
             if (t.startsWith("Einloggen oder registrieren")) t = getString(R.string.anmelden);
+            if (x.feld) t = t.replaceFirst(LOESCHEN, "");
             int c = t.indexOf(" · ");
             if (x.n != null && t.startsWith("Auftrag hinzufügen")) { zuletzt = new Punkt.Item(t, null, x); continue; }   // selten gebraucht: nicht vor die Fahrten
             it.add(new Punkt.Item(c < 0 ? t : t.substring(0, c), c < 0 ? null : t.substring(c + 3), x.n == null ? null : x));
@@ -463,12 +472,7 @@ public class Dienst extends AccessibilityService {
         if (i >= zeilen.size() || !(zeilen.get(i).tag instanceof Ziel)) return;
         Ziel x = (Ziel) zeilen.get(i).tag;
         if (!x.n.refresh() || !alles(x.n).equals(x.alles)) { nachher(0); return; }   // die Seite ist schon weiter als die Liste: erst neu zeigen
-        // Auf Bezahlseiten bleibt die Liste stehen: waere sie weg, ginge OK ohne Rueckfrage an den DB Navigator
-        if (x.feld && bezahlseite()) {
-            List<Punkt.Item> it = new ArrayList<>(); it.add(new Punkt.Item(getString(R.string.nur_dort)));
-            zeige(it, null, 0); hinweisBis = android.os.SystemClock.uptimeMillis() + 1500; nachher(1500); return;
-        }
-        if (x.feld) { frei = true; freiSeit = android.os.SystemClock.uptimeMillis(); weg(); x.n.performAction(AccessibilityNodeInfo.ACTION_FOCUS); x.n.performAction(AccessibilityNodeInfo.ACTION_CLICK); return; }
+        if (x.feld) { tippen(x); return; }   // beruehrt den DB Navigator nicht: getippt wird auf einer eigenen Seite
         boolean kauf = GELD.matcher(x.alles).find() || x.alles.toLowerCase(java.util.Locale.ROOT).contains("buchen");
         if (kauf || KAUFEN.matcher(x.alles).find() || kostet(x.n) || bezahlseite()) {
             fragtNach = x;
@@ -482,6 +486,36 @@ public class Dienst extends AccessibilityService {
         if (x.alles.contains("geplante Abfahrt")) merken(x);
         if (!druecken(x.n, false)) nachher(0);
     }
+
+    static void felder(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> l) {
+        if (n == null) return;
+        if (n.isEditable()) { l.add(n); return; }
+        for (int i = 0; i < n.getChildCount(); i++) felder(n.getChild(i), l);
+    }
+    void tippen(Ziel x) {
+        String steht = s(x.n.getText()), name = x.alles.replaceFirst(LOESCHEN, "");
+        if (name.startsWith(steht + " · ")) name = name.substring(steht.length() + 3); else steht = "";   // nur die Beschriftung
+        tippt = x; feldName = name; einsetzen = null; versuche = 0;
+        tastatur(true);
+        startActivity(new Intent(this, Tippen.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("name", name).putExtra("text", x.n.isPassword() ? "" : steht).putExtra("geheim", x.n.isPassword()));
+    }
+    /** Von Tippen: null = abgebrochen. */
+    void getippt(String text) { einsetzen = text; nachher(300); }
+    /** Der DB Navigator hat sich inzwischen gedreht, der Knoten kann neu sein: dasselbe Feld an der Beschriftung suchen. */
+    boolean setzen(AccessibilityNodeInfo w) {
+        List<AccessibilityNodeInfo> l = new ArrayList<>(); felder(w, l);
+        AccessibilityNodeInfo n = null;
+        for (AccessibilityNodeInfo f : l) { String a = alles(f).replaceFirst(LOESCHEN, ""); if (a.equals(feldName) || a.endsWith(" · " + feldName)) n = f; }
+        if (n == null) { rollen(w, versuche < 4 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD); return false; }   // gerade nicht im Bild
+        if (versuche > 0 && s(n.getText()).startsWith(s(einsetzen))) return true;   // steht drin
+        android.os.Bundle b = new android.os.Bundle();
+        b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, einsetzen);
+        n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
+        return n.isPassword();   // sonst beim naechsten Mal nachsehen, ob es angekommen ist
+    }
+    /** Die Tastatur des DB Navigators braucht hier niemand; offen verdeckt sie die halbe Seite, und verdeckte Felder fehlen dann in der Liste. */
+    void tastatur(boolean an) { getSoftKeyboardController().setShowMode(an ? SHOW_MODE_AUTO : SHOW_MODE_HIDDEN); }
 
     java.util.Set<String> gefragtPreise = new java.util.TreeSet<>();   // alle Preise der Seite, als gefragt wurde
     /** Alle Preise, die gerade auf der Seite stehen. */

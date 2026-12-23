@@ -16,7 +16,6 @@
     <string name="um">%1$s at %2$s</string>
     <string name="direkt">Direct</string>
     <string name="umstieg">%1$s changes</string>
-    <string name="nur_dort">Not possible here</string>
     <string name="zahlung">Pay</string>
     <string name="anmelden">Sign in</string>
     <string name="common_no_access">No access</string>
