@@ -32,7 +32,8 @@ Needed on the computer: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtr
 Tested with stand-ins and the backup of a real MP02 (result byte-identical to the patch that ran on the device); the
 automated run is new, so please report how it goes. Before flashing it also checks: firmware matches the backup, only
 services.jar changed (1 byte of code), battery ≥ 70 %, lk2nd checksum. If power or the cable fails while system is being
-flashed, or Android does not start, there is no known fastboot key on the MP02 – only emergency mode via the board.
+flashed, or Android does not start, `retten.sh` helps with a key combination for fastboot that has been observed on one
+MP02 only (see "Rescue"). Every error message names the next command to type.
 
 Then start the assistant. The following repairs (level 2) remain optional.
 

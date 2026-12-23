@@ -15,19 +15,23 @@ cd "$(dirname "$0")"
 . ./gemeinsam.sh
 . ./aussehen.sh
 . ./sicher.sh
+SKRIPT=zurueck.sh; trap abgebrochen INT   # Strg+C sagt, wie es weitergeht
 
 titel "kuckuck · zurueck zu Punkts System" "kuckuck · Back to Punkt's system" \
       "Spielt deine Sicherung aus sicherung/ zurueck und loescht alle Daten." "Restores your backup from sicherung/ and erases all data."
 sicherung_pruefen
-[ -f lk2nd.img ] || stopp "lk2nd.img fehlt / missing"
-mke2fs_finden || stopp "$(tx "mke2fs fehlt (Mac: brew install e2fsprogs). Es wird gebraucht, um cache neu anzulegen. Nichts veraendert." \
-                           "mke2fs missing (Mac: brew install e2fsprogs). It is needed to recreate cache. Nothing changed.")"
+[ -f lk2nd.img ] || stopp "$(tx "lk2nd.img fehlt im Ordner. Am Telefon wurde nichts veraendert." "lk2nd.img is missing from the folder. Nothing was changed on the phone.")" \
+  "$(tx "Das kuckuck-Paket noch einmal vollstaendig entpacken." "Unpack the kuckuck package again completely.")" "$(nochmal)"
+mke2fs_finden || stopp "$(tx "Das Werkzeug mke2fs fehlt auf diesem Rechner. Am Telefon wurde nichts veraendert." \
+                           "The tool mke2fs is missing on this computer. Nothing was changed on the phone.")" \
+  "Mac: brew install e2fsprogs · Linux: sudo apt install e2fsprogs" "$(nochmal)"
 
 if im_bootloader; then
   ok "Telefon ist schon im Bootloader" "The phone is already in the bootloader"
 else
   telefon_warten 20
-  ist_mp02 || stopp "$(tx "Kein MP02 angeschlossen." "No MP02 connected.")"
+  ist_mp02 || stopp "$(tx "Das angeschlossene Telefon ist kein MP02. Es wurde nichts veraendert." "The connected phone is not an MP02. Nothing was changed.")" \
+    "$(tx "Nur das MP02 anstecken." "Plug in only the MP02.")" "$(nochmal)"
   ok "MP02 verbunden" "MP02 connected"
   akku_pruefen; oem_pruefen_android
 fi
@@ -57,39 +61,44 @@ fi
 
 if ! im_bootloader; then
   adb reboot bootloader </dev/null >/dev/null 2>&1
-  warte_bis 60 "$(tx "Starte in den Bootloader" "Restarting into the bootloader")" im_bootloader \
-    || stopp "$(tx "Bootloader nicht erreicht. Telefon startet normal weiter, nichts veraendert." "Bootloader not reached. The phone keeps starting normally, nothing changed.")"
-  sleep 2
+  fastboot_warten
 fi
 bootloader_vorbereiten
+noch_einmal() {   # <was fehlschlug>: das System ist jetzt unvollstaendig, also gleich noch einmal
+  stopp "$(tx "$1 fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen." "$1 failed. Do NOT restart the phone, leave the cable plugged in.")" \
+    "$(tx "Nichts umstecken, am Telefon nichts druecken." "Do not replug anything, do not press anything on the phone.")" \
+    "$(tx "Jetzt noch einmal starten: $(befehl zurueck.sh)" "Run this again now: $(befehl zurueck.sh)")" "$(melden)"
+}
+tx "  Ab jetzt nicht mehr abbrechen. boot, system und vendor zusammen dauern einige Minuten." \
+   "  From here on, do not cancel. boot, system and vendor together take a few minutes."
 trap '' INT     # mitten im Zurueckspielen kein Strg+C
 for p in boot system vendor; do
   laeuft "$(tx "Spiele $p zurueck" "Restoring $p")" fastboot flash "$p" "$SICHERUNG/$p.img" \
-    || { log_zeigen; stopp "$(tx "$p fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen, zurueck.sh erneut starten." \
-                                 "$p failed. Do NOT restart the phone, keep the cable in, run zurueck.sh again.")"; }
+    || { log_zeigen; noch_einmal "$(tx "Zurueckspielen von $p" "Restoring $p")"; }
   ok "$p zurueckgespielt ($(zeit "$LAUF_ZEIT"))" "$p restored ($(zeit "$LAUF_ZEIT"))"
 done
 laeuft "$(tx "Loesche userdata" "Erasing userdata")" fastboot erase userdata \
-  || { log_zeigen; stopp "$(tx "Loeschen fehlgeschlagen. Telefon NICHT neu starten, zurueck.sh erneut starten." "Erase failed. Do NOT restart the phone, run zurueck.sh again.")"; }
+  || { log_zeigen; noch_einmal "$(tx "Loeschen von userdata" "Erasing userdata")"; }
 ok "userdata geloescht" "userdata erased"
 tx "  Lege cache neu an …" "  Recreating cache …"
-cache_anlegen || stopp "$(tx "cache nicht angelegt. Telefon NICHT neu starten, Kabel stecken lassen, zurueck.sh erneut starten." \
-                            "cache not recreated. Do NOT restart the phone, keep the cable in, run zurueck.sh again.")"
+cache_anlegen || noch_einmal "$(tx "Anlegen von cache" "Recreating cache")"
 if [ "$VOLL" = 1 ]; then
   speicher_aufspielen
   if [ $? = 2 ]; then
     # Halb geschriebenes Dateisystem nicht stehen lassen: wieder leeren, dann legt Android es selbst an (1,6 GB).
     warn "Schreiben fehlgeschlagen. Loesche userdata erneut, es bleibt beim ueblichen Weg." "Writing failed. Erasing userdata again, keeping the usual way."
     laeuft "$(tx "Loesche userdata" "Erasing userdata")" fastboot erase userdata \
-      || { log_zeigen; stopp "$(tx "Loeschen fehlgeschlagen. Telefon NICHT neu starten, zurueck.sh erneut starten." "Erase failed. Do NOT restart the phone, run zurueck.sh again.")"; }
+      || { log_zeigen; noch_einmal "$(tx "Loeschen von userdata" "Erasing userdata")"; }
   fi
 fi
-trap - INT
+trap abgebrochen INT
 fastboot reboot >/dev/null 2>&1
 echo
 ok "Fertig: Punkts System ist zurueck." "Done: Punkt's system is back."
-erklaer "Der erste Start dauert bis zu 10 Minuten; der Bildschirm kann dabei eine Weile schwarz und beleuchtet sein." \
-        "The first start takes up to 10 minutes; the screen may stay black but lit for a while."
-erklaer "Haengt das Telefon danach beim ersten Punkt-Bild: retten.sh starten." \
-        "If the phone then hangs on the first Punkt picture: run retten.sh."
+erklaer "Der erste Start dauert bis zu 10 Minuten; der Bildschirm kann dabei eine Weile schwarz und beleuchtet sein. Nichts druecken." \
+        "The first start takes up to 10 minutes; the screen may stay black but lit for a while. Do not press anything."
+erklaer "Du bist fertig, sobald die Ersteinrichtung erscheint. Das Kabel darf dann ab." \
+        "You are done as soon as the first-time setup appears. You can unplug the cable then."
+erklaer "Steht das Telefon nach 15 Minuten noch beim ersten Punkt-Bild: $(befehl retten.sh)" \
+        "If the phone is still on the first Punkt picture after 15 minutes: $(befehl retten.sh)"
 echo

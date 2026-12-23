@@ -11,35 +11,41 @@ set -uo pipefail
 cd "$(dirname "$0")"
 [ -d tools ] && export PATH="$PWD/tools:$PATH"
 . ./gemeinsam.sh
-stopp() { echo "  ✕ $1"; exit 1; }
-frage() { read -r -p "  $1 $(tx "[j/n]" "[y/n]") " x; case "$x" in j|J|y|Y) return 0 ;; *) return 1 ;; esac; }
+. ./aussehen.sh
 . ./sicher.sh
+geloescht=; SKRIPT=retten.sh; trap abgebrochen INT   # Strg+C sagt, wie es weitergeht
 command -v caffeinate >/dev/null && { caffeinate -dims -w $$ & }
 
-tx "kuckuck – MP02 retten" "kuckuck – rescue the MP02"
-tx "  Fuer ein MP02, das beim ersten Punkt-Bild stehen bleibt oder immer wieder neu startet." \
-   "  For an MP02 that stays on the first Punkt picture or keeps restarting."
-[ -f lk2nd.img ] || stopp "lk2nd.img fehlt / missing"
-command -v fastboot >/dev/null || stopp "fastboot fehlt / missing"
-mke2fs_finden || stopp "$(tx "mke2fs fehlt (Mac: brew install e2fsprogs). Nichts veraendert." "mke2fs missing (Mac: brew install e2fsprogs). Nothing changed.")"
+titel "kuckuck · MP02 retten" "kuckuck · Rescue the MP02" \
+      "Fuer ein MP02, das beim ersten Punkt-Bild stehen bleibt oder immer wieder neu startet." \
+      "For an MP02 that stays on the first Punkt picture or keeps restarting."
+tx "  Zuerst wird nur gelesen. Vor jedem Schreiben und Loeschen fragt das Skript." \
+   "  At first it only reads. The script asks before it writes or erases anything."
+[ -f lk2nd.img ] || stopp "$(tx "lk2nd.img fehlt im Ordner. Am Telefon wurde nichts veraendert." "lk2nd.img is missing from the folder. Nothing was changed on the phone.")" \
+  "$(tx "Das kuckuck-Paket noch einmal vollstaendig entpacken." "Unpack the kuckuck package again completely.")" "$(nochmal)"
+command -v fastboot >/dev/null || stopp "$(tx "Das Werkzeug fastboot fehlt auf diesem Rechner. Am Telefon wurde nichts veraendert." "The tool fastboot is missing on this computer. Nothing was changed on the phone.")" \
+  "Mac: brew install android-platform-tools · Linux: sudo apt install fastboot" "$(nochmal)"
+mke2fs_finden || stopp "$(tx "Das Werkzeug mke2fs fehlt auf diesem Rechner. Am Telefon wurde nichts veraendert." "The tool mke2fs is missing on this computer. Nothing was changed on the phone.")" \
+  "Mac: brew install e2fsprogs · Linux: sudo apt install e2fsprogs" "$(nochmal)"
 
 # --- 1 Bootloader ---
 if [ -z "$(fastboot devices 2>/dev/null)" ]; then
   echo; fastboot_tasten; echo
-  tx "  Warte auf das Telefon im Bootloader (bis zu 10 Minuten, Abbruch mit Ctrl-C) …" \
-     "  Waiting for the phone in the bootloader (up to 10 minutes, Ctrl-C to cancel) …"
-  i=0; while [ -z "$(fastboot devices 2>/dev/null)" ]; do
-    i=$((i+1)); [ "$i" -le 600 ] || stopp "$(tx "Kein Telefon im Bootloader gefunden. Nichts veraendert." "No phone found in the bootloader. Nothing changed.")"
-    sleep 1
-  done
+  tx "  Klappt es nicht gleich, einfach wiederholen. Das Skript merkt es von selbst." \
+     "  If it does not work at once, just repeat it. The script notices by itself."
+  warte_bis 600 "$(tx "Warte auf das Telefon im Bootloader (bis 10 Minuten)" "Waiting for the phone in the bootloader (up to 10 minutes)")" im_bootloader \
+    || stopp "$(tx "Kein Telefon im Bootloader gefunden. Es wurde nichts veraendert." "No phone found in the bootloader. Nothing was changed.")" \
+         "$(tx "Ein Datenkabel nehmen (kein reines Ladekabel) und direkt am Rechner einstecken." "Use a data cable (not a charge-only one), straight into the computer.")" \
+         "$(tx "Ist der Akku leer: erst am Netzteil laden." "If the battery is empty: charge it from a wall charger first.")" "$(nochmal)"
   sleep 2
 fi
-tx "  ok: Telefon ist im Bootloader" "  ok: phone is in the bootloader"
+bootloader_da
 bootloader_vorbereiten
 
 # --- 2 Nur lesen ---
-T="${TMPDIR:-/tmp}/kuckuck-retten.$$"; mkdir -p "$T"; trap 'rm -rf "$T"' EXIT
-tx "  Lese den Zustand aus (schreibt nichts) …" "  Reading the state (writes nothing) …"
+T="${TMPDIR:-/tmp}/kuckuck-retten.$$"; mkdir -p "$T"; trap 'rm -rf "$T"; rm -f "$LAUF_LOG"' EXIT   # LAUF_LOG gehoert aussehen.sh
+tx "  Lese den Zustand aus, schreibt nichts. Das kann eine Minute ohne Meldung dauern …" \
+   "  Reading the state, writes nothing. This can take a minute without any message …"
 # lk2nd zeigt die ersten 512 KiB von boot als eigene Partition „lk2nd“; dort steht der Kopf des Boot-Abbilds.
 boot_ok=unbekannt
 if fastboot fetch lk2nd "$T/boot-anfang.img" >/dev/null 2>&1; then
@@ -70,11 +76,14 @@ esac
 # --- 3 cache ---
 geaendert=
 if [ "$cache_ok" != ja ]; then
+  echo
   tx "  In cache liegen nur Zwischendaten. Neu anlegen loescht nichts Eigenes." \
      "  cache only holds temporary data. Recreating it erases nothing of yours."
   if frage "$(tx "cache jetzt neu anlegen?" "Recreate cache now?")"; then
-    cache_anlegen || stopp "$(tx "cache nicht angelegt. Telefon NICHT neu starten, Kabel stecken lassen, retten.sh erneut starten." \
-                                "cache not recreated. Do NOT restart the phone, keep the cable in, run retten.sh again.")"
+    MITTENDRIN=retten.sh
+    cache_anlegen || stopp "$(tx "cache liess sich nicht anlegen. Telefon NICHT neu starten, Kabel stecken lassen." \
+                                "Could not recreate cache. Do NOT restart the phone, leave the cable plugged in.")" "$(nochmal)" "$(melden)"
+    MITTENDRIN=
     geaendert=1
   fi
 fi
@@ -94,10 +103,13 @@ tx "  und laesst sich nicht rueckgaengig machen. Ohne Eingabe bleibt alles, wie 
 read -r -p "  $(tx "Zum Loeschen LOESCHEN tippen, sonst nur Enter:" "Type ERASE to erase, otherwise just press Enter:") " x
 case "$x" in
   LOESCHEN|ERASE)
+    MITTENDRIN=retten.sh
+    tx "  Loesche die Daten. Kabel nicht beruehren …" "  Erasing the data. Do not touch the cable …"
     # Nur loeschen, nicht formatieren: ein vom Rechner angelegtes f2fs laesst keinen Platz fuer die Verschluesselung.
-    fastboot erase userdata 2>&1 | grep -q OKAY || stopp "$(tx "Loeschen fehlgeschlagen. Telefon NICHT neu starten, retten.sh erneut starten." \
-                                                              "Erase failed. Do NOT restart the phone, run retten.sh again.")"
-    tx "  ok: userdata geloescht" "  ok: userdata erased"; geaendert=1 ;;
+    fastboot erase userdata 2>&1 | grep -q OKAY || stopp "$(tx "Loeschen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen." \
+                                                              "Erase failed. Do NOT restart the phone, leave the cable plugged in.")" "$(nochmal)" "$(melden)"
+    MITTENDRIN=
+    tx "  ok: userdata geloescht" "  ok: userdata erased"; geaendert=1; geloescht=1 ;;
   *) tx "  Daten bleiben." "  Data kept." ;;
 esac
 
@@ -109,5 +121,10 @@ tx "  Das Telefon startet neu. Der erste Start dauert bis zu 10 Minuten; der Bil
    "  The phone is restarting. The first start takes up to 10 minutes; the screen may stay black but lit"
 tx "  schwarz und beleuchtet sein. Bitte nichts druecken." \
    "  for a while. Please do not press anything."
-tx "  Haengt es nach 15 Minuten immer noch: retten.sh erneut starten und die Daten loeschen, danach bleibt zurueck.sh." \
-   "  If it still hangs after 15 minutes: run retten.sh again and erase the data; after that there is zurueck.sh."
+tx "  Geschafft ist es, wenn Android oder die Ersteinrichtung erscheint. Dieses Fenster wird dafuer nicht mehr gebraucht." \
+   "  It has worked when Android or the first-time setup appears. This window is no longer needed for that."
+tx "  Haengt es nach 15 Minuten immer noch, ist das der naechste Schritt:" \
+   "  If it still hangs after 15 minutes, this is the next step:"
+if [ -z "$geloescht" ]; then echo "    $(befehl retten.sh)"; tx "  und dort die Daten loeschen." "  and erase the data there."
+else echo "    $(befehl zurueck.sh)"; tx "  Das spielt deine Sicherung zurueck. Telefon vorher mit den Tasten in den Bootloader bringen." \
+                                         "  It restores your backup. Bring the phone into the bootloader with the keys first."; fi

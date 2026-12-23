@@ -76,8 +76,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         vonBahn = true;
         while (liste.move(-1)) { }
         do {
-            Pass p = gewaehlt();   // Karten ohne Reisetag: eine Fahrkarte „mit BahnCard“ ist nicht gemeint
-            if (p == null || p.expired() || !p.tag.isEmpty() || !p.title.toLowerCase(java.util.Locale.ROOT).matches("(?s).*(" + wort + ").*")) continue;
+            Pass p = gewaehlt();   // Karten ohne Reisetag, ein D-Ticket nur mit Ablaufdatum (es gilt je einen Monat): eine Fahrkarte „mit BahnCard“ ist nicht gemeint
+            if (p == null || p.expired() || p.expires <= 0 && p.deutschlandticket() || !p.tag.isEmpty() || !p.title.toLowerCase(java.util.Locale.ROOT).matches("(?s).*(" + wort + ").*")) continue;
             show(true); setResult(RESULT_OK);
             return;
         } while (liste.move(1));
