@@ -74,4 +74,6 @@
     <string name="allow_access">Allow access</string>
     <string name="allow_access_sub">Needed to show notifications from apps</string>
     <string name="access_on_computer">Allow it on the computer once, see the guide</string>
+    <string name="in_call">In call</string>
+    <string name="incoming_call">Incoming call</string>
 </resources>

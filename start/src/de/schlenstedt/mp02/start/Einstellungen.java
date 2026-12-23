@@ -53,7 +53,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
         switch (a) {
             case UEBERSICHT: uebersicht(); break;
             case APPS: apps(app); break;
-            case APP: einzeln(weiter ? liste.selected() : 0); break;
+            case APP: einzeln(weiter ? liste.selected() : -1); break;
             case SCHIEBEN: apps(app); break;
             case MELDEN: melden(); break;
         }
@@ -123,6 +123,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
         it.add(wahl(R.string.in_applications, Wahl.ORDNER, z));
         it.add(wahl(R.string.hidden, Wahl.AUS, z));
         if (Wahl.OBEN.equals(z) && Wahl.oben(this, da).size() > 1) it.add(new Punkt.Item(getString(R.string.move), null, VERSCHIEBEN));
+        if (sel < 0) for (int i = 0; i < 3; i++) if (it.get(i).tag.equals(z)) sel = i;   // beginnt auf dem, was gilt
         liste.set(it, sel);
         liste.ueberschrift = name;
     }

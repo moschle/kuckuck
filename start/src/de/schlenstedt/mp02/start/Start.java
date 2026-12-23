@@ -139,12 +139,13 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             signal = l;
             if (ansicht == STATUS) status(false);
         }
+        @Override public void onCallStateChanged(int s, String nr) { neuZeichnen(); }
     };
 
     /** Dienststatus immer (selten), Signalstaerke nur im Statusmenue. */
     void funkHoeren(boolean an) {
         int was = !an ? PhoneStateListener.LISTEN_NONE
-            : PhoneStateListener.LISTEN_SERVICE_STATE | (ansicht == STATUS ? PhoneStateListener.LISTEN_SIGNAL_STRENGTHS : 0);
+            : PhoneStateListener.LISTEN_SERVICE_STATE | PhoneStateListener.LISTEN_CALL_STATE | (ansicht == STATUS ? PhoneStateListener.LISTEN_SIGNAL_STRENGTHS : 0);
         try { tm.listen(funk, was); } catch (Exception ignored) { }
     }
 
@@ -491,7 +492,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         for (long t : new long[]{w.timer, w.wecker}) {
             if (t == 0) continue;
             String z = new SimpleDateFormat(DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date(t));
-            it.add(new Punkt.Item(getString(t == w.timer ? R.string.timer_until : R.string.alarm_at, z), tagVon(t), "wecker"));
+            it.add(new Punkt.Item(getString(t == w.timer ? R.string.timer_until : R.string.alarm_at, z), tagVon(t), t == w.timer ? "timer" : "wecker"));
         }
         return it;
     }
@@ -536,7 +537,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             case "anrufe": anrufliste(); break;
             case "musik": musik.oeffne(); break;
             case "sms": Intent neue = start(NACHRICHTEN); if (neue != null) neue.putExtra("liste", true); oeffne(neue, komp("com.android.mms", "com.android.mms.ui.ConversationListMain"), start("com.android.mms")); break;
-            case "wecker": oeffne(start(WECKER), komp("com.android.deskclock", "com.android.deskclock.AlarmMain"), new Intent(AlarmClock.ACTION_SHOW_ALARMS)); break;
+            case "timer": case "wecker": oeffne(start(WECKER), komp("com.android.deskclock", "com.android.deskclock.AlarmMain"), new Intent(AlarmClock.ACTION_SHOW_ALARMS)); break;
             default:
                 if (k.startsWith("app:") && !Meldungen.oeffne(this, k.substring(4)) && Meldungen.finde(k.substring(4)) != null) hinweis(getString(R.string.app_not_installed));
                 zaehlen();
@@ -841,6 +842,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         @Override protected List<Ruhe.Zeile> zeilen() {
             List<Ruhe.Zeile> z = new ArrayList<>();
             if (meldung != null && SystemClock.uptimeMillis() - meldungSeit < 3000) z.add(new Ruhe.Zeile(meldung));
+            if (imAnruf()) z.add(new Ruhe.Zeile(getString(tm.getCallState() == TelephonyManager.CALL_STATE_RINGING ? R.string.incoming_call : R.string.in_call)));   // Zurueck fuehrt hin
             String hinweis = null;
             // Arten: verpasste Anrufe, neue SMS und jede App-Benachrichtigung fuer sich
             int arten = (verpassteAnrufe > 0 ? 1 : 0) + (ungeleseneSms > 0 ? 1 : 0) + appMeldungen.size();

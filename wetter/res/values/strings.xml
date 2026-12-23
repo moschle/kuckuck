@@ -134,4 +134,5 @@
     <string name="no">No</string>
     <string name="yes">Yes</string>
     <string name="place_not_found">%1$s not found</string>
+    <string name="delete_place_q">Delete %1$s?</string>
 </resources>

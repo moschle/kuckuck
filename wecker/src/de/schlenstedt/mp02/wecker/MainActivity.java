@@ -603,7 +603,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             return;
         }
         w.h = v[0]; w.m = v[1];
-        if (zweck == 0) w.an = true;
+        w.an = true;   // wie Punkt: wer die Zeit stellt, will geweckt werden
         sichern();
         if (zweck == 0) { nachNeu = true; wiederholung(); }   // wie Punkt: nach der Zeit die Wiederholung
         else bearbeiten(0);
@@ -834,6 +834,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             while (p.measureText(t) > getWidth() - 10 && g > 30) { g -= 3; p.setTextSize(g); }
             p.setColor(Punkt.FG);   // wie bei Punkt: die Zeit ist immer weiss
             c.drawText(t, (getWidth() - p.measureText(t)) / 2, 136 * k, p);
+            if (!uhrZeigen && Plan.sp(getContext()).getLong("timer", 0) == 0 && Plan.sp(getContext()).getLong("timerRest", 0) > 0) {   // angehalten klingelt er nie: das muss man sehen
+                String a = getString(R.string.paused);
+                p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.FG); c.drawText(a, (getWidth() - p.measureText(a)) / 2, 50 * k, p);
+            }
             if (!uhrZeigen) { p.setTextSize(Punkt.ROW_T * k); p.setColor(Punkt.DIM); c.drawText(getString(R.string.reset), Punkt.ROW_X, 200 * k, p); }
         }
     }

@@ -70,6 +70,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     int modus = LISTE, selListe = -1;
     File offen; // gelesene bzw. bearbeitete Notiz; null = neue
     boolean schreibt;   // im Feld steht Text, auch waehrend das Menue darueber liegt
+    boolean ueberZurueck;     // Speichern kam von der Zurueck-Taste
     boolean nichtGesichert;   // Speichern schlug gerade fehl
     Wahl wahl;
     Runnable menueZurueck, menueHoch;
@@ -265,7 +266,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void loeschenFragen(final File f, final Runnable nein) {
         final String ja = getString(R.string.yes);
-        menue(getString(R.string.delete_note_q), null, Arrays.asList(ja, getString(R.string.no)), 0, e -> { // wie bei Punkt: „Notiz löschen?“ mit Ja vorn
+        menue(getString(R.string.delete_note_q), null, Arrays.asList(getString(R.string.no), ja), 0, e -> {   // Nein vorn, wie in allen Apps, wenn Ja etwas loescht
             if (!e.equals(ja)) { nein.run(); return; }
             boolean weg = f == null || f.delete();
             if (f != null && weg) scan(f);
@@ -317,10 +318,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         waehle = offen; zurListe(); haken.zeige(getString(R.string.saved));   // wie Punkt: zurueck zur Liste, „Notiz gespeichert“
     }
 
-    /** Der Text bleibt im Feld stehen; erst ein zweites Zurueck verlaesst es ohne Speichern. */
+    /** Der Text bleibt im Feld stehen; ein zweites Zurueck fragt, ob er verworfen werden soll. */
     void nichtGesichert(boolean schliessen, int meldung) {
         if (!schliessen) return;
-        if (nichtGesichert) { zurListe(); return; }
+        if (nichtGesichert && ueberZurueck) {
+            final String ja = getString(R.string.yes);
+            menue(getString(R.string.discard_changes), null, Arrays.asList(getString(R.string.no), ja), 0, e -> { if (e.equals(ja)) zurListe(); else zeige(SCHREIBEN); }, () -> zeige(SCHREIBEN), null);
+            return;
+        }
         nichtGesichert = true;
         zeige(SCHREIBEN);
         melde(getString(meldung));
@@ -336,12 +341,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
-        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) { h.removeCallbacks(toastWeg); toastWeg.run(); return true; }   // der Druck nimmt nur die Meldung weg
+        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && (!e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) { h.removeCallbacks(toastWeg); toastWeg.run(); return true; }   // der Druck nimmt nur die Meldung weg
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             boolean leer = feld.getText().toString().trim().isEmpty();   // leeres Blatt: kein Menue, wie bei Punkt
             if (c == KeyEvent.KEYCODE_DPAD_CENTER) { if (!leer) schreibMenue(); return true; }
-            if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_CALL) { speichern(true); return true; }   // Anruftaste speichert wie bei Punkt
+            if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_CALL) { ueberZurueck = c == KeyEvent.KEYCODE_BACK; speichern(true); ueberZurueck = false; return true; }   // Anruftaste speichert wie bei Punkt
             if (c == KeyEvent.KEYCODE_DPAD_DOWN && zeile(false) >= zeile(true)) { if (!leer) schreibMenue(); return true; }
         }
         return super.dispatchKeyEvent(e);

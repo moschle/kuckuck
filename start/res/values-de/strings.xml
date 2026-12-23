@@ -74,4 +74,6 @@
     <string name="allow_access">Zugriff erlauben</string>
     <string name="allow_access_sub">Nötig, damit hier Apps melden können</string>
     <string name="access_on_computer">Einmal am Computer erlauben, siehe Anleitung</string>
+    <string name="in_call">Im Gespräch</string>
+    <string name="incoming_call">Eingehender Anruf</string>
 </resources>

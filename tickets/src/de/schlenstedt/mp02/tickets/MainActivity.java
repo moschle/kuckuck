@@ -131,22 +131,23 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         liste.status(getString(R.string.reading_image));
         new Thread(() -> {
             int ok = 0, doppelt = 0;
+            final List<String> leer = new ArrayList<>();
             for (File f : bs) {
                 if (f.getName().toLowerCase().endsWith(".pdf")) {
                     int n = PdfImport.lesen(this, f, PdfImport.titel(f.getName()), false);
-                    if (n > 0) ok += n; else if (n < 0) doppelt++;
+                    if (n > 0) ok += n; else if (n < 0) doppelt++; else leer.add(f.getName());
                     ohne.add(f.getName() + f.lastModified()); // das PDF bleibt liegen, wird aber nicht noch einmal gelesen
                     continue;
                 }
                 int n = PdfImport.bild(this, f, PdfImport.titel(f.getName()));
                 ohne.add(f.getName() + f.lastModified()); // das Bild bleibt liegen: es kann auch ein WLAN- oder Anmeldecode sein
-                if (n == 0) continue;
+                if (n == 0) { leer.add(f.getName()); continue; }
                 if (n < 0) { doppelt++; continue; }
                 ok++;
             }
             sp.edit().putStringSet("ohneCode", ohne).apply();
             final int n = ok; final boolean da = doppelt > 0;
-            runOnUiThread(() -> { arbeitet = false; if (isFinishing()) return; load(); liste.status(n > 0 ? neue(n) : getString(da ? R.string.already_there : R.string.no_code_in_image)); });
+            runOnUiThread(() -> { arbeitet = false; if (isFinishing()) return; load(); liste.status(n > 0 ? neue(n) : da ? getString(R.string.already_there) : leer.size() == 1 ? getString(R.string.no_code_in_image, leer.get(0)) : getString(R.string.no_code_in_files, leer.size())); });
         }).start();
     }
 

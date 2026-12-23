@@ -26,7 +26,7 @@ final class SmsSichern {
         int n = 0;
         try (Cursor cur = c.getContentResolver().query(Uri.parse("content://sms"), new String[]{"date", "type", "address", "body"}, null, null, "date ASC");
              Writer w = new OutputStreamWriter(new FileOutputStream(neu), StandardCharsets.UTF_8)) {
-            if (cur == null) return -1;
+            if (cur == null) throw new IllegalStateException("keine SMS lesbar");
             w.write('﻿'); // damit Excel die Umlaute richtig liest
             w.write(c.getString(R.string.csv_header) + "\n");
             String[] richtung = c.getResources().getStringArray(R.array.csv_direction);

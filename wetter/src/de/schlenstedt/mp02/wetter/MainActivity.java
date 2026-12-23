@@ -495,6 +495,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     final java.util.Set<String> versucht = new java.util.HashSet<>();
     boolean vorn;
     String laedt; // Ort, der gerade geholt wird
+    String[] weg; // dieser Ort soll weg; null = alle
     Object wo;    // Auswahl auf der Startseite: „alle“, „neu“ oder die Stadt
     void ladeNaechste() {
         if (busy || !vorn) return;
@@ -522,7 +523,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             it.add(new Punkt.Item(getString(R.string.no), null, "nein"));
             it.add(new Punkt.Item(getString(R.string.yes), null, "ja"));
             staedte.set(it, 0);
-            staedte.frage = getString(R.string.delete_all_locations_q);
+            staedte.frage = weg == null ? getString(R.string.delete_all_locations_q) : getString(R.string.delete_place_q, weg[0]);
             staedte.requestFocus();
         } else if (m == DETAIL) {
             show();
@@ -606,11 +607,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (c == KeyEvent.KEYCODE_DPAD_UP) { staedte.move(-1); return true; }
             if (c == KeyEvent.KEYCODE_DPAD_DOWN) { staedte.move(1); return true; }
             if (c == KeyEvent.KEYCODE_STAR) { for (String[] o : orte) prefs.edit().putLong("zeit" + o[0], 0).apply(); versucht.clear(); ladeNaechste(); return true; }
+            if (c == KeyEvent.KEYCODE_0 && modus == STAEDTE && staedte.current() != null && staedte.current().tag instanceof String[] && orte.contains(staedte.current().tag)) { weg = (String[]) staedte.current().tag; zeige(FRAGE); return true; }   // 0 loescht, wie in den anderen Apps
             if (!ok) return super.onKeyDown(c, e);
             Punkt.Item x = staedte.current(); Object t = x == null ? null : x.tag;
-            if ("alle".equals(t)) { if (!orte.isEmpty()) zeige(FRAGE); }
+            if ("alle".equals(t)) { if (!orte.isEmpty()) { weg = null; zeige(FRAGE); } }
             else if ("neu".equals(t)) { such.setLength(0); zeige(SUCHE); }
             else if ("hier".equals(t)) { zeige(STAEDTE); hier(); }
+            else if ("ja".equals(t) && weg != null) { orte.remove(weg); saveOrte(); ort = 0; prefs.edit().putInt("ort", 0).apply(); wo = "neu"; zeige(STAEDTE); }
             else if ("ja".equals(t)) { orte.clear(); saveOrte(); ort = 0; wo = "neu"; zeige(STAEDTE); }
             else if ("nein".equals(t)) zeige(STAEDTE);
             else if (t instanceof Integer && modus == SUCHE) stadtHinzu((Integer) t);

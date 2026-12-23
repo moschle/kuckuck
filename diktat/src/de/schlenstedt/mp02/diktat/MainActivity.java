@@ -106,6 +106,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (!DIR.exists() && !DIR.mkdirs()) { liste.status(getString(R.string.storage_unreachable)); return; }
         aktuell = new File(DIR, new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + ".m4a");
         try {
+            de.schlenstedt.mp02.ui.Ton.nehmen(this);
             rec = new MediaRecorder();
             rec.setAudioSource(de.schlenstedt.mp02.ui.Punkt.rauschfilter(this) ? MediaRecorder.AudioSource.VOICE_COMMUNICATION : MediaRecorder.AudioSource.MIC); // Rauschfilter: Androids Sprachvorverarbeitung (Rauschunterdrueckung, Pegel, Echo)
             rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
@@ -116,7 +117,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             rec.setOutputFile(aktuell.getPath());
             rec.prepare();
             rec.start();
-        } catch (Exception e) { if (rec != null) rec.release(); rec = null; liste.status(getString(R.string.mic_unavailable)); return; }
+        } catch (Exception e) { if (rec != null) rec.release(); rec = null; de.schlenstedt.mp02.ui.Ton.lassen(this); liste.status(getString(R.string.mic_unavailable)); return; }
         start = SystemClock.elapsedRealtime(); pausiert = 0; pause = false;
         Laeuft.an(this);
         zeige(true);
@@ -126,6 +127,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (rec == null) return;
         try { rec.stop(); } catch (Exception e) { liste.status(getString(R.string.too_short)); if (aktuell != null && !aktuell.delete()) aktuell.deleteOnExit(); } // zu kurz: verwerfen
         rec.release(); rec = null;
+        de.schlenstedt.mp02.ui.Ton.lassen(this);
         Laeuft.aus(this);
     }
 
@@ -149,12 +151,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             play.setDataSource(f.getPath());
             play.setOnCompletionListener(m -> { stopPlay(); zeige(false); });
             play.prepare();
+            de.schlenstedt.mp02.ui.Ton.nehmen(this);
             play.start();
         } catch (Exception e) { stopPlay(); liste.status(getString(R.string.not_playable)); return; }
         zeige(true);
     }
 
-    void stopPlay() { if (play != null) { try { play.release(); } catch (Exception ignored) { } play = null; } }
+    void stopPlay() { if (play != null) { try { play.release(); } catch (Exception ignored) { } play = null; de.schlenstedt.mp02.ui.Ton.lassen(this); } }
 
     /** Zeile der zuletzt aufgenommenen oder gehoerten Datei: dort steht die Auswahl danach, nicht wieder auf „Neue Aufnahme“. */
     int wo() {
@@ -192,7 +195,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_BACK: {
                     boolean ja = c != KeyEvent.KEYCODE_BACK && liste.selected() == 1, weg = ja && frage.delete();
-                    fill(weg ? Math.min(stelle, liste.size()) : stelle);
+                    fill(stelle);
                     if (ja) liste.status(getString(weg ? R.string.deleted : R.string.delete_failed));
                     return true;
                 }

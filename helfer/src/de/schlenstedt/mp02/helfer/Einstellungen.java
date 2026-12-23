@@ -176,7 +176,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
             android.app.AlarmManager.AlarmClockInfo next = ((android.app.AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock();
             boolean punktUhr = next != null && next.getShowIntent() != null && "com.android.deskclock".equals(next.getShowIntent().getCreatorPackage());
             if (punktUhr && next.getTriggerTime() - System.currentTimeMillis() < 24 * 3600000L)
-                it.add(wert(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat("EEEE, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
+                it.add(wert(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat(Punkt.stunden(this, "EEEE, HH:mm"), java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
         } else if (seite == EINGABE) {
             it.add(new Punkt.Item(getString(Punkt.MP02 ? R.string.og_preferences : R.string.og_phone_settings), null, "og:Settings$PreferencesDashboardActivity"));
             it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));

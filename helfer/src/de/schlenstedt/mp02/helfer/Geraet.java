@@ -141,6 +141,14 @@ public class Geraet extends de.schlenstedt.mp02.ui.Seite {
         } catch (Exception ignored) { }
     }
 
+    /** Zeile des Tons, der gerade gilt. */
+    int gilt() {
+        Uri u = null;
+        try { u = RingtoneManager.getActualDefaultRingtoneUri(this, tonArt); } catch (Exception ignored) { }
+        for (int i = 0; u != null && i < toene.size(); i++) if (u.toString().equals(toene.get(i)[1])) return i;
+        return 0;
+    }
+
     void anhoeren() {
         still();
         Punkt.Item it = liste.current();
@@ -177,7 +185,7 @@ public class Geraet extends de.schlenstedt.mp02.ui.Seite {
                     else if (k.equals("zone")) { try { startActivity(new android.content.Intent().setClassName("de.schlenstedt.mp02.wecker", "de.schlenstedt.mp02.wecker.Welt").putExtra("zone", true)); } catch (Exception x) { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)); } catch (Exception ignored) { } } }
                     else if (k.startsWith("g:")) { String g = k.substring(2); Settings.Global.putInt(getContentResolver(), g, global(g) == 1 ? 0 : 1); }
                     else if (k.equals("24")) Settings.System.putString(getContentResolver(), Settings.System.TIME_12_24, android.text.format.DateFormat.is24HourFormat(this) ? "12" : "24");
-                    else if (k.startsWith("t")) { tonArt = Integer.parseInt(k.substring(1)); merk = liste.selected(); toeneLaden(tonArt); seite = "tonwahl"; fill(0); return true; }
+                    else if (k.startsWith("t")) { tonArt = Integer.parseInt(k.substring(1)); merk = liste.selected(); toeneLaden(tonArt); seite = "tonwahl"; fill(gilt()); return true; }
                     else if (k.startsWith("w")) {
                         still();
                         RingtoneManager.setActualDefaultRingtoneUri(this, tonArt, Uri.parse(toene.get(Integer.parseInt(k.substring(1)))[1]));

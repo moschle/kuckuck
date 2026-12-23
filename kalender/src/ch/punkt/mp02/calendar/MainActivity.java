@@ -102,6 +102,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         super.onResume();
         Punkt.fenster(this); // Farbe kann im Helfer geaendert worden sein
         if (setup != null) setup.setBackgroundColor(Punkt.BG);
+        if (verlassen != null && mode <= 1 && !verlassen.equals(today())) { sel = today(); if (mode == 1) day.open(); refresh(); }   // am naechsten Tag wieder auf heute
         beobachten(true);
         laden(aktiv -> {
             if (aktiv) return;   // der Sync-Adapter haelt den Speicher aktuell
@@ -113,6 +114,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Zaehlt jeden neuen Stand von events: Ein aelterer Lesevorgang im Hintergrund darf keinen neueren ueberschreiben. */
     private int stand;
     private boolean geplant;
+    private Calendar verlassen;   // der Tag, an dem die App zuletzt sichtbar war
 
     /** Termine im Hintergrund lesen (am MP02 mehrere hundert Millisekunden), beim ersten Mal auch Erinnerungen und Auftrag stellen. */
     private void laden(java.util.function.Consumer<Boolean> danach) {
@@ -136,6 +138,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override protected void onPause() {
         super.onPause();
         stand++;   // ein noch laufendes Lesen verwerfen, onResume liest neu
+        verlassen = today();
         beobachten(false);
     }
 
@@ -189,8 +192,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Zurueck zum geoeffneten Termin (Einzelheiten), aus dem Aktionen, Rueckfrage oder Formular kamen. */
     private void zuEinzelheiten(Ev e) {
         zurTagesansicht(e);
-        if (e != null) day.oeffne();
+        if (e != null) day.oeffne(); else day.aufNeu();   // aus „Neuer Termin“: wieder auf dieser Zeile
     }
+
+    /** Aus dem Formular eine Ebene zurueck: in die Aktionen des Termins oder auf „Neuer Termin“. */
+    private void formZu() { if (offen != null) zeigeAktionen(offen, 0); else zuEinzelheiten(null); }
 
     private boolean online() {
         NetworkInfo n = ((ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
@@ -335,7 +341,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             Calendar now = today();
             for (int tag = 1, r = 0; tag <= tage; r++, spalte = 0) {
                 float cy = Math.round(67 + rowH * (r + 0.5f)), grund = cy + 6;
-                p.setTextSize(17 * g); p.setColor(Punkt.DIM);
+                p.setTextSize(19 * g); p.setColor(Punkt.DIM);
                 cv.drawText(String.format(Locale.ROOT, "%02d", c.get(Calendar.WEEK_OF_YEAR)), 20 * m, grund, p);
                 p.setTextSize(19 * g);
                 for (int i = spalte; i < 7 && tag <= tage; i++, tag++) {
@@ -429,6 +435,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
         /** Mehrere Termine koennen gleich beginnen (ganztaegige immer): erst Beginn und Titel, sonst der Beginn allein. */
         void oeffne() { detail = pos < list.size(); oben = 0; invalidate(); }
+
+        void aufNeu() { if (plus) pos = list.size(); invalidate(); }
 
         void waehle(Ev ziel) {
             for (int i = 0; i < list.size(); i++) if (list.get(i).start == ziel.start && list.get(i).title.equals(ziel.title)) { pos = i; return; }
@@ -690,7 +698,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (mode == 6 && !ja) formZeigen();
                 else if (mode == 5 && ja) loeschen();
                 else if (mode == 5) zeigeAktionen(offen, 1);
-                else zuEinzelheiten(offen);
+                else formZu();
                 return true;
             }
             default: return false;
@@ -928,7 +936,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (TITEL.equals(it.tag)) fTitel = t; else if (ORT.equals(it.tag)) fOrt = t;
         }
         fFeld.hideKeyboard();
-        if (formStand().equals(fAnfang)) zuEinzelheiten(offen); else { fListe.auffrischen(zeilen()); frage(6); }
+        if (formStand().equals(fAnfang)) formZu(); else { fListe.auffrischen(zeilen()); frage(6); }
     }
 
     private final Runnable meldungWeg = () -> { if (fMeldung && !schreibt) { fMeldung = false; fListe.status(""); if (mode == 4) feldZeigen(); } };
@@ -1011,18 +1019,19 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         melde(meldung);
     }
 
-    /** „14.12.2026“, „14.12.26“, „14.12“, „14122026“, „1412“ (ohne Jahr = dieses Jahr). */
+    /** „14.12.2026“, „14.12.26“, „14.12“, „14122026“, „1412“ (ohne Jahr: dieses, im Dezember meint „05.01“ aber den naechsten Januar). */
     static Calendar datum(String s) {
         String d = s.trim();
         int tagN, mon, jahr = Calendar.getInstance().get(Calendar.YEAR);
+        boolean ohneJahr = true;
         try {
             String[] t = d.split("[.\\-/ ]+");
             if (t.length >= 2) {
                 tagN = Integer.parseInt(t[0]); mon = Integer.parseInt(t[1]);
-                if (t.length >= 3 && !t[2].isEmpty()) jahr = Integer.parseInt(t[2]);
+                if (t.length >= 3 && !t[2].isEmpty()) { jahr = Integer.parseInt(t[2]); ohneJahr = false; }
             } else if (d.length() == 8 || d.length() == 6 || d.length() == 4) {
                 tagN = Integer.parseInt(d.substring(0, 2)); mon = Integer.parseInt(d.substring(2, 4));
-                if (d.length() > 4) jahr = Integer.parseInt(d.substring(4));
+                if (d.length() > 4) { jahr = Integer.parseInt(d.substring(4)); ohneJahr = false; }
             } else return null;
         } catch (NumberFormatException x) { return null; }
         if (jahr < 100) jahr += 2000;
@@ -1032,6 +1041,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         c.set(jahr, mon - 1, 1);
         if (tagN > c.getActualMaximum(Calendar.DAY_OF_MONTH)) return null;
         c.set(Calendar.DAY_OF_MONTH, tagN);
+        if (ohneJahr && c.getTimeInMillis() < System.currentTimeMillis() - 183 * 86400000L) c.add(Calendar.YEAR, 1);
         return c;
     }
 

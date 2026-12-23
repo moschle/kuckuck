@@ -149,6 +149,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (modus == LISTE) selListe = liste.selected(); // nach Anruf oder dunklem Display an derselben Stelle weiter
         if (modus == UEBERSICHT) selUeber = liste.selected();
         if (modus == SUCHE) selSuche = liste.selected();
+        if ((modus == FORM || modus == FRAGE && zurueck == FORM) && !meine && !bearbeiten && aendern == null)   // Auflegen, Anruf: ein angefangener Kontakt geht nicht verloren
+            getSharedPreferences("entwurf", MODE_PRIVATE).edit().putString("name", name.getText().toString()).putString("nr", nr.getText().toString()).apply();
     }
 
     @Override protected void onDestroy() { sucher.shutdownNow(); super.onDestroy(); }
@@ -405,9 +407,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (konflikt[2] == null) { it.add(hier); it.add(dort); } else { it.add(dort); it.add(hier); }   // Loeschen nie vorgewaehlt
             liste.hint = "";
         } else if (m == FRAGE) {
-            // wie bei Punkt: Frage auf grauem Grund; „Kontakt löschen?“ mit Ja vorn, „Änderungen verwerfen?“ mit Nein vorn
+            // wie bei Punkt: Frage auf grauem Grund; Nein vorn, wie in allen Apps, wenn Ja etwas loescht
             Punkt.Item nein = new Punkt.Item(getString(R.string.no), null, NEIN), ja = new Punkt.Item(getString(R.string.yes), null, JA);
-            if (jaVorn) { it.add(ja); it.add(nein); } else { it.add(nein); it.add(ja); }
+            it.add(nein); it.add(ja);
         }
         liste.set(it, sel);
         suchfeldZeigen();
@@ -477,12 +479,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         return new Punkt.Item(x.name, (x.fav ? getString(R.string.favorite_prefix) : "") + (x.nummern.isEmpty() ? getString(R.string.no_number) : x.nummern.get(0)), x);
     }
 
-    boolean jaVorn;
-    void fragen(String text, Runnable r) { fragen(text, r, false); }
-    void fragen(String text, Runnable r, boolean jaZuerst) {
+    void fragen(String text, Runnable r) {
         if (modus == UEBERSICHT) selUeber = liste.selected();   // danach steht die Auswahl wieder hier
         if (modus == ABGLEICH) selAbgleich = liste.selected();
-        frage = text; ja = r; jaVorn = jaZuerst; zurueck = modus; zeige(FRAGE);
+        frage = text; ja = r; zurueck = modus; zeige(FRAGE);
     }
 
     String aendern;  // Formular bearbeitet diese Nummer des offenen Kontakts
@@ -549,6 +549,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         nr.setText(num == null ? "" : num);
         nr.setHint(getString(R.string.number));
         formAnfang = name.getText() + "\n" + nr.getText();
+        if (formAnfang.length() == 1) {
+            android.content.SharedPreferences da = getSharedPreferences("entwurf", MODE_PRIVATE);
+            name.setText(da.getString("name", "")); nr.setText(da.getString("nr", ""));
+            name.setSelection(name.length()); nr.setSelection(nr.length());
+        }
         zeige(FORM);
         kopf(text(NEU));
         (n == null || n.isEmpty() ? name : nr).requestFocus();
@@ -643,7 +648,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 hinzuVorher = null;
                 Abgleich.bald(this);
                 setResult(RESULT_OK);
-            } catch (Exception e) { sag(getString(R.string.save_failed)); }
+            } catch (Exception e) { sag(getString(R.string.save_failed)); return; }   // die Eingabe bleibt stehen
         }
         fertig();
     }
@@ -668,6 +673,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (meine) { meine = false; name.setVisibility(View.VISIBLE); zeige(EIGENE); return; }
         boolean warBearbeiten = bearbeiten;
         bearbeiten = false;
+        if (!warBearbeiten) { name.setText(""); nr.setText(""); getSharedPreferences("entwurf", MODE_PRIVATE).edit().clear().apply(); }
         if (hinzuVorher != null) { hinzu = hinzuVorher; hinzuVorher = null; selListe = 0; zeige(LISTE); return; }
         if (vonAussen && !warBearbeiten) { finish(); return; }
         laden();
@@ -855,7 +861,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     if (vonAussen) { finish(); return; }
                     laden();
                     zeige(start());
-                }, true);
+                });
                 break;
             }
             case FAV_AN: case FAV_AUS: favorit(offen); break;
@@ -887,7 +893,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     boolean ok = nummerSetzen(nummer, null);
                     sag(getString(ok ? R.string.number_deleted : R.string.delete_not_allowed));
                     selNummer = 0; selKontakt = -1; zeige(ok ? KONTAKT : NUMMER); laden();
-                }, true);
+                });
                 break;
             case ANRUFEN: anrufen(nummer); break;
             case SMS: sms(nummer); break;

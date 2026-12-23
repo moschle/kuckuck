@@ -64,7 +64,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         getWindow().getDecorView().setBackgroundColor(Punkt.BG);
         liste = new Punkt.Liste(this);
         setContentView(liste);
-        erlaubnis(true, RECHTE);
+        erlaubnis(checkSelfPermission(android.Manifest.permission.READ_CALL_LOG) != android.content.pm.PackageManager.PERMISSION_GRANTED, RECHTE);   // ohne Anrufliste geht nichts; den Rest nur einmal fragen
         nurVerpasst = getIntent() != null && "verpasst".equals(getIntent().getStringExtra("filter"));
         if (zumGespraech(getIntent())) finish(); // nur als Sprungbrett geoeffnet: die Anrufliste nicht darunter liegen lassen
     }
@@ -283,8 +283,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             }
             liste.hint = "";
         } else if (m == FRAGE) {
-            it.add(new Punkt.Item(getString(R.string.yes), null, LOESCHEN));   // wie bei Punkt: „Alle Anrufe löschen?“ mit Ja vorn
-            it.add(new Punkt.Item(text(NEIN), null, NEIN));
+            it.add(new Punkt.Item(text(NEIN), null, NEIN));   // Nein vorn, wie in allen Apps, wenn Ja etwas loescht
+            it.add(new Punkt.Item(getString(R.string.yes), null, LOESCHEN));
         } else if (m == SICHERN) {
             it.add(new Punkt.Item(text(NEU), null, NEU));
             it.add(new Punkt.Item(text(VORHANDEN), null, VORHANDEN));

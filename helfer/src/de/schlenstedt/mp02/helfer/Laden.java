@@ -54,7 +54,10 @@ public class Laden extends BroadcastReceiver {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             PendingIntent pi = PendingIntent.getBroadcast(c, 8, new Intent(c, Laden.class).setAction("laden"), PendingIntent.FLAG_UPDATE_CURRENT);
             long jetzt = System.currentTimeMillis() / 1000;
-            long bis = bis(de.schlenstedt.mp02.ui.Weckzeit.lesen(c).wecker / 1000, glob(c, BIS), jetzt);
+            de.schlenstedt.mp02.ui.Weckzeit w = de.schlenstedt.mp02.ui.Weckzeit.lesen(c);
+            long alt = glob(c, BIS);
+            // solange ein Timer als Naechstes klingelt, nennt Android einen Wecker aus Punkts Uhr nicht: den bekannten behalten
+            long bis = w.timer > 0 && w.wecker == 0 && alt > jetzt ? alt : bis(w.wecker / 1000, alt, jetzt);
             if (glob(c, BIS) != bis) { setze(c, BIS, bis); Log.i("kuckuckLaden", "Wecker"); } // Wecker gestellt oder geloescht: Dienst sieht gleich nach
             Intent a = akku(c);
             int stand = a == null ? 0 : a.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, a.getIntExtra(BatteryManager.EXTRA_SCALE, 100));

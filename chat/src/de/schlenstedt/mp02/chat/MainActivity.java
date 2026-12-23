@@ -548,9 +548,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         return letzte ? l.getLineCount() - 1 : l.getLineForOffset(eingabe.getSelectionStart());
     }
 
+    long gesendetUm;   // gleich nach dem Senden ruft die Anruftaste nicht an
+
     void senden() {
         final String t = eingabe.getText().toString().trim();
         if (t.isEmpty()) { melde(getString(R.string.please_enter_message)); return; }
+        gesendetUm = SystemClock.uptimeMillis();
         final String[] alt = gescheitert.remove(raum);
         final String r = raum, txn = alt != null && alt[0].equals(t) ? alt[1] : UUID.randomUUID().toString();
         final Gw g = gw;
@@ -600,7 +603,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             erbitten(2, Manifest.permission.RECORD_AUDIO);
             return;
         }
+        if (spracheUnterwegs.contains(raum)) { zeige(FADEN); melde(getString(R.string.sending)); return; }   // die vorige ist noch nicht hinaus
         spielStop();
+        de.schlenstedt.mp02.ui.Ton.nehmen(this);
         // Signal nimmt Sprachnachrichten nur als AAC (ADTS) an, Telegram u. a. als MP4/M4A
         boolean adts = "signal".equals(dienste.get(raum));
         aufnahmeMime = adts ? "audio/aac" : "audio/mp4";
@@ -621,6 +626,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         } catch (Exception e) {
             if (rec != null) rec.release();
             rec = null;
+            de.schlenstedt.mp02.ui.Ton.lassen(this);
             zeige(FADEN);
             melde(getString(R.string.mic_unavailable));
             return;
@@ -646,6 +652,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         try { rec.stop(); } catch (Exception e) { ok = false; } // zu kurz
         rec.release();
         rec = null;
+        de.schlenstedt.mp02.ui.Ton.lassen(this);
         return ok;
     }
 
@@ -765,6 +772,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                         play.setDataSource(f.getPath());
                         play.setOnCompletionListener(m -> spielStop());
                         play.prepare();
+                        de.schlenstedt.mp02.ui.Ton.nehmen(this);
                         play.start();
                         spieltEvent = b.eid;
                         melde(getString(R.string.playing));
@@ -775,7 +783,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void spielStop() {
-        if (play != null) { try { play.release(); } catch (Exception ignored) { } play = null; }
+        if (play != null) { try { play.release(); } catch (Exception ignored) { } play = null; de.schlenstedt.mp02.ui.Ton.lassen(this); }
         spieltEvent = null;
         File f = new File(getCacheDir(), "spiel.m4a");
         if (f.exists() && !f.delete()) f.deleteOnExit(); // keine leserlichen Bijlagen liegen lassen
@@ -827,6 +835,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { senden(); return true; }
+            if (c == KeyEvent.KEYCODE_CALL) {   // wie bei Punkt: sendet, im leeren Feld ruft sie an
+                if (e.getRepeatCount() > 0 || SystemClock.uptimeMillis() - gesendetUm < 1500) return true;
+                if (eingabe.getText().toString().trim().isEmpty()) anrufen(raumName); else senden();
+                return true;
+            }
             if (c == KeyEvent.KEYCODE_BACK) { entwurf(raum, eingabe.getText().toString()); zeige(FADEN); return true; }
             if (c == KeyEvent.KEYCODE_DPAD_UP && zeile(false) == 0) { entwurf(raum, eingabe.getText().toString()); zeige(FADEN); return true; }
         }

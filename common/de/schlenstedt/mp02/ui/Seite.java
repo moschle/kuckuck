@@ -95,11 +95,18 @@ public abstract class Seite extends Activity {
     }
 
     private android.app.Dialog erlaubnisFrage;
+    private boolean inEinstellungen;
+
+    /** Zurueck aus Androids App-Einstellungen: weiter wie nach der Rueckfrage. */
+    @Override protected void onResume() {
+        super.onResume();
+        if (inEinstellungen) { inEinstellungen = false; nachErlaubnis(); }
+    }
 
     private void frageErlaubnis(int code, java.util.List<String> l) {
         if (erlaubnisFrage != null) return;
         final Punkt.Liste liste = new Punkt.Liste(this);
-        liste.fragen(Punkt.t("Zugriff auf ", "Access to ") + wovon(l.get(0)) + "?", null, null);
+        liste.fragen(gesperrt(l) ? Punkt.t("In Einstellungen erlauben?", "Allow in settings?") : Punkt.t("Zugriff auf ", "Access to ") + wovon(l.get(0)) + "?", null, null);
         final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         d.setContentView(liste);
         d.setOnKeyListener((x, c, e) -> {
@@ -114,6 +121,7 @@ public abstract class Seite extends Activity {
                 if (!ja) nachErlaubnis();
                 else if (!gesperrt(l)) fragen(code, l);
                 else try {
+                    inEinstellungen = true;
                     startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName())));
                 } catch (Exception ignored) { }
             }

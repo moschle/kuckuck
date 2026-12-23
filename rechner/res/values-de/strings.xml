@@ -4,7 +4,7 @@
     <string name="clear">Löschen</string>
     <string name="help">Hilfe</string>
     <string name="quit">Beenden</string>
-    <string name="help_tips">* drücken für + - x ÷\n# drücken für . ( ) %</string>
+    <string name="help_tips">* drücken für + - x ÷\n# drücken für , ( ) %</string>
     <string name="common_no_access">Kein Zugang</string>
     <string name="common_no_gps">Kein GPS</string>
     <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>

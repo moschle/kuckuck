@@ -626,34 +626,14 @@ public final class Punkt {
         private float laufX;
         private int laufRunden;
         private long laufSeit;
-        private static final float LAUF_PX_S = 28f, LAUF_LUECKE = 40f;
-        private static final long LAUF_PAUSE = 1500, LAUF_TAKT = 50;
+        private static final float LAUF_PX_S = Lauftext.PX_S, LAUF_LUECKE = Lauftext.LUECKE;
+        private static final long LAUF_PAUSE = Lauftext.PAUSE, LAUF_TAKT = Lauftext.TAKT;
         private final Runnable lauf = this::invalidate;
 
-        private void laufNeu() { laufText = null; laufX = 0; laufRunden = 0; titelText = null; removeCallbacks(lauf); }
+        private void laufNeu() { laufText = null; laufX = 0; laufRunden = 0; titelLauf.neu(); removeCallbacks(lauf); }
 
-        // Ausgewaehlte Zeile zu breit: wie bei Punkt (marquee) laeuft sie nach einer Pause zweimal durch, dann steht sie gekuerzt
-        private String titelText;
-        private float titelX;
-        private int titelRunden;
-        private long titelSeit;
-
-        private void titel(Canvas c, String s, float x, float y, float b) {
-            if (p.measureText(s) <= b) { c.drawText(s, x, y, p); return; }
-            long jetzt = android.os.SystemClock.uptimeMillis();
-            if (!s.equals(titelText)) { titelText = s; titelX = 0; titelRunden = 0; titelSeit = jetzt + LAUF_PAUSE; }
-            boolean laeuft = titelRunden < 2 && wach();
-            if (!laeuft || jetzt < titelSeit) { c.drawText(fit(p, s, b), x, y, p); if (laeuft) postDelayed(lauf, titelSeit - jetzt); return; }
-            float tw = p.measureText(s), luecke = LAUF_LUECKE * k;
-            titelX += LAUF_PX_S * k * Math.min(200, jetzt - titelSeit) / 1000f;
-            titelSeit = jetzt;
-            if (titelX >= tw + luecke) { titelX = 0; titelRunden++; titelSeit = jetzt + LAUF_PAUSE; }
-            c.save(); c.clipRect(x, y - FOCUS_T * k * 1.2f, x + b, y + FOCUS_T * k * 0.4f);
-            c.drawText(s, x - titelX, y, p);
-            if (titelX > 0) c.drawText(s, x - titelX + tw + luecke, y, p);
-            c.restore();
-            postDelayed(lauf, LAUF_TAKT);
-        }
+        private final Lauftext titelLauf = new Lauftext();
+        private void titel(Canvas c, String s, float x, float y, float b) { titelLauf.zeichne(c, p, s, x, y, b, k, wach(), this, lauf); }
 
         /** Punkt mit Radius r in einer eigenen Farbe, 8 hinter dem Textende x. */
         private void farbpunkt(Canvas c, float x, float mitte, float r, int farbe) {

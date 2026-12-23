@@ -286,11 +286,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         zeige(MENUE);
     }
 
-    /** Wie bei Punkt: „Nachricht löschen?“ und „Diese Vorlage löschen?“ mit Ja vorn, sonst Nein vorn. */
+    /** Rueckfrage mit Nein vorn, wie in allen Apps. */
     void frage(String t, Runnable ja, Runnable nein) {
         final String jaText = getString(R.string.yes);
-        boolean jaVorn = t.equals(getString(R.string.delete_message_q)) || t.equals(getString(R.string.delete_template_q));
-        menue(t, jaVorn ? Arrays.asList(jaText, getString(R.string.no)) : Arrays.asList(getString(R.string.no), jaText), 0, e -> (jaText.equals(e) ? ja : nein).run(), nein, null);
+        menue(t, Arrays.asList(getString(R.string.no), jaText), 0, e -> (jaText.equals(e) ? ja : nein).run(), nein, null);
     }
 
     /** Aufruf von aussen: sms:/smsto:-Adresse, Text teilen, oder Tippen auf die Mitteilung. */
@@ -491,9 +490,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         return letzte ? l.getLineCount() - 1 : l.getLineForOffset(eingabe.getSelectionStart());
     }
 
+    long gesendetUm;
+
     void senden() {
         final String t = eingabe.getText().toString().trim();
         if (t.isEmpty()) { melde(getString(R.string.please_enter_message)); return; }
+        gesendetUm = android.os.SystemClock.uptimeMillis();
         entwurf("");
         eingabe.setText("");
         zeige(SCHREIBEN);   // wie Punkt: nach dem Senden steht man wieder im leeren Feld
@@ -568,7 +570,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         final Uri u = ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, x.id);
         final Runnable zurueck = () -> zeige(LESEN);
         menue(null, e, Math.max(0, e.indexOf(vor)), w -> {
-            if (w.equals(weiterleiten)) { mitText = x.text; kontakte(); kontakteZurueck = () -> nachrichtMenue(x); }
+            if (w.equals(weiterleiten)) { mitText = x.text; kontakte(); kontakteZurueck = () -> nachrichtMenue(x, weiterleiten); }
             else if (w.equals(nutzen)) menue(null, inhalt, 0, this::nutzen, () -> nachrichtMenue(x, nutzen), null);
             else if (w.equals(anrufenText)) { zeige(FADEN); anrufen(nr); }
             else if (w.equals(nochmal)) frage(getString(R.string.retry_q), () -> {
@@ -872,7 +874,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             h.removeCallbacks(toastWeg); toastWeg.run();   // die Meldung deckt alles zu: ein Druck nimmt sie weg, im Schreibfeld wirkt er zugleich
             if (box.getVisibility() != View.VISIBLE) return true;
         }
-        if (e.getKeyCode() == KeyEvent.KEYCODE_CALL && e.getRepeatCount() > 0) return true;   // gehalten: nicht senden und gleich danach anrufen
+        if (e.getKeyCode() == KeyEvent.KEYCODE_CALL && (e.getRepeatCount() > 0 || android.os.SystemClock.uptimeMillis() - gesendetUm < 1500)) return true;   // gehalten oder doppelt gedrueckt: nicht senden und gleich danach anrufen
         if (modus == KONTAKTE && feld.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             Punkt.Item it = liste.current();
@@ -904,8 +906,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (c == KeyEvent.KEYCODE_BACK) {
                 if (modus == SCHREIBEN) {
                     entwurf(eingabe.getText().toString());
+                    boolean weg = vonAussen;
                     schliessen();
-                    if (!t.isEmpty()) melde(getString(R.string.saved_as_draft));
+                    if (!t.isEmpty()) { if (weg) Punkt.toast(this, getString(R.string.saved_as_draft)); else melde(getString(R.string.saved_as_draft)); }
                 } else if (modus == NUMMER) kontakte();
                 else vorlagen(einfuegen, vorlageNr);
                 return true;

@@ -20,7 +20,7 @@
     <string name="valid_until">bis %1$s</string>
     <string name="date_pattern">d.M.yyyy</string>
     <string name="reading_image">Liest Datei …</string>
-    <string name="no_code_in_image">Kein Code gefunden</string>
+    <string name="no_code_in_image">Kein Code in %1$s</string>
     <string name="already_there">Schon vorhanden</string>
     <string name="older_tickets">Ältere Tickets</string>
     <string name="day_pattern">d.M.</string>
@@ -42,4 +42,5 @@
     <string name="no_phone_app">Keine Telefon-App</string>
     <string name="no_ticket_now">Gerade kein Ticket</string>
     <string name="remove_q">Ticket entfernen?</string>
+    <string name="no_code_in_files">Kein Code in %1$d Dateien</string>
 </resources>
