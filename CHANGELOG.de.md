@@ -43,6 +43,8 @@
 - **Geändert (MP02, Akku):** Der Assistent (Schritt Einstellungen) schaltet drei Dienste von Punkt aus, die nur Akku kosten: den Updater SystemFota (`com.dtinfo.tools`, weckte das Telefon etwa alle 67 Minuten, und ein Update würde das entsperrte System überschreiben), ANT und den Zähler für Punkts alten Startbildschirm. Außerdem schreibt er weniger Protokoll (`persist.log.tag I`). `deinstallieren.sh` schaltet alles wieder ein. An einem MP02 gemessen: der Wecker des Updaters ist danach weg.
 - **Geändert – Zurück und Auflegen:** Zurück geht überall genau eine Ebene zurück, auch wenn man die Taste zu lange hält. Im Gespräch legt Zurück nicht mehr auf, es verlässt nur den Bildschirm; beim Klingeln schaltet es den Ton aus. Aus der Karte kommt man auch mit gewählter Verbindung wieder hinaus. In Nachrichten und Chat führt Zurück aus dem Verlauf zur Liste. Vom Startbildschirm öffnet Zurück die Wiedergabe erst nach kurzer Ruhe. Entwürfe und Schlummern überstehen das Auflegen.
 - **Neu (MP02, Systemabbild):** `sys/auflegen.sh` behebt, dass Punkts System beim Auflegen auch den Startbildschirm von kuckuck beendet.
+- **Behoben – andere Telefone:** Der Atemkreis in Fokus ist auf hohen Bildschirmen nicht mehr abgeschnitten; „Guten Morgen“ zeigt auch Termine mit langem Titel, nicht nur deren Uhrzeit.
+- **Doku:** README und Website überarbeitet: aktuelle Bildschirmfotos für das MP02 und für 480×640, 640×960 und 720×1280, deutsch und englisch, alle Apps und Funktionen beschrieben.
 
 ## 2.2.1 – 22.12.2026
 - **Behoben (MP02, wichtig):** `zurueck.sh` löschte cache nur. Das MP02 legt cache nicht selbst an, der Start blieb danach beim ersten Punkt-Bild stehen. Jetzt wird cache als ext4 neu angelegt und zurückgelesen.
