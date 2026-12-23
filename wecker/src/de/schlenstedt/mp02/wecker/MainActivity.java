@@ -286,6 +286,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 weckerMenue(0);
             }
         }, this::zurWecker);
+        liste.grund = 0xff343434;   // bei Punkt ein Dialog (CustomDialog) ueber der Weckerliste: grauer Grund wie die Rueckfragen
     }
 
     void bearbeiten(int sel) {
@@ -300,8 +301,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             else if (e.equals("zeit")) stellen.start(null, new int[]{w.h, w.m}, new int[]{23, 59}, new String[]{"", ""}, 75, 1);
             else if (e.equals("tage")) wiederholung();
             else if (e.equals("ton")) { tonZurueck = () -> bearbeiten(2); toene(); }
-        }, this::zurWecker);
-        liste.grund = Punkt.SCHWARZ;
+        }, this::zurWecker);   // Grund wie bei Punkt (AlarmEditSet: sim_background); schwarz sind dort nur Weckerliste und Zeiteingabe
     }
 
     /** Wie dieser eine Wecker klingelt: Anschwellen, Vorwecken, Schlummern, Vibration (sonst wie der Standard). */
@@ -309,7 +309,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         List<Punkt.Item> it = new ArrayList<>();
         optionenZeilen(it, w);
         menueMit(null, it, sel, e -> { int s = liste.selected(); option(e, () -> klingeln(s)); }, () -> bearbeiten(3));
-        liste.grund = Punkt.SCHWARZ;
     }
 
     // ---------- Anschwellen, Vorwecken, Schlummern, Vibration (je Wecker oder Standard) ----------
@@ -509,8 +508,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             w.tage = j == 0 ? 0 : j == 1 ? 0x7f : j == 2 ? 0x1f : 0x60;
             sichern();
             nachWiederholung();
-        }, this::nachWiederholung);
-        liste.grund = Punkt.SCHWARZ;   // wie die Weckerseiten davor
+        }, this::nachWiederholung);   // Grund wie bei Punkt (AlarmRepeat: sim_background), nicht schwarz
     }
 
     /** Tage bestimmen: Einstellen oben, darunter die Tage mit Kreis (wie AlarmDefineDay); beginnt auf Montag, der gruene Hoerer sichert auch. */
@@ -525,7 +523,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             w.tage ^= 1 << i;
             tage(i + 1);
         }, this::tageFertig);
-        liste.grund = Punkt.SCHWARZ;
     }
     void tageFertig() { sichern(); nachWiederholung(); }
 
