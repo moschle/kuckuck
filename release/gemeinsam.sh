@@ -233,7 +233,8 @@ _h_rechte_sichern() {
   done
   return 1
 }
-# haenger_pruefen: Startverklemmung finden und loesen (vor dem Vergeben der Berechtigungen aufrufen). 0 = alles laeuft.
+# haenger_pruefen: Startverklemmung finden und nach Rueckfrage loesen (vor dem Vergeben der Berechtigungen aufrufen).
+# 0 = alles laeuft.
 haenger_pruefen() {
   ist_mp02 || return 0
   if ! haenger_da; then
@@ -244,12 +245,25 @@ haenger_pruefen() {
      "  Boot hang found (BlackBerry snapshot at start → KeyChain): like this the phone cannot sleep,"
   tx "  und Berechtigungen, die jetzt vergeben werden, waeren nach dem naechsten Start weg." \
      "  and permissions granted now would be gone after the next start."
-  if _h_neustart && ! haenger_da; then
-    tx "  ok: behoben bis zum naechsten Einschalten. Dauerhaft: BlackBerry-Pruefdienst entfernen (Schritt 4, ANLEITUNG-SYSTEM.md)." \
-       "  ok: fixed until the next power-on. For good: remove the BlackBerry check service (step 4, SYSTEM-GUIDE.md)."
-    return 0
-  fi
-  tx "  Weiter verklemmt. Schreibe wenigstens die Berechtigungen fest …" "  Still stuck. Writing the permissions to disk at least …"
+  tx "  Abhilfe: Androids Oberflaeche einmal neu starten. Der Bildschirm friert dabei etwa 1,5 Minuten ein;" \
+     "  Remedy: restart Android's UI once. The screen freezes for about 1.5 minutes;"
+  tx "  das Telefon selbst startet nicht neu, offene Apps werden geschlossen." \
+     "  the phone itself does not restart, open apps are closed."
+  # Nur mit Ja: ohne Terminal (z. B. umgeleitete Eingabe) wird nichts neu gestartet
+  local x=""
+  [ -t 0 ] && read -r -p "  $(tx "Oberflaeche jetzt neu starten? [j/n]" "Restart the UI now? [y/n]") " x
+  case "$x" in
+    j|J|y|Y)
+      if _h_neustart && ! haenger_da; then
+        tx "  ok: behoben bis zum naechsten Einschalten. Dauerhaft: BlackBerry-Pruefdienst entfernen (Schritt 4, ANLEITUNG-SYSTEM.md)." \
+           "  ok: fixed until the next power-on. For good: remove the BlackBerry check service (step 4, SYSTEM-GUIDE.md)."
+        return 0
+      fi
+      tx "  Weiter verklemmt." "  Still stuck." ;;
+    *) tx "  Nicht neu gestartet: das Telefon schlaeft bis zum naechsten Einschalten nicht." \
+          "  Not restarted: the phone will not sleep until the next power-on." ;;
+  esac
+  tx "  Schreibe wenigstens die Berechtigungen fest …" "  Writing the permissions to disk at least …"
   _h_rechte_sichern
   return 1
 }

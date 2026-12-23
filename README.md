@@ -95,7 +95,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Battery | Battery warning only at 15 % | 20 % – confirmed |
 | Battery | GPS keep-alive, update, ANT, eMBMS, Kika, BlackBerry check service running for nothing | off – confirmed |
 | Battery | Punkt's updater SystemFota woke the phone about every 67 minutes | off – measured on one MP02, in `main` |
-| Battery | BlackBerry snapshot at power-on blocks KeyChain: the phone never sleeps again (CPU 100 % awake, 1.8 %/h with the screen off) | the assistant detects and clears it; removing BIDE (step 4, opt-in) stops it – measured: 0.9 % awake |
+| Battery | BlackBerry snapshot at power-on blocks KeyChain: the phone never sleeps again (CPU 100 % awake, 1.8 %/h with the screen off) | the assistant detects and clears it; removing BIDE (step 4, opt-in, *untested*) stops it – measured: 0.9 % awake |
 | Calls | Call log: phone book queried per entry, queries never closed | Android number lookup – *testing* |
 | Calls | Call volume hidden behind pressing up twice | up/down directly – *testing* |
 | Calls | USB-C headsets not registered for calls | audio policy – *testing* |

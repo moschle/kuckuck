@@ -117,8 +117,8 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
     if [ -f ohnebide.sh ]; then
       tx "  BIDE (BlackBerry-Pruefdienst) verklemmt oft den Start: das Telefon schlaeft dann nie (gemessen: 1,8 % Akku pro Stunde bei dunklem Bildschirm)." \
          "  BIDE (BlackBerry check service) often jams the start: the phone then never sleeps (measured: 1.8 % battery per hour with the screen off)."
-      tx "  Entfernt wird nur die App; bisher an einem MP02 erprobt. Rueckweg (alle Daten bleiben): system.img.mitbide." \
-         "  Only the app is removed; tried on one MP02 so far. Way back (all data stays): system.img.mitbide."
+      tx "  Entfernt wird nur die App; von Hand an einem MP02 erprobt, dieser Schritt selbst ist noch ungetestet. Rueckweg (alle Daten bleiben): system.img.mitbide." \
+         "  Only the app is removed; tried by hand on one MP02, this step itself is still untested. Way back (all data stays): system.img.mitbide."
       if frage "$(tx "BIDE aus dem System entfernen? (experimentell)" "Remove BIDE from the system? (experimental)")"; then
         bash ohnebide.sh system.img | sed 's/^/  /'; case ${PIPESTATUS[0]} in
           0) [ -f system.img.mitbide ] && ohnebide=1 ;;

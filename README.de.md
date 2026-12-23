@@ -93,7 +93,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Akku | Akkuwarnung erst bei 15 % | 20 % – bestätigt |
 | Akku | GPS-Wachhalter, Update, ANT, eMBMS, Kika, BlackBerry-Prüfdienst liefen umsonst | aus – bestätigt |
 | Akku | Punkts Updater SystemFota weckte das Telefon etwa alle 67 Minuten | aus – an einem MP02 gemessen, in `main` |
-| Akku | BlackBerry-Schnappschuss beim Einschalten blockiert KeyChain: das Telefon schläft nie mehr (CPU 100 % wach, 1,8 %/h bei dunklem Bildschirm) | der Assistent erkennt und löst es; BIDE entfernen (Schritt 4, auf Wunsch) verhindert es – gemessen: 0,9 % wach |
+| Akku | BlackBerry-Schnappschuss beim Einschalten blockiert KeyChain: das Telefon schläft nie mehr (CPU 100 % wach, 1,8 %/h bei dunklem Bildschirm) | der Assistent erkennt und löst es; BIDE entfernen (Schritt 4, auf Wunsch, *ungetestet*) verhindert es – gemessen: 0,9 % wach |
 | Anrufe | Anrufliste: Telefonbuch je Eintrag abgefragt, Abfragen nie geschlossen | Androids Nummernsuche – *im Test* |
 | Anrufe | Lautstärke im Gespräch hinter zweimal Hoch versteckt | hoch/runter direkt – *im Test* |
 | Anrufe | USB-C-Headsets nicht fürs Telefonieren angemeldet | Audio-Policy – *im Test* |
