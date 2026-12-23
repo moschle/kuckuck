@@ -347,18 +347,13 @@ public class MainActivity extends Activity {
             int size = Math.min(W, H); // volle Hoehe: grosse Kaestchen sind fuer Lesegeraete wichtiger als der Titel
             if (size <= 0) size = 210;
             try {
-                BarcodeFormat f;
-                switch (pass.format) {
-                    case "PKBarcodeFormatAztec": f = BarcodeFormat.AZTEC; break;
-                    case "PKBarcodeFormatPDF417": f = BarcodeFormat.PDF_417; break;
-                    case "PKBarcodeFormatCode128": f = BarcodeFormat.CODE_128; break;
-                    default: f = BarcodeFormat.QR_CODE;
-                }
+                BarcodeFormat f = Pass.art(pass.format);
+                boolean striche = f != BarcodeFormat.AZTEC && f != BarcodeFormat.QR_CODE && f != BarcodeFormat.PDF_417;
                 Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
                 hints.put(EncodeHintType.CHARACTER_SET, pass.encoding);
                 hints.put(EncodeHintType.MARGIN, 1);
-                int w = f == BarcodeFormat.PDF_417 || f == BarcodeFormat.CODE_128 ? W - 16 : size;
-                int h = f == BarcodeFormat.CODE_128 ? size / 3 : size;
+                int w = f == BarcodeFormat.PDF_417 || striche ? W - 16 : size;
+                int h = striche ? size / 2 : size;
                 BitMatrix m = new MultiFormatWriter().encode(pass.message, f, w, h, hints);
                 int mw = m.getWidth(), mh = m.getHeight();
                 int[] px = new int[mw * mh];

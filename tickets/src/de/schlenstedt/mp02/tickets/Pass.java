@@ -134,6 +134,20 @@ final class Pass {
         } catch (org.json.JSONException e) { return false; }
     }
 
+    /** Strichcode-Arten: die vier von Apple Wallet, dazu die ueblichen auf Kundenkarten (eigene Namen nach demselben Muster). */
+    static com.google.zxing.BarcodeFormat art(String format) {
+        switch (format) {
+            case "PKBarcodeFormatAztec": return com.google.zxing.BarcodeFormat.AZTEC;
+            case "PKBarcodeFormatPDF417": return com.google.zxing.BarcodeFormat.PDF_417;
+            case "PKBarcodeFormatCode128": return com.google.zxing.BarcodeFormat.CODE_128;
+            case "PKBarcodeFormatEAN13": return com.google.zxing.BarcodeFormat.EAN_13;
+            case "PKBarcodeFormatEAN8": return com.google.zxing.BarcodeFormat.EAN_8;
+            case "PKBarcodeFormatCode39": return com.google.zxing.BarcodeFormat.CODE_39;
+            case "PKBarcodeFormatITF": return com.google.zxing.BarcodeFormat.ITF;
+            default: return com.google.zxing.BarcodeFormat.QR_CODE;
+        }
+    }
+
     private static boolean schreiben(File ziel, String titel, String format, String message, JSONObject o) {
         try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(ziel))) {
             o.put("formatVersion", 1).put("description", titel).put("organizationName", titel)
