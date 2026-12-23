@@ -58,8 +58,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(fahrt);
         setContentView(root);
         code.setVisibility(View.GONE);
-        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        erlaubnis(true, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE);
     }
 
     @Override protected void onPause() { super.onPause(); if (frage != null) { frage = null; load(stelle); } }

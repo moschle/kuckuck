@@ -59,14 +59,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(anzeige);
         setContentView(root);
         anzeige.setVisibility(View.GONE);
+        erlaubnis(true, android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.WRITE_EXTERNAL_STORAGE);   // nicht in onResume: nach „Ablehnen“ kaeme die Abfrage sofort wieder
     }
 
     @Override protected void onResume() {
         super.onResume();
         Punkt.fenster(this);
         anzeige.invalidate();
-        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0 || checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != 0)
-            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
         if (rec == null && play == null) fill(liste.selected());
         else h.post(tick);
     }
@@ -101,6 +100,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     // ---------- Aufnahme ----------
 
     void startRec() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != 0 || checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != 0) {
+            erbitten(1, android.Manifest.permission.RECORD_AUDIO, android.Manifest.permission.WRITE_EXTERNAL_STORAGE); return;
+        }
         if (!DIR.exists() && !DIR.mkdirs()) { liste.status(getString(R.string.storage_unreachable)); return; }
         aktuell = new File(DIR, new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(new Date()) + ".m4a");
         try {

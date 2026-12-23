@@ -123,7 +123,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void hier() {
         if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             // Speicher dazu: wetter.txt fuer „Guten Morgen“ und die mit Karte/Abfahrten geteilte Position
-            requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+            erbitten(1, android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
             return;
         }
         // frische Position (auch von Karte oder Abfahrten gerade erst bestimmt) kostet keinen Strom; fuers Wetter reichen 5 km

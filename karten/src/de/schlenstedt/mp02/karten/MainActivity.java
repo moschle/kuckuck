@@ -90,7 +90,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             info(getString(R.string.ankidroid_missing), getString(R.string.install_once)); return false;
         }
         if (checkSelfPermission(PERM) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            if (!gefragt) { gefragt = true; requestPermissions(new String[]{PERM}, 1); }
+            if (!gefragt) { gefragt = true; erlaubnis(false, PERM); }
             info(getString(R.string.anki_access), getString(R.string.please_allow)); return false;
         }
         return true;
@@ -177,7 +177,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (getString(R.string.open_ankidroid).equals(it.text)) {
                 Intent i = getPackageManager().getLaunchIntentForPackage("com.ichi2.anki");
                 if (i != null) startActivity(i);
-            } else if (getString(R.string.anki_access).equals(it.text)) requestPermissions(new String[]{PERM}, 1);
+            } else if (getString(R.string.anki_access).equals(it.text)) erbitten(1, PERM);
             return;
         }
         if (laeuft || !stapelDa || it == null) return;

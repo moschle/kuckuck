@@ -126,9 +126,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         liste.addOnLayoutChangeListener((v, l0, t0, r0, b0, l1, t1, r1, b1) -> suchfeld.setTranslationY(Punkt.kopf(v.getHeight() / k) * k));
         root.addView(f, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
-        if (checkSelfPermission(Manifest.permission.WRITE_CONTACTS) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS,
-                Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE}, 1);
+        erlaubnis(checkSelfPermission(Manifest.permission.WRITE_CONTACTS) != PackageManager.PERMISSION_GRANTED, RECHTE);
         Intent i = getIntent();
         String a = i.getAction();
         String p = i.getStringExtra(ContactsContract.Intents.Insert.PHONE);
@@ -161,8 +159,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     // ---------- Daten ----------
 
+    static final String[] RECHTE = {Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE};
+    static final String ERLAUBEN = "erlauben";
+
+    boolean darf() { return checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED; }
+
     void laden() {
-        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return;
+        if (!darf()) return;
         new Thread(() -> {
             List<Kontakt> l = new ArrayList<>();
             Map<Long, Kontakt> nachId = new HashMap<>();
@@ -325,7 +328,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             int menue = it.size();
             trennerListe = menue;
             for (Kontakt x : alle) if (!x.verborgen) it.add(zeile(x));
-            if (it.size() == menue && geladen) it.add(new Punkt.Item(getString(R.string.no_contacts), null, null));
+            if (!darf()) it.add(new Punkt.Item(zugriffErlauben(), null, ERLAUBEN));   // sonst saehe das Telefonbuch leer aus
+            else if (it.size() == menue && geladen) it.add(new Punkt.Item(getString(R.string.no_contacts), null, null));
             sel = selListe >= 0 ? selListe : menue; // Fokus auf dem ersten Kontakt, das Menue liegt darueber
             liste.hint = getString(R.string.hint_list);
         } else if (m == SUCHE) {
@@ -725,6 +729,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void punkt(Object tag) {
+        if (ERLAUBEN.equals(tag)) { erbitten(1, RECHTE); return; }
         if (tag instanceof Kontakt) {
             Kontakt x = (Kontakt) tag;
             if (hinzu != null) { hinzufuegen(x); return; }

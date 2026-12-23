@@ -49,8 +49,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(liste, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
         eingabe.setVisibility(View.GONE);
-        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        erlaubnis(false, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE);
         try { data = new JSONArray(cache.getString("daten", "[]")); } catch (Exception ignored) { }
         Netz.token(this); // Zugangsschluessel gleich beim Start aus Download uebernehmen (Datei liegt dort nur kurz)
         show();

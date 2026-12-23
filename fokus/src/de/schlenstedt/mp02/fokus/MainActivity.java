@@ -88,8 +88,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void zuKlang() {
         // Klaenge liegen in /sdcard/Klangraeume: Erlaubnis einmal erfragen (sonst bliebe die Liste ohne Erklaerung leer)
-        if (checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
+        erbitten(1, android.Manifest.permission.READ_EXTERNAL_STORAGE);
         if (!list) show(true);
         if (!klang) selHaupt = liste.selected();
         klang = true; ja = null;

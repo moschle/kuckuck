@@ -106,8 +106,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         haupt();
         oeffne(getIntent());
         // „Guten Morgen“ liest /sdcard/MP02 (Wetter, Termine); ohne die Erlaubnis zeigt es nur Gruss und Akku
-        if (checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE}, 1);
+        erlaubnis(false, android.Manifest.permission.READ_EXTERNAL_STORAGE);
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); oeffne(i); }

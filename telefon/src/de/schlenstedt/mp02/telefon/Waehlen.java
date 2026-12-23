@@ -50,9 +50,7 @@ public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
         tafel.namen.put(NEU, getString(R.string.new_contact));
         tafel.namen.put(VORHANDEN, getString(R.string.add_to_contact));
         setContentView(tafel);
-        java.util.List<String> fehlt = new java.util.ArrayList<>();
-        for (String r : MainActivity.RECHTE) if (checkSelfPermission(r) != android.content.pm.PackageManager.PERMISSION_GRANTED) fehlt.add(r);
-        if (!fehlt.isEmpty()) requestPermissions(fehlt.toArray(new String[0]), 1);
+        erlaubnis(checkSelfPermission(android.Manifest.permission.CALL_PHONE) != android.content.pm.PackageManager.PERMISSION_GRANTED, MainActivity.RECHTE);
         absicht(getIntent());
     }
 

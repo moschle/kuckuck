@@ -192,15 +192,21 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         setContentView(root);
         toast.setVisibility(View.GONE);
         zeige(LISTE);
-        String[] rechte = {Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS,
-            Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE, Manifest.permission.WRITE_EXTERNAL_STORAGE};
-        for (String r : rechte) if (checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) { requestPermissions(rechte, 1); break; }
+        fragtRechte = erlaubnis(!darf(), RECHTE);
         absicht(getIntent());
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); absicht(i); }
 
-    @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { neuLaden.run(); }
+    static final String[] RECHTE = {Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS,
+        Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE, Manifest.permission.WRITE_EXTERNAL_STORAGE};
+    boolean fragtRechte;   // erst die Rechte, dann die Frage nach der Standard-App: nie zwei Fenster uebereinander
+
+    boolean darf() { return checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED; }
+
+    @Override protected void nachErlaubnis() { fragtRechte = false; standard(); }
+
+    @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { fragtRechte = false; neuLaden.run(); h.post(this::standard); }
 
     @Override protected void onResume() {
         super.onResume();
@@ -213,12 +219,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         getContentResolver().registerContentObserver(Telephony.Sms.CONTENT_URI, true, beobachter);
         try { getContentResolver().registerContentObserver(ContactsContract.AUTHORITY_URI, true, kontaktBeobachter); } catch (Exception ignored) { }
         if (modus == KONTAKTE) ladeKontakte();
-        if (!gefragt && !getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(this))) {
+        if (!fragtRechte) standard();
+        neuLaden.run();
+    }
+
+    void standard() {
+        if (!isFinishing() && !gefragt && !getPackageName().equals(Telephony.Sms.getDefaultSmsPackage(this))) {
             gefragt = true; // einmal je Start anbieten, diese App zur Standard-App zu machen
             try { startActivity(new Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, getPackageName())); }
             catch (Exception ignored) { }
         }
-        neuLaden.run();
     }
 
     @Override protected void onPause() {
@@ -359,7 +369,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (k.id == gewaehlt) sel = l.size();
                 l.add(new Zeilen.Z(Sms.name(this, k.nr), null, k.neu, prefs.contains("t" + k.id), k, Punkt.kurzDatum(this, k.datum)));
             }
-            if (m.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_conversations), null, 0, false, null));
+            if (!darf()) l.add(new Zeilen.Z(zugriffErlauben(), null, 0, false, "erlauben"));
+            else if (m.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_conversations), null, 0, false, null));
             final int s = sel;
             runOnUiThread(() -> {
                 int n = s;
@@ -1000,6 +1011,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                         if (z == null) return true;
                         if ("vorlagen".equals(z.tag)) vorlagen(false);
                         else if ("neu".equals(z.tag)) kontakte();
+                        else if ("erlauben".equals(z.tag)) erbitten(1, RECHTE);
                         else if (k != null) oeffnen(k.id, k.nr);
                         return true;
                     case KeyEvent.KEYCODE_0: case KeyEvent.KEYCODE_DEL:

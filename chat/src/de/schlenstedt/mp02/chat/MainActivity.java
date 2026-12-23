@@ -147,7 +147,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         setContentView(root);
         toast.setVisibility(View.GONE);
         String[] rechte = {Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE};
-        for (String r : rechte) if (checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) { requestPermissions(rechte, 1); break; }
+        erlaubnis(false, rechte);
         for (Map.Entry<String, ?> e : getSharedPreferences("entwuerfe", MODE_PRIVATE).getAll().entrySet()) if (!unterwegs.contains(e.getKey())) entwuerfe.put(e.getKey(), String.valueOf(e.getValue()));
         zeige(LISTE);
         aufraeumen();
@@ -596,8 +596,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void aufnahmeStart() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 2);
             zeige(FADEN);
+            erbitten(2, Manifest.permission.RECORD_AUDIO);
             return;
         }
         spielStop();

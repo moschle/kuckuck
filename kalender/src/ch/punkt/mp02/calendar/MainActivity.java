@@ -76,7 +76,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         day = new DayView(this);   // die Termine liest onResume im Hintergrund, das Monatsblatt steht sofort da
         // Kalenderspeicher (Termine lesen/schreiben, falls vorhanden) und /sdcard/MP02/heute.txt („Guten Morgen“ im
         // Wecker); ohne die jeweilige Erlaubnis faellt nur das Betreffende weg
-        List<String> fehlt = new ArrayList<>();
         List<String> wunsch = new ArrayList<>();
         if (Agenda.vorhanden(this)) { // ohne Kalenderspeicher (Punkt-Firmware) nicht danach fragen
             wunsch.add(android.Manifest.permission.READ_CALENDAR);
@@ -84,9 +83,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
         wunsch.add(android.Manifest.permission.WRITE_EXTERNAL_STORAGE);
         wunsch.add(android.Manifest.permission.READ_CONTACTS); // Geburtstage
-        for (String r : wunsch)
-            if (checkSelfPermission(r) != android.content.pm.PackageManager.PERMISSION_GRANTED) fehlt.add(r);
-        if (!fehlt.isEmpty()) requestPermissions(fehlt.toArray(new String[0]), 1);
+        erlaubnis(false, wunsch.toArray(new String[0]));
         // Extra „einrichten“ (Ersteinrichtung im Helfer): gleich die Anmeldung zeigen, auch wenn schon eingerichtet
         boolean einrichten = getIntent() != null && getIntent().getBooleanExtra("einrichten", false);
         show(Sync.bereit(this) && !einrichten ? 0 : 2);

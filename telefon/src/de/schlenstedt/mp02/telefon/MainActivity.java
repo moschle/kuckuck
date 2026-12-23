@@ -36,6 +36,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Manifest.permission.WRITE_CALL_LOG, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_PHONE_STATE,
         Manifest.permission.ANSWER_PHONE_CALLS};
     // Feste Schluessel (Tags) der Menuezeilen; angezeigt wird text(…) aus den Ressourcen
+    static final String ERLAUBEN = "erlauben";
     static final String ALLE_LOESCHEN = "Alle löschen", VERPASSTE = "Verpasste Anrufe", ALLE = "Alle Anrufe",
         STANDARD = "Als Telefon-App festlegen", ANRUFEN = "Anrufen", SMS = "Nachricht senden", SPEICHERN = "Nummer speichern",
         ANZEIGEN = "Kontakt anzeigen", LOESCHEN = "Löschen", NEIN = "Nein", ZEITEN = "Anrufzeiten", NEU = "Neuer Kontakt",
@@ -63,9 +64,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         getWindow().getDecorView().setBackgroundColor(Punkt.BG);
         liste = new Punkt.Liste(this);
         setContentView(liste);
-        List<String> fehlt = new ArrayList<>();
-        for (String r : RECHTE) if (checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) fehlt.add(r);
-        if (!fehlt.isEmpty()) requestPermissions(fehlt.toArray(new String[0]), 1);
+        erlaubnis(true, RECHTE);
         nurVerpasst = getIntent() != null && "verpasst".equals(getIntent().getStringExtra("filter"));
         if (zumGespraech(getIntent())) finish(); // nur als Sprungbrett geoeffnet: die Anrufliste nicht darunter liegen lassen
     }
@@ -261,7 +260,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             int kopf = it.size();
             trennerListe = kopf;
             for (Eintrag e : eintraege) it.add(eintrag(e, e));
-            if (eintraege.isEmpty() && geladen) { Punkt.Item leer = new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null); leer.still = true; it.add(leer); }
+            if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) it.add(new Punkt.Item(zugriffErlauben(), null, ERLAUBEN));
+            else if (eintraege.isEmpty() && geladen) { Punkt.Item leer = new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null); leer.still = true; it.add(leer); }
             sel = selListe >= 0 ? selListe : kopf; // wie im Original: Fokus auf dem neuesten Anruf, das Menue liegt darueber
             liste.hint = getString(R.string.hint_log);
         } else if (m == OPTIONEN) {
@@ -361,6 +361,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void punkt(Object tag) {
         if (tag instanceof Eintrag) { offen = (Eintrag) tag; zeige(OPTIONEN); return; }
         if (ZEITEN.equals(tag)) { if (offen != null) zeige(ANRUFZEITEN); return; }
+        if (ERLAUBEN.equals(tag)) { erbitten(1, RECHTE); return; }
         if (STANDARD.equals(tag)) startActivity(new Intent(this, Standard.class));
         else if (ALLE_LOESCHEN.equals(tag)) { if (!eintraege.isEmpty()) { frageAlle = true; zeige(FRAGE); } }
         else if (VERPASSTE.equals(tag)) { nurVerpasst = !nurVerpasst; selListe = -1; bewegt = geladen = false; eintraege = new ArrayList<>(); zeige(LISTE); laden(); }

@@ -89,8 +89,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(player);
         setContentView(root);
         laut = de.schlenstedt.mp02.ui.Lautstaerke.ueber(this);
-        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        erlaubnis(true, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE);
         Laden.plan(this);
         go(HOME);
         if (b == null) ankommen(getIntent());
