@@ -97,9 +97,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (!f.canRead()) return;
         new Thread(() -> {
             final List<String[]> neu = new ArrayList<>();
+            final List<String> fehlt = new ArrayList<>();
             try {
                 List<String> names = java.nio.file.Files.readAllLines(f.toPath(), java.nio.charset.StandardCharsets.UTF_8);
-                for (String n : names) if (!n.trim().isEmpty()) { String[] o = findOrt(n.trim()); if (o != null) neu.add(o); }
+                for (String n : names) if (!n.trim().isEmpty()) { String[] o = findOrt(n.trim()); if (o != null) neu.add(o); else fehlt.add(n.trim()); }
                 if (!f.delete()) f.deleteOnExit();
             } catch (Exception ignored) { }
             runOnUiThread(() -> {
@@ -107,6 +108,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 for (String[] n : neu) { for (String[] o : orte) if (o[0].equals(n[0])) continue outer; orte.add(n); }
                 saveOrte();
                 show();
+                if (modus == STAEDTE) { zeige(STAEDTE); ladeNaechste(); }
+                if (!fehlt.isEmpty()) meldung(getString(R.string.place_not_found, fehlt.get(0)));
             });
         }).start();
     }
@@ -141,12 +144,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void located(android.location.Location l) {
+        String offen = key();   // der angesehene Ort bleibt, auch wenn die Ortung erst jetzt fertig wird
         for (int i = orte.size() - 1; i >= 0; i--) if (orte.get(i)[0].equals(HIER)) orte.remove(i);
         orte.add(new String[]{HIER, String.format(Locale.ROOT, "%.3f", l.getLatitude()), String.format(Locale.ROOT, "%.3f", l.getLongitude())});
-        ort = orte.size() - 1;
+        int hier = orte.size() - 1;
         prefs.edit().putLong("zeit" + HIER, 0).apply();
+        for (int i = 0; i < orte.size(); i++) if (orte.get(i)[0].equals(offen)) ort = i;
         show();
-        load();
+        if (modus == STAEDTE) { zeige(STAEDTE); if (staedte.current() != null && "neu".equals(staedte.current().tag)) { wo = orte.get(hier); staedteZeigen(); } }
+        load(hier);
     }
 
     void readOrte() {
@@ -174,7 +180,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             + "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day"
             + "&hourly=temperature_2m,precipitation_probability,precipitation,weather_code"
             + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset"
-            + "&forecast_days=10&forecast_hours=25&timezone=Europe%2FBerlin";
+            + "&forecast_days=10&forecast_hours=25&timezone=auto";
     }
 
     /** Der eigene Ort fuer wetter.txt: „Hier“, sonst die erste Stadt der Liste (nicht einfach die zuletzt geladene). */
@@ -183,16 +189,18 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         return 0;
     }
 
-    void load() {
-        if (orte.isEmpty()) return;
-        ort = Math.max(0, Math.min(ort, orte.size() - 1));
+    void load() { ort = Math.max(0, Math.min(ort, orte.size() - 1)); load(ort); }
+
+    void load(final int i) {
+        if (i >= orte.size()) return;
         if (busy) { nochmal = true; return; }
         busy = true;
         nochmal = false;
         meldung(getString(R.string.loading));
-        final String[] p = orte.get(ort);
+        final String[] p = orte.get(i);
         final String o = p[0];
-        final boolean heim = heimat() == ort;
+        laedt = o; versucht.add(o);
+        final boolean heim = heimat() == i;
         new Thread(() -> {
             String msg = "";
             try {
@@ -202,12 +210,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             } catch (Exception e) { msg = getString(prefs.contains("daten" + o) ? R.string.no_connection_old_data : R.string.common_no_connection); }
             final String m = msg;
             runOnUiThread(() -> {
-                busy = false;
+                busy = false; laedt = null;
                 if (isDestroyed()) return;
                 meldung(m); // leer: "Lädt …" verschwindet
                 show();
-                if (modus == STAEDTE || modus == FRAGE) { zeige(modus); ladeNaechste(); }
-                else if (nochmal) { nochmal = false; if (stale()) load(); }
+                if (nochmal) { nochmal = false; if (!orte.isEmpty() && stale() && !versucht.contains(key())) load(); }
+                if (modus == STAEDTE || modus == SUCHE || modus == FRAGE) ladeNaechste();
+                if (modus == STAEDTE) zeige(STAEDTE);
             });
         }).start();
     }
@@ -274,14 +283,21 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static String mmText(double mm) { return (mm < 10 ? String.format(Locale.getDefault(), "%.1f", mm) : String.valueOf(Math.round(mm))) + " mm"; }
 
     /** Meldung (immer sichtbar) fuer Uebersicht und Liste; Tastenhinweise stehen in liste.hint. */
-    void meldung(String s) { liste.status(s); bild.invalidate(); }
+    void meldung(String s) { liste.status(s); staedte.status(s); bild.invalidate(); }
 
-    /** Alter der Daten, z. B. "Stand 14:05" oder "veraltet, Stand 09:10"; leer ohne Daten. */
+    /** Alter der Daten, z. B. „Stand 14:05“, von einem anderen Tag „Stand Di. 09:10“; leer ohne Daten. */
     String stand() {
         long t = prefs.getLong("zeit" + key(), 0);
         if (t == 0) return "";
-        String s = getString(R.string.as_of, new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date(t)));
-        return System.currentTimeMillis() - t > 180 * 60000L ? getString(R.string.outdated, s) : s;
+        boolean heute = android.text.format.DateUtils.isToday(t);
+        return getString(R.string.as_of, new SimpleDateFormat(heute ? "HH:mm" : "EEE HH:mm", Locale.getDefault()).format(new Date(t)));
+    }
+
+    /** Stelle des heutigen Tages (Ortszeit) in den Tageswerten; Fehler, wenn alle Daten aelter sind. */
+    static int heute(JSONObject o, JSONArray tage) throws Exception {
+        String h = java.time.LocalDate.now(java.time.ZoneOffset.ofTotalSeconds(o.optInt("utc_offset_seconds", 0))).toString();
+        for (int i = 0; i < tage.length(); i++) if (tage.getString(i).compareTo(h) >= 0) return i;
+        throw new Exception("alt");
     }
 
     void show() {
@@ -308,14 +324,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             JSONObject d = o.getJSONObject("daily");
             JSONArray dt = d.getJSONArray("time");
             tage.clear();
-            tMin = d.getJSONArray("temperature_2m_min").getDouble(0);
-            tMax = d.getJSONArray("temperature_2m_max").getDouble(0);
-            auf = d.getJSONArray("sunrise").getString(0).substring(11);
-            unter = d.getJSONArray("sunset").getString(0).substring(11);
+            int h0 = heute(o, dt);   // ohne Netz am naechsten Tag: gestern faellt weg, „Heute“ ist wirklich heute
+            tMin = d.getJSONArray("temperature_2m_min").getDouble(h0);
+            tMax = d.getJSONArray("temperature_2m_max").getDouble(h0);
+            auf = d.getJSONArray("sunrise").getString(h0).substring(11);
+            unter = d.getJSONArray("sunset").getString(h0).substring(11);
             SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), out = new SimpleDateFormat("EEEE", Locale.getDefault());
-            for (int i = 0; i < dt.length(); i++) {
-                String name = i == 0 ? getString(R.string.today) : i == 1 ? getString(R.string.tomorrow) : out.format(in.parse(dt.getString(i)));
-                if (i > 0) tage.add(new String[]{name, deg(d.getJSONArray("temperature_2m_min").getDouble(i)) + " / " + deg(d.getJSONArray("temperature_2m_max").getDouble(i))});
+            for (int i = h0; i < dt.length(); i++) {
+                String name = i == h0 ? getString(R.string.today) : i == h0 + 1 ? getString(R.string.tomorrow) : out.format(in.parse(dt.getString(i)));
+                if (i > h0) tage.add(new String[]{name, deg(d.getJSONArray("temperature_2m_min").getDouble(i)) + " / " + deg(d.getJSONArray("temperature_2m_max").getDouble(i))});
                 JSONArray ds = d.optJSONArray("precipitation_sum");
                 double mm = ds == null ? 0 : ds.optDouble(i, 0);
                 String sub = wx(d.getJSONArray("weather_code").getInt(i)) + " · " + getString(R.string.rain_percent, d.getJSONArray("precipitation_probability_max").optInt(i))
@@ -353,11 +370,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             p.setTextSize(Punkt.ROW_T * k);
             if (m != null && !laeuft) {   // wie bei Punkt: eine Meldung steht kurz allein und mittig
                 p.setColor(Punkt.FG);
-                m = Punkt.fit(p, m, w - 20); c.drawText(m, (w - p.measureText(m)) / 2, h / 2f + 8 * k, p); return;
+                Punkt.mittig(c, p, w, h, k, m, Punkt.FG); return;
             }
             // Zwei Groessen (24 und 77), eine linke Kante: Ort grau, darunter gross die Temperatur wie Punkts Uhr
             p.setColor(Punkt.DIM);
-            c.drawText(Punkt.fit(p, laeuft ? m : name(orte.get(ort)), w - 2 * x), x, 34 * k, p);
+            c.drawText(Punkt.fit(p, laeuft ? m : name(orte.get(ort)) + (System.currentTimeMillis() - prefs.getLong("zeit" + key(), 0) > 180 * 60000L ? " · " + stand() : ""), w - 2 * x), x, 34 * k, p);
             if (Double.isNaN(jetzt)) {
                 p.setColor(Punkt.FG);
                 if (!busy) c.drawText(getString(R.string.no_data_yet_load_cap), x, h / 2, p);
@@ -465,8 +482,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         try {
             JSONObject o = new JSONObject(prefs.getString("daten" + orte.get(i)[0], null));
             JSONObject cur = o.getJSONObject("current"), d = o.getJSONObject("daily");
+            int h0 = heute(o, d.getJSONArray("time"));
             return new String[]{deg(cur.getDouble("temperature_2m")), wx(cur.getInt("weather_code")) + " · "
-                + deg(d.getJSONArray("temperature_2m_min").getDouble(0)) + " / " + deg(d.getJSONArray("temperature_2m_max").getDouble(0))};
+                + deg(d.getJSONArray("temperature_2m_min").getDouble(h0)) + " / " + deg(d.getJSONArray("temperature_2m_max").getDouble(h0))};
         } catch (Exception e) { return null; }
     }
 
@@ -476,37 +494,28 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     // Je Durchgang jede Stadt hoechstens einmal; eine fehlgeschlagene wird erst beim naechsten Oeffnen oder mit * wieder versucht
     final java.util.Set<String> versucht = new java.util.HashSet<>();
     boolean vorn;
+    String laedt; // Ort, der gerade geholt wird
+    Object wo;    // Auswahl auf der Startseite: „alle“, „neu“ oder die Stadt
     void ladeNaechste() {
         if (busy || !vorn) return;
-        for (int i : reihenfolge()) if (stale(i) && versucht.add(orte.get(i)[0])) { ort = i; load(); return; }
+        for (int i : reihenfolge()) if (stale(i) && !versucht.contains(orte.get(i)[0])) { load(i); return; }
     }
 
     void zeige(int m) {
+        if (modus == STAEDTE && staedte.current() != null) wo = staedte.current().tag;
+        boolean selbe = modus == m;
         modus = m;
         boolean l = m == STAEDTE || m == SUCHE || m == FRAGE;
         staedte.setVisibility(l ? android.view.View.VISIBLE : android.view.View.GONE);
         bild.setVisibility(m == DETAIL ? android.view.View.VISIBLE : android.view.View.GONE);
         liste.setVisibility(m == TAGE ? android.view.View.VISIBLE : android.view.View.GONE);
         List<Punkt.Item> it = new ArrayList<>();
-        if (m == STAEDTE) {   // wie Punkts Weltuhr: Alles loeschen, Standort hinzufuegen, Linie, die Staedte
-            it.add(new Punkt.Item(getString(R.string.delete_all), null, "alle"));
-            it.add(new Punkt.Item(getString(R.string.add_location), null, "neu"));
-            int sel = 1;
-            for (int i : reihenfolge()) {
-                String[] k = kurz(i);
-                if (i == ort) sel = it.size();
-                it.add(new Punkt.Item(name(orte.get(i)) + (k == null ? "" : " " + k[0]), k == null ? getString(R.string.loading) : k[1], i));
-            }
-            staedte.frage = null;
-            staedte.set(it, orte.isEmpty() ? 1 : Math.max(2, sel));
-            staedte.trenner = 2;
-            staedte.requestFocus();
-        } else if (m == SUCHE) {   // wie die Weltuhr: oben „Suchen“ (Ziffern filtern), darunter aktueller Standort und Staedte
+        if (m == STAEDTE) staedteZeigen();
+        else if (m == SUCHE) {   // wie die Weltuhr: oben „Suchen“ (Ziffern filtern), darunter aktueller Standort und Staedte
             it.add(new Punkt.Item(such.length() == 0 ? getString(R.string.search) : such.toString(), null, "such"));
             if (such.length() == 0) it.add(new Punkt.Item(getString(R.string.here), null, "hier"));
             for (int i = 0; i < STAEDTE_LISTE.length; i++) if (passt(sname(i))) it.add(new Punkt.Item(sname(i), null, i));
-            staedte.frage = null;
-            staedte.set(it, it.size() > 1 ? 1 : 0);
+            if (selbe) staedte.auffrischen(it, it.size() > 1 ? 1 : 0); else staedte.set(it, it.size() > 1 ? 1 : 0);
             staedte.trenner = -1;
             staedte.requestFocus();
         } else if (m == FRAGE) {
@@ -523,6 +532,24 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             show();
             liste.requestFocus();
         }
+    }
+
+    /** Wie Punkts Weltuhr: Alles loeschen, Standort hinzufuegen, Linie, die Staedte. Die Auswahl bleibt auf ihrem Eintrag. */
+    void staedteZeigen() {
+        List<Punkt.Item> it = new ArrayList<>();
+        it.add(new Punkt.Item(getString(R.string.delete_all), null, "alle"));
+        it.add(new Punkt.Item(getString(R.string.add_location), null, "neu"));
+        int sel = -1, offen = orte.isEmpty() ? 1 : 2;
+        for (int i : reihenfolge()) {
+            String[] o = orte.get(i), k = kurz(i);
+            if (wo instanceof String[] && ((String[]) wo)[0].equals(o[0])) sel = it.size();
+            if (i == ort) offen = it.size();
+            boolean kommt = o[0].equals(laedt) || !versucht.contains(o[0]);
+            it.add(new Punkt.Item(name(o) + (k == null ? "" : " " + k[0]), k == null ? getString(kommt ? R.string.loading : R.string.common_no_connection) : k[1], o));
+        }
+        staedte.set(it, "alle".equals(wo) ? 0 : "neu".equals(wo) ? 1 : sel >= 0 ? sel : offen);
+        staedte.trenner = 2;
+        staedte.requestFocus();
     }
 
     /** Staedte fuer die Suche (Name de|en, Breite, Laenge): wie die Weltuhr, dazu deutsche Staedte. */
@@ -547,7 +574,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String T9 = "abc def ghi jkl mno pqrs tuv wxyz";
     boolean passt(String n) {
         if (such.length() == 0) return true;
-        String k = java.text.Normalizer.normalize(n.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        String k = java.text.Normalizer.normalize(n.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("[^a-z]", "");   // auch ohne Leerzeichen: „New York“ ist 6 3 9 9 6 …
         if (k.length() < such.length()) return false;
         for (int i = 0; i < such.length(); i++) if (T9.split(" ")[such.charAt(i) - '2'].indexOf(k.charAt(i)) < 0) return false;
         return true;
@@ -558,7 +585,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         int da = -1;
         for (int j = 0; j < orte.size(); j++) if (orte.get(j)[0].equals(n)) da = j;
         if (da < 0) { orte.add(new String[]{n, String.valueOf(STAEDTE_LISTE[i][1]), String.valueOf(STAEDTE_LISTE[i][2])}); saveOrte(); da = orte.size() - 1; }
-        ort = da;
+        ort = da; wo = orte.get(da);
         such.setLength(0);
         zeige(STAEDTE);
         ladeNaechste();
@@ -584,10 +611,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if ("alle".equals(t)) { if (!orte.isEmpty()) zeige(FRAGE); }
             else if ("neu".equals(t)) { such.setLength(0); zeige(SUCHE); }
             else if ("hier".equals(t)) { zeige(STAEDTE); hier(); }
-            else if ("ja".equals(t)) { orte.clear(); saveOrte(); ort = 0; zeige(STAEDTE); }
+            else if ("ja".equals(t)) { orte.clear(); saveOrte(); ort = 0; wo = "neu"; zeige(STAEDTE); }
             else if ("nein".equals(t)) zeige(STAEDTE);
             else if (t instanceof Integer && modus == SUCHE) stadtHinzu((Integer) t);
-            else if (t instanceof Integer) { ort = (Integer) t; prefs.edit().putInt("ort", ort).apply(); zeige(DETAIL); if (stale()) load(); }
+            else if (t instanceof String[] && orte.contains(t)) { ort = orte.indexOf(t); prefs.edit().putInt("ort", ort).apply(); zeige(DETAIL); if (stale()) load(); }
             return true;
         }
         boolean tage = modus == TAGE;
@@ -604,7 +631,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             case KeyEvent.KEYCODE_STAR: load(); return true;
             case KeyEvent.KEYCODE_1: case KeyEvent.KEYCODE_3:
                 if (orte.size() < 2) return true;
-                ort = (ort + (c == KeyEvent.KEYCODE_3 ? 1 : orte.size() - 1)) % orte.size();
+                ort = (ort + (c == KeyEvent.KEYCODE_3 ? 1 : orte.size() - 1)) % orte.size(); wo = orte.get(ort);
                 prefs.edit().putInt("ort", ort).apply();
                 show();
                 if (stale()) load();

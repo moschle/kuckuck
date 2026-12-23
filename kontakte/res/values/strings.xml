@@ -38,7 +38,7 @@
     <string name="key_n_name">Key %1$d: %2$s</string>
     <string name="free">free</string>
     <string name="hint_set">Dot or digit = set</string>
-    <string name="speed_dial_header">On the phone: hold key 2–9</string>
+    <string name="speed_dial_header">Hold 2–9 to dial</string>
     <string name="hint_remove">Dot = remove</string>
     <string name="not_on_sim">not stored on the SIM</string>
     <string name="saved">Saved</string>
@@ -53,7 +53,7 @@
     <string name="speed_dial_set">Speed dial %1$d set</string>
     <string name="only_here">\u0020(only here)</string>
     <string name="no_mail_app">No mail app</string>
-    <string name="remove_speed_dial_n">Remove speed dial %1$d</string>
+    <string name="remove_speed_dial_n">Remove speed dial %1$d?</string>
     <string name="delete_name">Delete contact?</string>
     <string name="name_deleted">%1$s deleted</string>
     <string name="delete_not_allowed">Deleting not allowed</string>
@@ -63,7 +63,7 @@
     <string name="discard_changes">Discard changes?</string>
     <string name="share_sms">Share via SMS</string>
     <string name="copy_sim">Copy to phone/SIM</string>
-    <string name="sim_not_possible">On this phone only the built-in contacts app can write to the SIM</string>
+    <string name="sim_not_possible">Only the built-in contacts app writes to the SIM</string>
     <string name="sync_off">Contacts are not synced</string>
     <string name="sync_turn_on">Turn on</string>
     <string name="sync_turn_off">Turn off</string>
@@ -96,4 +96,6 @@
     <string name="sync_is_off">Off</string>
     <string name="sync_merge">Merge incomplete</string>
     <string name="sync_check">Check %1$d</string>
+    <string name="sync_busy">Still syncing, try again shortly</string>
+    <string name="name_missing">Name missing</string>
 </resources>

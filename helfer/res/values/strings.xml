@@ -60,7 +60,7 @@
     <string name="sms_server">SMS to your own server</string>
     <string name="report_home">Report being home</string>
     <string name="report_home_connect">Connect to your home Wi-Fi first</string>
-    <string name="sms_saved">%1$d SMS saved in Download (readable by all apps)</string>
+    <string name="sms_saved">%1$d SMS in Downloads, readable by all apps</string>
     <string name="clock_unreachable">Clock not reachable</string>
     <string name="alarms_not_installed">Alarms app not installed</string>
     <string name="csv_header">Date;Direction;Number;Text</string>

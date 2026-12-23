@@ -8,12 +8,14 @@
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
     <string name="common_home">Zuhause</string>
-    <string name="tickets_imported">%1$d Ticket(s) übernommen</string>
+    <plurals name="tickets_imported">
+        <item quantity="one">%1$d Ticket übernommen</item>
+        <item quantity="other">%1$d Tickets übernommen</item>
+    </plurals>
     <string name="expired">abgelaufen</string>
     <string name="no_tickets">Keine Tickets</string>
     <string name="no_tickets_sub">.pkpass, PDF oder Bildschirmfoto nach Download</string>
     <string name="removed">Entfernt</string>
-    <string name="again_0_to_remove">Nochmal 0 zum Entfernen</string>
     <string name="code_unreadable">Code nicht lesbar</string>
     <string name="valid_until">bis %1$s</string>
     <string name="date_pattern">d.M.yyyy</string>
@@ -39,4 +41,5 @@
     <string name="call_db">Bahn anrufen</string>
     <string name="no_phone_app">Keine Telefon-App</string>
     <string name="no_ticket_now">Gerade kein Ticket</string>
+    <string name="remove_q">%1$s entfernen?</string>
 </resources>

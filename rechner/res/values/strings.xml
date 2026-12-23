@@ -12,4 +12,5 @@
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
     <string name="common_home">Home</string>
+    <string name="divide_by_zero">Cannot divide by 0</string>
 </resources>

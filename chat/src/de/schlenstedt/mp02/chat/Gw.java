@@ -24,6 +24,8 @@ import org.json.JSONObject;
  */
 final class Gw {
     static final String DATEI = "mp02_chat.txt";
+    static volatile boolean abgelehnt;   // die Datei war nicht zu gebrauchen: sagen, und liegen lassen
+    private static long abgelehntVom;
 
     final String url, token, cfId, cfSecret;
 
@@ -37,7 +39,8 @@ final class Gw {
     static Gw laden(Context c) {
         SharedPreferences p = prefs(c);
         File f = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), DATEI);
-        if (f.isFile()) {
+        if (f.isFile() && f.lastModified() != abgelehntVom) {
+            boolean gut = false;
             try (FileInputStream in = new FileInputStream(f)) {
                 java.util.Map<String, String> neu = new java.util.HashMap<>();
                 for (String z : new String(lesen(in), "UTF-8").replace("\uFEFF", "").split("\n")) {
@@ -50,14 +53,15 @@ final class Gw {
                 // den alten Schluessel und die SMS-Kopie an einen anderen Server lenken. Alte Zusatzangaben gehen nie dorthin mit.
                 String u = neu.get("url"), alt = p.getString("url", "");
                 boolean andere = u != null && !u.equals(alt) && !alt.isEmpty();
-                if ((u == null || u.startsWith("https://")) && !(andere && !neu.containsKey("token"))) {
+                if (!neu.isEmpty() && (u == null || u.startsWith("https://")) && !(andere && !neu.containsKey("token"))) {
                     SharedPreferences.Editor e = p.edit();
                     if (andere) e.remove("cf_id").remove("cf_secret");
                     for (java.util.Map.Entry<String, String> x : neu.entrySet()) e.putString(x.getKey(), x.getValue());
-                    e.commit();
+                    gut = e.commit();
                 }
             } catch (Exception ignored) { }
-            if (!f.delete()) f.deleteOnExit();
+            if (!gut) { abgelehnt = true; abgelehntVom = f.lastModified(); }
+            else if (!f.delete()) f.deleteOnExit();
         }
         String u = p.getString("url", ""), t = p.getString("token", "");
         if (u.endsWith("/")) u = u.substring(0, u.length() - 1);

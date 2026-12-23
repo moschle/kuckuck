@@ -181,13 +181,19 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         setContentView(day);
     }
 
+    /** Zurueck zum geoeffneten Termin (Einzelheiten), aus dem Aktionen, Rueckfrage oder Formular kamen. */
+    private void zuEinzelheiten(Ev e) {
+        zurTagesansicht(e);
+        if (e != null) day.oeffne();
+    }
+
     private boolean online() {
         NetworkInfo n = ((ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetworkInfo();
         return n != null && n.isConnected();
     }
 
     private void sync(final boolean manual) {
-        if (syncing) return;
+        if (syncing) { if (manual) { status = getString(R.string.syncing); refresh(); } return; }   // laeuft schon von selbst: jetzt auch zeigen
         if (!online()) { if (manual) melde(getString(R.string.common_no_connection)); return; }
         if (Agenda.aktiv(this)) {
             // Der Sync-Adapter gleicht ab; der Beobachter liest danach neu. Meldung verschwindet spaetestens nach 8 s.
@@ -208,7 +214,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     @Override public void run() {
                         syncing = false;
                         stand++; events = fresh;
-                        if (manual) status = "";   // von selbst: eine Meldung auf dem Bildschirm stehen lassen
+                        if (manual || gleichtAb()) status = "";   // von selbst: eine Meldung auf dem Bildschirm stehen lassen
                         if (mode == 1) day.aktualisieren();
                         boolean anmeldung = err != null && err.equals(getString(R.string.wrong_password));
                         if (anmeldung && (manual || events.isEmpty())) { status = err; show(2); status = ""; }   // sonst bleibt der gespeicherte Kalender nutzbar
@@ -242,12 +248,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
      * (Punkt-Tastatur), im leeren Feld verlaesst es das Formular. Waehrend ein Termin gespeichert wird, ruhen die Tasten.
      */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (zuviel(e)) return true;
         if (druck.alt(e)) return true;
         int c = e.getKeyCode();
         boolean runter = e.getAction() == KeyEvent.ACTION_DOWN;
         if (schreibt && c != KeyEvent.KEYCODE_VOLUME_UP && c != KeyEvent.KEYCODE_VOLUME_DOWN) return true;
         if (mode == 4 && fMeldung) { if (runter) meldungWeg.run(); return true; }   // erste Taste raeumt nur die Meldung weg
+        if (zuviel(e)) return true;
+        if ((mode == 0 || mode == 1) && !status.isEmpty() && !gleichtAb() && runter && c != KeyEvent.KEYCODE_VOLUME_UP && c != KeyEvent.KEYCODE_VOLUME_DOWN && c != KeyEvent.KEYCODE_ENDCALL) {
+            h.removeCallbacks(statusWeg); status = ""; refresh(); return true;   // ebenso in Monat und Tag
+        }
         if (mode == 4 && (c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_DOWN
                 || c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_CALL)) {
             if (runter) formTaste(c);
@@ -366,6 +375,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void statuszeile(Canvas cv, Paint p, float w, float h) {
         if (status.isEmpty()) return;
         p.setTextAlign(Paint.Align.LEFT);
+        if (gleichtAb()) { Punkt.pulsUnten(cv, p, mode == 0 ? month : day, k); return; }
         cv.drawColor(Punkt.BG);
         Punkt.mittig(cv, p, w, h, k, status, Punkt.FG);
     }
@@ -413,6 +423,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
 
         /** Mehrere Termine koennen gleich beginnen (ganztaegige immer): erst Beginn und Titel, sonst der Beginn allein. */
+        void oeffne() { detail = pos < list.size(); oben = 0; invalidate(); }
+
         void waehle(Ev ziel) {
             for (int i = 0; i < list.size(); i++) if (list.get(i).start == ziel.start && list.get(i).title.equals(ziel.title)) { pos = i; return; }
             for (int i = 0; i < list.size(); i++) if (list.get(i).start == ziel.start) { pos = i; return; }
@@ -499,7 +511,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         @Override protected void onDraw(Canvas cv) {
             cv.drawColor(Punkt.BG);
             float w = getWidth(), h = getHeight();
-            if (!status.isEmpty()) { statuszeile(cv, p, w, h); return; }
+            if (!status.isEmpty() && !gleichtAb()) { statuszeile(cv, p, w, h); return; }
             String rechts = detail ? einzelheiten(cv, w, h) : liste(cv, w, h);
             float platz = w - 2 * X;
             if (rechts != null) { // „2/6“: es gibt mehr, als auf den Bildschirm passt
@@ -617,7 +629,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     /** Punkt im geoeffneten Termin: Bearbeiten oder Loeschen (Serien, Termine mit Gaesten und fremde Kalender nur ansehen). */
-    private void zeigeAktionen(Ev e) {
+    private void zeigeAktionen(Ev e) { zeigeAktionen(e, 0); }
+
+    private void zeigeAktionen(Ev e, int auswahl) {
         if (e.serie) { melde(getString(R.string.ed_series)); return; }
         if (e.gaeste) { melde(getString(R.string.ed_guests)); return; }
         if (!e.schreibbar || (Agenda.aktiv(this) && !Agenda.darfSchreiben(this))) { melde(getString(R.string.ed_read_only)); return; }
@@ -627,7 +641,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         it.add(new Punkt.Item(getString(R.string.ed_delete), null, LOESCHEN));
         Punkt.Liste l = liste();
         l.status("");
-        l.set(it, 0);
+        druck.wechsel();
+        l.set(it, auswahl);
         mode = 3;
         setContentView(l);
         l.requestFocus();
@@ -640,7 +655,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
     private final Runnable statusWeg = this::statusWeg;
 
-    private void statusWeg() { if (!syncing) { status = ""; refresh(); } }
+    private void statusWeg() { if (!gleichtAb()) { status = ""; refresh(); } }
+
+    /** Steht gerade „Abgleich …“ da? Dann bleibt der Kalender sichtbar und bedienbar, unten pulst nur der Punkt. */
+    private boolean gleichtAb() { return status.endsWith("…"); }
 
     /** Rueckfrage wie bei Punkt: grauer Grund, Nein zuerst. m = 5 loeschen, 6 Aenderungen verwerfen. */
     private void frage(int m) {
@@ -659,14 +677,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             case KeyEvent.KEYCODE_DPAD_UP: l.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: l.move(1); return true;
             case KeyEvent.KEYCODE_BACK:
-                if (mode == 6) formZeigen(); else zurTagesansicht(offen);
+                if (mode == 6) formZeigen(); else if (mode == 5) zeigeAktionen(offen, 1); else zuEinzelheiten(offen);
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
                 if (mode == 3) { if (LOESCHEN.equals(l.current().tag)) frage(5); else formular(offen); return true; }
                 boolean ja = l.selected() == 1;
                 if (mode == 6 && !ja) formZeigen();
                 else if (mode == 5 && ja) loeschen();
-                else zurTagesansicht(offen);
+                else if (mode == 5) zeigeAktionen(offen, 1);
+                else zuEinzelheiten(offen);
                 return true;
             }
             default: return false;
@@ -904,7 +923,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (TITEL.equals(it.tag)) fTitel = t; else if (ORT.equals(it.tag)) fOrt = t;
         }
         fFeld.hideKeyboard();
-        if (formStand().equals(fAnfang)) zurTagesansicht(offen); else { fListe.auffrischen(zeilen()); frage(6); }
+        if (formStand().equals(fAnfang)) zuEinzelheiten(offen); else { fListe.auffrischen(zeilen()); frage(6); }
     }
 
     private final Runnable meldungWeg = () -> { if (fMeldung && !schreibt) { fMeldung = false; fListe.status(""); if (mode == 4) feldZeigen(); } };

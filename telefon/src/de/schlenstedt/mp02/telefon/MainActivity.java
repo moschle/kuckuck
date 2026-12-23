@@ -52,6 +52,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     Punkt.Liste liste;
     int modus, selListe = -1, laeuft;
     boolean nurVerpasst, frageAlle;
+    boolean bewegt;          // Auswahl von Hand bewegt: Nachladen laesst sie, wo sie ist
+    boolean geladen;
     Eintrag offen;
     List<Eintrag> eintraege = new ArrayList<>();
 
@@ -91,7 +93,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
-        modus = LISTE; selListe = -1; offen = null;
+        modus = LISTE; selListe = -1; offen = null; bewegt = false;
         nurVerpasst = i != null && "verpasst".equals(i.getStringExtra("filter"));
         zumGespraech(i);
     }
@@ -210,7 +212,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     getContentResolver().update(CallLog.Calls.CONTENT_URI, v, CallLog.Calls.TYPE + "=" + CallLog.Calls.MISSED_TYPE + " AND " + CallLog.Calls.NEW + "=1", null);
                 }
             } catch (Exception ignored) { }
-            runOnUiThread(() -> { if (ich == laeuft) { Object vor = modus == LISTE && selListe >= 0 && liste.current() != null ? liste.current().tag : null; eintraege = l; if (vor instanceof Eintrag) wieder((Eintrag) vor); if (modus == LISTE) zeige(LISTE); else if (offen != null) { frisch(); if (modus == OPTIONEN) { int s = liste.selected(); zeige(OPTIONEN); while (s-- > 0) liste.move(1); } } } });
+            runOnUiThread(() -> { if (ich == laeuft) { Object vor = modus == LISTE && (selListe >= 0 || bewegt) && liste.current() != null ? liste.current().tag : null; eintraege = l; geladen = true; if (vor instanceof Eintrag) wieder((Eintrag) vor); else if (vor != null && bewegt) selListe = liste.selected(); if (modus == LISTE) zeige(LISTE); else if (offen != null) { frisch(); if (modus == OPTIONEN) { int s = liste.selected(); zeige(OPTIONEN); while (s-- > 0) liste.move(1); } } } });
         }).start();
         try { ((TelecomManager) getSystemService(TELECOM_SERVICE)).cancelMissedCallsNotification(); } catch (Exception ignored) { }
     }
@@ -256,7 +258,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             int kopf = it.size();
             trennerListe = kopf;
             for (Eintrag e : eintraege) it.add(eintrag(e, e));
-            if (eintraege.isEmpty()) { Punkt.Item leer = new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null); leer.still = true; it.add(leer); }
+            if (eintraege.isEmpty() && geladen) { Punkt.Item leer = new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null); leer.still = true; it.add(leer); }
             sel = selListe >= 0 ? selListe : kopf; // wie im Original: Fokus auf dem neuesten Anruf, das Menue liegt darueber
             liste.hint = getString(R.string.hint_log);
         } else if (m == OPTIONEN) {
@@ -311,14 +313,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Punkt.Item i = liste.current();
         Object tag = i == null ? null : i.tag;
         switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); if (modus == LISTE) bewegt = true; return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); if (modus == LISTE) bewegt = true; return true;
             case KeyEvent.KEYCODE_BACK:
-                if (modus == LISTE && nurVerpasst) { punkt(VERPASSTE); return true; }
+                if (modus == LISTE && nurVerpasst) { punkt(VERPASSTE); waehle(VERPASSTE); bewegt = true; return true; }
                 if (modus == LISTE) return super.onKeyDown(c, e);
+                boolean ausSichern = modus == SICHERN;
                 zeige(modus == SICHERN || modus == ANRUFZEITEN || (modus == FRAGE && !frageAlle) ? OPTIONEN : LISTE);
+                if (ausSichern) waehle(SPEICHERN);
                 return true;
             case KeyEvent.KEYCODE_CALL: {
+                if (modus == FRAGE) return true;   // die Rueckfrage beantwortet nur OK
                 String n = tag instanceof Eintrag ? ((Eintrag) tag).nummer : modus != LISTE && offen != null ? offen.nummer : null;
                 if (n != null && !n.isEmpty()) waehlen(this, n);
                 else if (modus == LISTE) startActivity(new Intent(this, Waehlen.class));
@@ -344,12 +349,18 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         return super.onKeyDown(c, e);
     }
 
+    /** Auswahl auf die Zeile mit diesem Schluessel, z. B. auf die Handlung, aus der man zurueckkommt. */
+    void waehle(Object tag) {
+        while (liste.selected() > 0 && liste.move(-1)) { }
+        while (liste.current() != null && !tag.equals(liste.current().tag) && liste.move(1)) { }
+    }
+
     void punkt(Object tag) {
         if (tag instanceof Eintrag) { offen = (Eintrag) tag; zeige(OPTIONEN); return; }
         if (ZEITEN.equals(tag)) { if (offen != null) zeige(ANRUFZEITEN); return; }
         if (STANDARD.equals(tag)) startActivity(new Intent(this, Standard.class));
         else if (ALLE_LOESCHEN.equals(tag)) { if (!eintraege.isEmpty()) { frageAlle = true; zeige(FRAGE); } }
-        else if (VERPASSTE.equals(tag)) { nurVerpasst = !nurVerpasst; selListe = -1; eintraege = new ArrayList<>(); zeige(LISTE); laden(); }
+        else if (VERPASSTE.equals(tag)) { nurVerpasst = !nurVerpasst; selListe = -1; bewegt = geladen = false; eintraege = new ArrayList<>(); zeige(LISTE); laden(); }
         else if (ANRUFEN.equals(tag)) waehlen(this, offen.nummer);
         else if (SMS.equals(tag)) sms(this, offen.nummer);
         else if (SPEICHERN.equals(tag)) zeige(SICHERN);

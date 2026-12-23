@@ -17,13 +17,13 @@
     <string name="play">Play</string>
     <string name="view_photo">View photo</string>
     <string name="reply">Reply</string>
-    <string name="record_voice">Record voice message (hold 1)</string>
+    <string name="record_voice">Record</string>
     <string name="refresh">Refresh</string>
     <string name="refreshing">Refreshing…</string>
     <string name="please_enter_message">Please enter a message</string>
     <string name="sending">Sending…</string>
-    <string name="voice_not_sent">Not sent. OK: send again</string>
-    <string name="resend_voice">Send voice message again</string>
+    <string name="voice_not_sent">Not sent, recording kept</string>
+    <string name="resend_voice">Send recording</string>
     <string name="not_sent">Not sent, draft kept</string>
     <string name="mic_unavailable">Microphone not available</string>
     <string name="too_short">Too short, not sent</string>
@@ -47,4 +47,8 @@
     <string name="common_home">Home</string>
     <string name="call">Call</string>
     <string name="no_number">No number for this chat</string>
+    <string name="discard_voice">Discard recording</string>
+    <string name="access_file_rejected">%1$s is incomplete</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
 </resources>

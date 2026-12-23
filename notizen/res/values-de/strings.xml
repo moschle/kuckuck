@@ -27,4 +27,5 @@
     <string name="add_reminder">Erinnerung hinzufügen</string>
     <string name="no_clock_app">Keine Uhr-App</string>
     <string name="all_deleted">Alles gelöscht</string>
+    <string name="no_notes">Keine Notizen</string>
 </resources>

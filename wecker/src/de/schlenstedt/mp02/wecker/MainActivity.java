@@ -60,6 +60,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     Runnable tonZurueck;
     float k;
 
+    boolean gleich;        // dieselbe Seite mit neuem Wert: auffrischen statt hereinschieben
+    boolean neuVonHaupt, neuVonAussen;   // von wo aus „Neuer Wecker“ geoeffnet wurde: dorthin fuehrt Zurueck
     boolean timerMenue;   // Menue des laufenden Timers: der Titel zaehlt mit, wie bei Punkt
     final Runnable titelLauf = new Runnable() {
         @Override public void run() {
@@ -122,7 +124,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             uhrZeigen = false;
             zeige(GROSS);
         } else if (i != null && i.hasExtra("neu")) {
-            neu(); w.name = i.getStringExtra("neu");
+            neu(); neuVonAussen = true; w.name = i.getStringExtra("neu");
         } else if (i != null && i.hasExtra("wiederholung")) {
             int id = i.getIntExtra("wiederholung", -1);
             for (Plan.W x : Plan.laden(this)) if (x.id == id) { w = x; nachNeu = true; wiederholung(); break; }
@@ -168,7 +170,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Liste zeigen; Punkts Uhr setzt die Auswahl hoeher als der Startbildschirm (am MP02 gemessen). */
     void setze(List<Punkt.Item> it, int sel, int grund) {
         liste.grund = grund;
-        liste.set(it, sel);
+        if (gleich) liste.auffrischen(it, sel); else liste.set(it, sel);
+        gleich = false;
         liste.versatz = -4;
         liste.hint = "";
     }
@@ -242,7 +245,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         List<Punkt.Item> it = new ArrayList<>();
         it.add(new Punkt.Item(getString(R.string.delete_all), null, "alle"));
         it.add(new Punkt.Item(getString(R.string.new_alarm), null, "neu"));
-        for (Plan.W x : Plan.laden(this)) it.add(kreis(Plan.zeile(this, x), x.an, x));
+        for (Plan.W x : Plan.laden(this)) it.add(kreis(zeile(x), x.an || Plan.schlummert(this, x.id) > 0, x));
         setze(it, sel < 0 ? 1 : sel, Punkt.SCHWARZ);   // wie Punkt: beginnt auf „Neu“
         if (it.size() > 2) liste.trenner = 2;
         zeige(WECKER);
@@ -264,12 +267,21 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Plan.planen(this);
     }
 
+    /** Zeile eines Weckers; schlummert er, steht da, wann er wieder klingelt. */
+    String zeile(Plan.W x) {
+        long s = Plan.schlummert(this, x.id);
+        if (s == 0) return Plan.zeile(this, x);
+        java.util.Calendar c = java.util.Calendar.getInstance(); c.setTimeInMillis(s);
+        return Punkt.uhr(this, c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE)) + " " + getString(R.string.snoozing);
+    }
+
     void weckerMenue() { weckerMenue(0); }
 
     /** Wie bei Punkt: Ausschalten, Löschen, Bearbeiten; nach dem Schalten bleibt das Menue stehen und das Wort wechselt. */
     void weckerMenue(int sel) {
         final String bearb = getString(R.string.edit), loesch = getString(R.string.delete);
-        menue(Plan.zeile(this, w), Arrays.asList(getString(w.an ? R.string.turn_off : R.string.turn_on), loesch, bearb), sel, e -> {
+        final boolean an = w.an || Plan.schlummert(this, w.id) > 0;   // ein einmaliger ist nach dem Klingeln aus, schlummert aber noch
+        menue(zeile(w), Arrays.asList(getString(an ? R.string.turn_off : R.string.turn_on), loesch, bearb), sel, e -> {
             if (e.equals(bearb)) bearbeiten(0);
             else if (e.equals(loesch)) {
                 List<Plan.W> l = Plan.laden(this);
@@ -280,9 +292,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 w = null;
                 wecker(l.isEmpty() ? 1 : Math.min(selWecker, l.size() + 1));
             } else {
-                w.an = !w.an;
+                w.an = !an;
                 if (!w.an) Plan.schlummerAus(this, w.id, false);
                 sichern();
+                gleich = true;
                 weckerMenue(0);
             }
         }, this::zurWecker);
@@ -389,6 +402,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         menueMit(optName()[i], it, sel, e -> {
             setze(ziel(), o, wahlWerte.get(liste.selected()));
             zielSichern();
+            Punkt.Liste.zurueck();
             zurueck.run();
         }, zurueck);
         liste.grund = Punkt.SCHWARZ;
@@ -398,7 +412,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void auswahl(String t, String[] namen, int aktuell, Zahl nimm, Runnable zurueck) {
         List<Punkt.Item> it = new ArrayList<>();
         for (int i = 0; i < namen.length; i++) it.add(kreis(namen[i], i == aktuell, "w"));
-        menueMit(t, it, Math.max(0, aktuell), e -> nimm.nimm(liste.selected()), zurueck);
+        menueMit(t, it, Math.max(0, aktuell), e -> { int i = liste.selected(); Punkt.Liste.zurueck(); nimm.nimm(i); }, zurueck);
         liste.grund = Punkt.SCHWARZ;
     }
 
@@ -414,8 +428,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         menueMit(null, it, sel, e -> {
             int s = liste.selected();
             if (e.equals("ton")) { tonZurueck = () -> einstellungen(0); toene(); }
-            else if (e.equals(Schlaf.GUTEN_MORGEN)) { umschalten(e); einstellungen(s); }
-            else if (e.equals("vibration")) { std.vibration = 1 - std.vibration; zielSichern(); einstellungen(s); }   // an/aus wechselt gleich
+            else if (e.equals(Schlaf.GUTEN_MORGEN)) { umschalten(e); gleich = true; einstellungen(s); }
+            else if (e.equals("vibration")) { std.vibration = 1 - std.vibration; zielSichern(); gleich = true; einstellungen(s); }   // an/aus wechselt gleich
             else option(e, () -> einstellungen(s));
         }, this::haupt);
         liste.grund = Punkt.SCHWARZ;
@@ -455,6 +469,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             } else {
                 sp.edit().putBoolean(Schlaf.AN, !an).apply();
                 Plan.planen(this);
+                gleich = true;
                 schlafenszeit(s);
                 if (!an && !de.schlenstedt.mp02.ui.Stille.darf(this))
                     melde(getString(R.string.dnd_not_allowed));
@@ -469,7 +484,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         it.add(kreis(getString(R.string.reminder), Schlaf.opt(this, Schlaf.VORHER), Schlaf.VORHER));
         it.add(kreis(getString(R.string.screen_dark_warm), Schlaf.opt(this, Schlaf.DIMMEN), Schlaf.DIMMEN));
         it.add(kreis(getString(R.string.wifi_data_off), Schlaf.opt(this, Schlaf.FUNK), Schlaf.FUNK));
-        menueMit(getString(R.string.at_night), it, sel, x -> { umschalten(x); Plan.planen(this); nachts(liste.selected()); },
+        menueMit(getString(R.string.at_night), it, sel, x -> { umschalten(x); Plan.planen(this); gleich = true; nachts(liste.selected()); },
             () -> schlafenszeit(Plan.sp(this).getInt(Schlaf.EINSCHLAFEN, 0) > 0 ? 5 : 4));
         liste.grund = Punkt.SCHWARZ;
     }
@@ -481,7 +496,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         it.add(wert(getString(R.string.wake_up), Schlaf.hm(this, Schlaf.auf(this, we)), "auf"));
         it.add(wert(getString(R.string.ringing), anAus(Schlaf.opt(this, wk)), wk));
         menueMit(null, it, sel, x -> {
-            if (x.equals(wk)) { umschalten(wk); Plan.planen(this); schlafZeiten(we, 2); return; }
+            if (x.equals(wk)) { umschalten(wk); Plan.planen(this); gleich = true; schlafZeiten(we, 2); return; }
             int v = x.equals("bett") ? Schlaf.bett(this, we) : Schlaf.auf(this, we);
             int zweck = (x.equals("bett") ? 3 : 4) + (we ? 2 : 0);
             stellen.start(getString(x.equals("bett") ? R.string.go_to_bed : R.string.wake_up), new int[]{v / 60, v % 60}, new int[]{23, 59}, new String[]{"", ""}, 75, zweck);
@@ -497,7 +512,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         nachNeu = false; zurWecker();
         melde(getString(R.string.alarm_time, Punkt.uhr(this, w.h, w.m) + ", " + Plan.bis(this, Plan.naechste(w, System.currentTimeMillis()))));
     }
-    void nachWiederholung() { if (nachNeu) neuFertig(); else bearbeiten(1); }
+    void nachWiederholung() { if (nachNeu) neuFertig(); else { Punkt.Liste.zurueck(); bearbeiten(1); } }
     void wiederholung() {
         int t = w.tage, sel = t == 0 ? 0 : t == 0x7f ? 1 : t == 0x1f ? 2 : t == 0x60 ? 3 : 4;
         final String[] optionen = {getString(R.string.once), getString(R.string.every_day), getString(R.string.weekdays), getString(R.string.weekend), getString(R.string.choose_days)};
@@ -522,8 +537,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             int i = liste.selected() - 1;
             if (i < 0) { tageFertig(); return; }
             w.tage ^= 1 << i;
+            gleich = true;
             tage(i + 1);
-        }, this::tageFertig);
+        }, () -> { sichern(); wiederholung(); });   // Zurueck: eine Ebene, die Tage gelten
     }
     void tageFertig() { sichern(); nachWiederholung(); }
 
@@ -596,10 +612,19 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void stellenAbbrechen(int zweck) {
         if (zweck >= 3) schlafZeiten(zweck >= 5, zweck % 2 == 1 ? 0 : 1);
-        else if (zweck == 1) bearbeiten(0); else if (zweck == 0) zurWecker(); else haupt();
+        else if (zweck == 1) bearbeiten(0); else if (zweck == 0) { if (neuVonAussen) finish(); else if (neuVonHaupt) haupt(); else zurWecker(); } else haupt();
     }
 
     // ---------- Tasten ----------
+
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (zuviel(e)) return true;
+        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && (!e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) {
+            h.removeCallbacks(toastWeg); toastWeg.run();   // die Meldung deckt alles zu: der erste Druck nimmt sie nur weg
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (modus == STELLEN) return stellen.taste(c) || super.onKeyDown(c, e);
@@ -619,12 +644,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (modus == MENUE && liste.size() > 0 && it != null && "tag".equals(it.tag)) { tageFertig(); return true; }
                 return super.onKeyDown(c, e);
             case KeyEvent.KEYCODE_POUND: // Abkuerzung: neuer Wecker
+                if (modus == WECKER) selWecker = liste.selected(); else if (modus == HAUPT) selHaupt = liste.selected();
                 if (modus == WECKER || modus == HAUPT) neu();
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (it == null) return true;
                 if (modus == MENUE) wahl.nimm(it.text);
-                else if (modus == TON) { ziel().ton = (String) it.tag; zielSichern(); tonZurueck.run(); }
+                else if (modus == TON) { ziel().ton = (String) it.tag; zielSichern(); Punkt.Liste.zurueck(); tonZurueck.run(); }
                 else if (modus == HAUPT) {
                     selHaupt = liste.selected();
                     if ("wecker".equals(it.tag)) wecker(-1);
@@ -650,6 +676,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void neu() {
+        neuVonHaupt = modus == HAUPT; neuVonAussen = false;
         w = new Plan.W();
         w.id = Plan.neueId(this);
         java.util.Calendar jetzt = java.util.Calendar.getInstance();   // wie Punkt: beginnt bei der jetzigen Zeit
@@ -678,7 +705,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         boolean taste(int c) {
             if (c >= KeyEvent.KEYCODE_0 && c <= KeyEvent.KEYCODE_9) {
                 int d = c - KeyEvent.KEYCODE_0;
-                wert[feld] = getippt == 0 ? Math.min(d, max[feld]) : Math.min(max[feld], wert[feld] * 10 + d);
+                if (getippt > 0 && wert[feld] * 10 > max[feld]) getippt = 0;   // „7“ bei den Minuten kann nicht weitergehen: neu beginnen
+                int neu = getippt == 0 ? d : wert[feld] * 10 + d;
+                if (neu > max[feld]) return true;   // „29“ Uhr gibt es nicht: die Ziffer gilt nicht, statt still 23 daraus zu machen
+                wert[feld] = neu;
                 getippt++;
                 if ((getippt >= 2 || wert[feld] * 10 > max[feld]) && feld < wert.length - 1) { feld++; getippt = 0; }
                 else if (getippt >= 2) getippt = 0;

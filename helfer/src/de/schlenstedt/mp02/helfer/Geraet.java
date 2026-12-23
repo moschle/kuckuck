@@ -123,9 +123,13 @@ public class Geraet extends de.schlenstedt.mp02.ui.Seite {
                 it.add(new Punkt.Item(t("Alle Einstellungen des Telefons", "All phone settings"), null, "i:" + Settings.ACTION_SETTINGS));
             }
         }
-        liste.set(punktWerte(it), Math.max(0, Math.min(sel, it.size() - 1)));
+        sel = Math.max(0, Math.min(sel, it.size() - 1));
+        if (seite.equals(gezeigt)) liste.auffrischen(punktWerte(it), sel); else liste.set(punktWerte(it), sel);
+        gezeigt = seite;
         liste.invalidate();
     }
+
+    String gezeigt;   // Seite, die gerade steht: neue Werte frischen sie nur auf
 
     void toeneLaden(int art) {
         toene = new ArrayList<>();

@@ -11,14 +11,20 @@
     <string name="single_tracks">Einzelne Titel</string>
     <string name="no_shows">Keine Sendungen eingetragen</string>
     <string name="save_failed">Speichern fehlgeschlagen</string>
-    <string name="feeds_unreachable">%1$d Feed(s) nicht erreichbar</string>
+    <plurals name="feeds_unreachable">
+        <item quantity="one">%1$d Podcast nicht erreichbar</item>
+        <item quantity="other">%1$d Podcasts nicht erreichbar</item>
+    </plurals>
     <string name="nothing_to_resume">Nichts zum Weiterhören</string>
     <string name="resume">Weiterhören</string>
     <string name="music">Musik</string>
     <string name="audiobooks">Hörbücher</string>
     <string name="n_titles">%1$d Titel</string>
     <string name="podcasts">Podcasts</string>
-    <string name="n_shows">%1$d Sendungen</string>
+    <plurals name="n_shows">
+        <item quantity="one">%1$d Sendung</item>
+        <item quantity="other">%1$d Sendungen</item>
+    </plurals>
     <string name="radio">Radio</string>
     <string name="no_music">Keine Musik</string>
     <string name="loading">Lädt …</string>
@@ -26,7 +32,10 @@
     <string name="radio_live">Radio · live</string>
     <string name="no_audiobooks">Keine Hörbücher</string>
     <string name="fill_audiobooks">Ordner „Hörbücher“ füllen</string>
-    <string name="n_episodes">%1$d Folgen</string>
+    <plurals name="n_episodes">
+        <item quantity="one">%1$d Folge</item>
+        <item quantity="other">%1$d Folgen</item>
+    </plurals>
     <string name="no_podcasts">Keine Podcasts</string>
     <string name="star_loads_feeds">* lädt Podcasts/feeds.txt</string>
     <string name="short_date_pattern">d. MMM</string>
@@ -50,4 +59,7 @@
     <string name="file_unreadable">Datei nicht lesbar</string>
     <string name="station_interrupted">Sender unterbrochen</string>
     <string name="channel_playback">Wiedergabe</string>
+    <string name="no_stations">Keine Sender</string>
+    <string name="no_episodes">Keine Folgen</string>
+    <string name="loading_next">Wird danach geladen</string>
 </resources>

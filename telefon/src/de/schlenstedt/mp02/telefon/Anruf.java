@@ -362,6 +362,8 @@ public class Anruf extends de.schlenstedt.mp02.ui.Seite {
         return 0;
     }
 
+    @Override protected boolean okGehalten() { return true; }   // Anruftaste lang: Lautsprecher
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         Call h = haupt();
         if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN) {   // Tasten am Kopfhoerer; beim Klingeln macht Android damit still
@@ -371,7 +373,10 @@ public class Anruf extends de.schlenstedt.mp02.ui.Seite {
         }
         if (h == null) {   // „Anruf beendet“: runter auf „Erneut anrufen“
             if (e.getRepeatCount() > 0) return true;
-            if (c == KeyEvent.KEYCODE_BACK) finishAndRemoveTask();
+            if (c == KeyEvent.KEYCODE_ENDCALL) {   // Auflegen fuehrt immer zum Startbildschirm
+                try { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+                finishAndRemoveTask();
+            } else if (c == KeyEvent.KEYCODE_BACK) finishAndRemoveTask();
             else if (fremdesEnde && android.os.SystemClock.uptimeMillis() - endeSeit < 700) return true;   // galt noch dem Anruf, der eben von selbst endete
             else if (c == KeyEvent.KEYCODE_DPAD_DOWN || c == KeyEvent.KEYCODE_DPAD_UP) {
                 if (tafel.bewege(c == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1, true)) { endeSeit = android.os.SystemClock.uptimeMillis(); zeigen(); }

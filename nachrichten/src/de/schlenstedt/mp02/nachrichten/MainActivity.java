@@ -82,6 +82,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     String nr = "", name = "", mitText; // mitText: Text fuer die naechste neue Nachricht (Weiterleiten, Vorlage, Teilen)
     boolean einfuegen, gefragt;
     Wahl wahl;
+    boolean hinZurOffenen;       // Liste nach einer Konversation: die Auswahl steht auf ihr, sonst bleibt sie, wo sie war
+    Runnable kontakteZurueck;    // Weiterleiten: Zurueck fuehrt wieder ins Menue der Nachricht
     Runnable menueZurueck, menueHoch;
     List<Punkt.Item> kontakte;
     // Neue Nachricht wie bei Punkt (NewMultiPickContactsSendActivity): „Nummer hinzufuegen“ und „Suchen“ sind Eingabezeilen
@@ -181,7 +183,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (feldBau || modus != KONTAKTE) return;
                 Punkt.Item it = liste.current();
                 if (it == null || !it.feld) return;
-                if ("such".equals(it.tag)) { such = e.toString(); empfaenger("such"); } else nrFeld = e.toString();
+                if ("such".equals(it.tag)) { such = e.toString(); empfaenger("such", false); } else nrFeld = e.toString();
             }
         });
         root.addView(feld, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (Punkt.FOCUS_H * Punkt.scale(this)), Gravity.TOP));
@@ -286,6 +288,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (text == null && Intent.ACTION_SEND.equals(i.getAction())) text = i.getStringExtra(Intent.EXTRA_TEXT);
         String an = Sms.nummer(i.getData());
         if (f >= 0) {
+            mitText = null; umzugVon = -1; kontakteZurueck = null;   // eine angefangene Auswahl gehoert nicht ins andere Gespraech
             bg.execute(() -> {
                 String n = null;
                 try (Cursor q = getContentResolver().query(Telephony.Sms.CONTENT_URI, new String[]{Telephony.Sms.ADDRESS},
@@ -355,7 +358,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             final int s = sel;
             runOnUiThread(() -> {
                 int n = s;
-                if (hoechstens == 0 && teilSel >= 0 && zeilen.sel != teilSel) {   // inzwischen geblaettert: Auswahl behalten
+                if (hoechstens == 0 && hinZurOffenen) hinZurOffenen = false;
+                else if (hoechstens == 0 && !zeilen.z.isEmpty() && (teilSel < 0 || zeilen.sel != teilSel)) {   // nachgeladen: Auswahl behalten
                     Zeilen.Z z = zeilen.current();
                     n = zeilen.sel;
                     if (z != null && z.tag instanceof Kopf) for (int i = 0; i < l.size(); i++)
@@ -378,7 +382,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void schliessen() {
-        if (faden >= 0) gewaehlt = faden;
+        if (faden >= 0) { gewaehlt = faden; hinZurOffenen = true; }
         faden = -1;
         zeige(LISTE);
         ladeListe();
@@ -389,8 +393,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void entwurf(String s) {
         if (faden < 0) return;
         // commit statt apply: Auflegen beendet die Anwendung sofort (Punkts System), ein spaeteres Schreiben ginge verloren
-        if (s == null || s.trim().isEmpty()) prefs.edit().remove("t" + faden).commit();
-        else prefs.edit().putString("t" + faden, s).commit();
+        if (s == null || s.trim().isEmpty()) prefs.edit().remove("t" + faden).remove("w" + faden).commit();
+        else if (mehrere.isEmpty()) prefs.edit().putString("t" + faden, s).remove("w" + faden).commit();
+        else prefs.edit().putString("t" + faden, s).putString("w" + faden, String.join(TRENN, mehrere)).commit();   // weitere Empfaenger gehoeren dazu
     }
 
     /** Nachrichten im Hintergrund lesen; ungelesenZuerst: bei der ersten ungelesenen anfangen, sonst bei der letzten. */
@@ -431,9 +436,19 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             final int start = ungelesenZuerst ? neu : -1;
             runOnUiThread(() -> {
                 if (faden != f) return;
+                boolean gleich = start < 0 && wer.equals(fadenView.titel) && l.size() == fadenView.b.size() && !l.isEmpty();
+                for (int i = 0; gleich && i < l.size(); i++) {
+                    Faden.B x = l.get(i), y = fadenView.b.get(i);
+                    gleich = x.id == y.id && x.typ == y.typ && x.kopf.equals(y.kopf) && java.util.Objects.equals(x.text, y.text);
+                }
+                int wo = start, da = fadenView.start >= 0 ? fadenView.start : fadenView.fokus;
+                if (!ungelesenZuerst && da >= 0 && da < fadenView.b.size() - 1) {   // die gelesene Nachricht bleibt gewaehlt; auf der juengsten geht es mit der neuen weiter
+                    wo = Math.min(da, l.size() - 1);
+                    for (int i = 0; i < l.size(); i++) if (l.get(i).id == fadenView.b.get(da).id) wo = i;
+                }
                 name = wer;
                 if (modus != VORLAGE_NEU) anZeigen();
-                fadenView.set(wer, l, start);
+                if (!gleich) fadenView.set(wer, l, wo);
                 if (ungelesenZuerst && start < 0 && modus == FADEN) schreiben();   // wie Punkt: ohne Ungelesenes gleich ins Schreibfeld
             });
         });
@@ -444,7 +459,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         eingabe.setMaxLines(7);
         eingabe.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         eingabe.setHint(getString(R.string.new_message));
-        String t = entwurf();
+        String t = entwurf(), w = prefs.getString("w" + faden, "");
+        if (mehrere.isEmpty() && !t.isEmpty() && !w.isEmpty()) for (String n : w.split(TRENN)) { mehrere.add(n); Sms.name(this, n); }
         if (mitText != null) { t = t.isEmpty() ? mitText : t + " " + mitText; mitText = null; }
         eingabe.setText(t);
         anZeigen();
@@ -475,7 +491,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     /** Menue unter dem Schreibfeld (wie im Original: Senden an …, Als Entwurf speichern, …). */
-    void schreibMenue() {
+    void schreibMenue() { schreibMenue(null); }
+
+    /** vor = Eintrag, der gewaehlt ist (nach Nein in der Rueckfrage), null = Senden. */
+    void schreibMenue(String vor) {
         final String text = eingabe.getText().toString();
         entwurf(text);   // solange das Menue offen ist, sichert onPause nichts
         final String kopf = getString(R.string.send_to, "").trim(), zeile = sendenAn.getText().toString(),
@@ -497,8 +516,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 // Text zieht zum neuen Empfaenger um; bis der gewaehlt ist, bleibt er als Entwurf hier (Abbrechen verliert nichts)
                 entwurf(text); umzugVon = faden; mitText = text.trim().isEmpty() ? null : text; kontakte(false);
             }
-            else if (w.equals(vorlage)) { entwurf(text); vorlagen(!vorlagenText().isEmpty()); }
-            else frage(getString(R.string.delete_conversation_q), () -> loeschen(faden, nr), () -> zeige(SCHREIBEN));
+            else if (w.equals(vorlage)) { entwurf(text); vorlagen(true); }
+            else frage(getString(R.string.delete_conversation_q), () -> loeschen(faden, nr), () -> schreibMenue(w));
         }, () -> zeige(SCHREIBEN), () -> zeige(SCHREIBEN));
         // „Senden an“ steht bei der Auswahl klein ueber dem Namen, sonst passt der Name nicht in die Zeile
         List<Punkt.Item> it = new ArrayList<>();
@@ -506,7 +525,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         an.ueber = kopf; an.zusammen = true;
         it.add(an);
         for (String s : e.subList(1, e.size())) it.add(new Punkt.Item(s));
-        liste.set(it, 0);
+        liste.set(it, Math.max(0, e.indexOf(vor)));
     }
 
     /** Mitteltaste auf einer Nachricht: erst die Leseseite, dort mit runter oder der Mitteltaste das Menue (ConversationSingleMessage). */
@@ -517,7 +536,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         zeige(LESEN);
     }
 
-    void nachrichtMenue(final Faden.B x) {
+    void nachrichtMenue(final Faden.B x) { nachrichtMenue(x, null); }
+
+    void nachrichtMenue(final Faden.B x, String vor) {
         final String weiterleiten = getString(R.string.forward), anrufenText = getString(R.string.call),
             nochmal = getString(R.string.retry), alsNotiz = getString(R.string.save_as_note), nutzen = getString(R.string.use_content);
         final List<String> inhalt = inhalt(x.text);
@@ -528,9 +549,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         e.addAll(Arrays.asList(alsNotiz, anrufenText, getString(R.string.delete)));
         final Uri u = ContentUris.withAppendedId(Telephony.Sms.CONTENT_URI, x.id);
         final Runnable zurueck = () -> zeige(LESEN);
-        menue(null, e, 0, w -> {
-            if (w.equals(weiterleiten)) { mitText = x.text; kontakte(); }
-            else if (w.equals(nutzen)) menue(null, inhalt, 0, this::nutzen, () -> nachrichtMenue(x), null);
+        menue(null, e, Math.max(0, e.indexOf(vor)), w -> {
+            if (w.equals(weiterleiten)) { mitText = x.text; kontakte(); kontakteZurueck = () -> nachrichtMenue(x); }
+            else if (w.equals(nutzen)) menue(null, inhalt, 0, this::nutzen, () -> nachrichtMenue(x, nutzen), null);
             else if (w.equals(anrufenText)) { zeige(FADEN); anrufen(nr); }
             else if (w.equals(nochmal)) frage(getString(R.string.retry_q), () -> {
                 zeige(FADEN);
@@ -540,12 +561,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     try { getContentResolver().delete(u, null, null); } catch (Exception ignored) { }
                     Sms.senden(getApplicationContext(), an, x.text);
                 });
-            }, zurueck);
+            }, () -> nachrichtMenue(x, nochmal));
             else if (w.equals(alsNotiz)) { zeige(FADEN); bg.execute(() -> notiz(x.text)); }
             else frage(getString(R.string.delete_message_q), () -> {
                 zeige(FADEN);
                 bg.execute(() -> { try { getContentResolver().delete(u, null, null); } catch (Exception ignored) { } });
-            }, zurueck);
+            }, () -> nachrichtMenue(x, w));
         }, zurueck, zurueck);
     }
 
@@ -593,13 +614,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void anrufen(String n) {
         if (n == null || n.isEmpty()) return;
+        if (Sms.dienst(n)) { melde(getString(R.string.no_number_service)); return; }   // „SumUp“ ist keine Rufnummer
         // wie Punkt: Anrufen ruft direkt an (ohne Erlaubnis: Waehlfeld mit der Nummer)
         try { if (checkSelfPermission(android.Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED) { startActivity(new Intent(Intent.ACTION_CALL, Uri.fromParts("tel", n, null))); return; } } catch (Exception ignored) { }
         if (!Apps.starte(this, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", n, null)), Apps.TELEFON)) melde(getString(R.string.no_phone_app));
     }
 
     void loeschen(final long id, final String an) {
-        prefs.edit().remove("t" + id).apply();
+        prefs.edit().remove("t" + id).remove("w" + id).apply();
         faden = -1;
         zeige(LISTE);
         bg.execute(() -> {
@@ -625,14 +647,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     boolean erster = true;
 
     void kontakte(boolean erster) {
-        this.erster = erster;
+        this.erster = erster; kontakteZurueck = null;
         such = ""; nrFeld = ""; haken.clear();
         if (!erster) {
             haken.put(nr, name);
             for (String w : mehrere) haken.put(w, Sms.NAMEN.containsKey(w) ? Sms.NAMEN.get(w) : w);
         }
         zeige(KONTAKTE);
-        empfaenger("such");
+        empfaenger("such", true);
         if (kontakte == null) ladeKontakte();
     }
 
@@ -648,7 +670,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (erster) { haken.clear(); haken.put(n, wer); speichern(); return; }
         String g = gewaehlteNr(n);
         if (g != null) haken.remove(g); else haken.put(n, wer);
-        empfaenger(n);   // ohne Empfaenger faellt nur „Speichern“ weg; Punkt fragt hier nach dem Loeschen der Konversation, das waere beim Tauschen eine Falle
+        empfaenger(n, false);   // ohne Empfaenger faellt nur „Speichern“ weg; Punkt fragt hier nach dem Loeschen der Konversation, das waere beim Tauschen eine Falle
     }
 
     void ladeKontakte() {
@@ -665,13 +687,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             } catch (Exception ignored) { }
             runOnUiThread(() -> {
                 kontakte = k;
-                if (modus == KONTAKTE) { Punkt.Item c = liste.current(); empfaenger(c == null ? "such" : c.tag); }
+                if (modus == KONTAKTE) { Punkt.Item c = liste.current(); empfaenger(c == null ? "such" : c.tag, false); }
             });
         });
     }
 
     /** Liste der Empfaengerauswahl neu aufbauen; waehle = tag der Zeile, die gewaehlt bleibt. */
-    void empfaenger(Object waehle) {
+    void empfaenger(Object waehle, boolean neu) {
         List<Punkt.Item> it = new ArrayList<>();
         if (!erster && !haken.isEmpty()) { Punkt.Item sp = new Punkt.Item(getString(R.string.save), null, "speichern"); sp.rechts = String.valueOf(haken.size()); it.add(sp); }
         Punkt.Item n = new Punkt.Item(nrFeld.isEmpty() ? getString(R.string.add_number) : nrFeld, null, "nr"); n.feld = true; it.add(n);
@@ -690,7 +712,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
         int sel = 0;
         for (int i = 0; i < it.size(); i++) if (waehle != null && waehle.equals(it.get(i).tag)) sel = i;
-        liste.set(it, sel);
+        if (neu) liste.set(it, sel); else liste.auffrischen(it, sel);   // beim Tippen und Nachladen bleibt die Seite stehen
         liste.hint = "";
         liste.versatz = VERSATZ;
         feldZeigen();
@@ -704,15 +726,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (modus != KONTAKTE || it == null || !it.feld) { feld.setVisibility(View.GONE); feld.hideKeyboard(); liste.requestFocus(); return; }
         boolean nr0 = "nr".equals(it.tag);
         feldBau = true;
-        feld.setInputType(nr0 ? InputType.TYPE_CLASS_PHONE : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        int art = nr0 ? InputType.TYPE_CLASS_PHONE : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        if (feld.getInputType() != art) feld.setInputType(art);   // jedes Setzen startet die Tastatur neu, mitten im Wort
         // Wie bei Punkt: auf Deutsch (und Niederlaendisch) ist der Hinweis im Feld 34 statt 40 gross, damit er passt
         android.text.SpannableString hin = new android.text.SpannableString(getString(nr0 ? R.string.add_number : R.string.search));
         String sp = Locale.getDefault().getLanguage();
         if (sp.equals("de") || sp.equals("nl")) hin.setSpan(new android.text.style.AbsoluteSizeSpan((int) (34 * Punkt.scale(this))), 0, hin.length(), 0);
         feld.setHint(hin);
         String t = nr0 ? nrFeld : such;
-        if (!t.equals(feld.getText().toString())) { feld.setText(t); }
-        feld.setSelection(feld.getText().length());
+        if (!t.equals(feld.getText().toString())) { feld.setText(t); feld.setSelection(feld.getText().length()); }
         feldBau = false;
         float k = Punkt.scale(this);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) feld.getLayoutParams();
@@ -733,6 +755,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Aus „Empfaenger bearbeiten“ geht es zurueck in die Nachricht, sonst zur Liste. */
     void empfaengerZurueck() {
         mitText = null; umzugVon = -1;
+        if (kontakteZurueck != null) { Runnable r = kontakteZurueck; kontakteZurueck = null; r.run(); return; }
         if (!erster && faden >= 0) schreiben(); else { zeige(LISTE); ladeListe(); }
     }
 
@@ -750,10 +773,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             final long t = id;
             runOnUiThread(() -> {
                 if (t < 0) { zeige(LISTE); melde(getString(R.string.number_not_possible)); return; }
-                if (umzugVon >= 0) { prefs.edit().remove("t" + umzugVon).apply(); umzugVon = -1; } // Entwurf ist mit umgezogen
+                if (umzugVon >= 0) { prefs.edit().remove("t" + umzugVon).remove("w" + umzugVon).apply(); umzugVon = -1; } // Entwurf ist mit umgezogen
                 final List<String> weitere = new ArrayList<>(mehrere);   // oeffnen() vergisst sie
                 oeffnen(t, an);
                 mehrere.addAll(weitere);
+                if (weitere.isEmpty()) prefs.edit().remove("w" + t).apply();   // abgewaehlt
                 schreiben();
             });
         });
@@ -774,14 +798,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     /** Menue „Speichern · Löschen“ einer Vorlage wie bei Punkt, auch bei einer neuen. */
-    void vorlageMenue(final String t) {
+    void vorlageMenue(final String t) { vorlageMenue(t, 0); }
+
+    void vorlageMenue(final String t, int sel) {
         final int i = vorlageNr; final boolean ins = einfuegen;
         final String sp = getString(R.string.save), lo = getString(R.string.delete);
         final Runnable weg = () -> { List<String> v = vorlagenText(); if (i >= 0 && i < v.size()) v.remove(i); vorlagenSichern(v); vorlageNr = -1; vorlagen(ins); };
-        menue(null, Arrays.asList(sp, lo), 0, x -> {
-            if (x.equals(lo)) frage(getString(R.string.delete_template_q), weg, () -> zeige(VORLAGE_NEU));
-            else if (t.isEmpty()) weg.run();
-            else { List<String> v = vorlagenText(); if (i >= 0 && i < v.size()) v.set(i, t); else v.add(t); vorlagenSichern(v); vorlageNr = -1; vorlagen(ins); }
+        menue(null, Arrays.asList(sp, lo), sel, x -> {
+            if (t.isEmpty() && i < 0) weg.run();
+            else if (x.equals(lo) || t.isEmpty()) frage(getString(R.string.delete_template_q), weg, () -> vorlageMenue(t, x.equals(lo) ? 1 : 0));
+            else { List<String> v = vorlagenText(); if (i >= 0 && i < v.size()) v.set(i, t); else v.add(t); vorlagenSichern(v); vorlageNr = -1; vorlagen(ins, i >= 0 ? i : v.size() - 1); }
         }, () -> zeige(VORLAGE_NEU), () -> zeige(VORLAGE_NEU));
     }
 
@@ -799,13 +825,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (vorlage) sendenAn.setText(getString(R.string.save));
     }
 
-    void vorlagen(boolean insText) {
+    void vorlagen(boolean insText) { vorlagen(insText, 0); }
+
+    /** wahl = Vorlage, die gewaehlt ist. */
+    void vorlagen(boolean insText, int wahl) {
         einfuegen = insText;
         List<Punkt.Item> it = new ArrayList<>();
-        if (!insText) it.add(new Punkt.Item(getString(R.string.new_template), null, null));   // beim Einfuegen wie bei Punkt nur die Vorlagen
         List<String> v = vorlagenText();
+        if (!insText || v.isEmpty()) it.add(new Punkt.Item(getString(R.string.new_template), null, null));   // beim Einfuegen wie bei Punkt nur die Vorlagen, wenn es welche gibt
         for (int i = 0; i < v.size(); i++) it.add(new Punkt.Item(v.get(i), null, i));
-        liste.set(it, insText || v.isEmpty() ? 0 : 1);
+        liste.set(it, v.isEmpty() ? 0 : Math.max(0, Math.min(wahl, v.size() - 1)) + (insText ? 0 : 1));
         if (!insText && !v.isEmpty()) liste.trenner = 1;
         liste.hint = getString(R.string.hint_0_delete_template);
         zeige(VORLAGEN);
@@ -818,6 +847,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
         if (druck.alt(e)) return true;
+        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && (!e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) {
+            h.removeCallbacks(toastWeg); toastWeg.run();   // die Meldung deckt alles zu: ein Druck nimmt sie weg, im Schreibfeld wirkt er zugleich
+            if (box.getVisibility() != View.VISIBLE) return true;
+        }
         if (e.getKeyCode() == KeyEvent.KEYCODE_CALL && e.getRepeatCount() > 0) return true;   // gehalten: nicht senden und gleich danach anrufen
         if (modus == KONTAKTE && feld.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
@@ -830,7 +863,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (it != null && "nr".equals(it.tag) && !nrFeld.trim().isEmpty()) {
                     String n = nrFeld.trim();
                     nrFeld = "";
-                    if (erster || gewaehlteNr(n) == null) nimm(n, n); else empfaenger("nr");
+                    if (erster || gewaehlteNr(n) == null) nimm(n, n); else empfaenger("nr", false);
                 }
                 return true;
             }
@@ -853,7 +886,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     schliessen();
                     if (!t.isEmpty()) melde(getString(R.string.saved_as_draft));
                 } else if (modus == NUMMER) kontakte();
-                else vorlagen(einfuegen);
+                else vorlagen(einfuegen, vorlageNr);
                 return true;
             }
             if (modus == SCHREIBEN && c == KeyEvent.KEYCODE_DPAD_UP && zeile(false) == 0) { // oben raus: zurueck zu den Nachrichten
@@ -863,7 +896,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             }
             if (modus == SCHREIBEN && c == KeyEvent.KEYCODE_DPAD_DOWN && zeile(false) >= zeile(true)) { schreibMenue(); return true; }
             if (modus == VORLAGE_NEU && c == KeyEvent.KEYCODE_DPAD_DOWN && zeile(false) >= zeile(true)) { vorlageMenue(t); return true; }
-            if (modus == VORLAGE_NEU && c == KeyEvent.KEYCODE_CALL && !t.isEmpty()) { List<String> v = vorlagenText(); if (vorlageNr >= 0 && vorlageNr < v.size()) v.set(vorlageNr, t); else v.add(t); vorlagenSichern(v); vorlagen(einfuegen); return true; }   // Anruftaste speichert
+            if (modus == VORLAGE_NEU && c == KeyEvent.KEYCODE_CALL && !t.isEmpty()) { List<String> v = vorlagenText(); if (vorlageNr >= 0 && vorlageNr < v.size()) v.set(vorlageNr, t); else v.add(t); vorlagenSichern(v); vorlagen(einfuegen, vorlageNr >= 0 ? vorlageNr : v.size() - 1); return true; }   // Anruftaste speichert
         }
         return super.dispatchKeyEvent(e);
     }
@@ -908,7 +941,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                         if (modus == VORLAGEN && it != null && it.tag != null) {
                             final int i = (Integer) it.tag;
                             final boolean ins = einfuegen;
-                            frage(getString(R.string.delete_template_q), () -> { List<String> v = vorlagenText(); if (i < v.size()) v.remove(i); vorlagenSichern(v); vorlagen(ins); }, () -> vorlagen(ins));
+                            frage(getString(R.string.delete_template_q), () -> { List<String> v = vorlagenText(); if (i < v.size()) v.remove(i); vorlagenSichern(v); vorlagen(ins, i); }, () -> vorlagen(ins, i));
                         }
                         return true;
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:

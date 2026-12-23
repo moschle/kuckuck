@@ -17,13 +17,13 @@
     <string name="play">Afspelen</string>
     <string name="view_photo">Foto bekijken</string>
     <string name="reply">Antwoorden</string>
-    <string name="record_voice">Spraakbericht opnemen (houd 1 ingedrukt)</string>
+    <string name="record_voice">Opnemen</string>
     <string name="refresh">Vernieuwen</string>
     <string name="refreshing">Vernieuwen…</string>
     <string name="please_enter_message">Typ eerst een bericht</string>
     <string name="sending">Versturen…</string>
-    <string name="voice_not_sent">Niet verstuurd. OK: opnieuw versturen</string>
-    <string name="resend_voice">Spraakbericht opnieuw versturen</string>
+    <string name="voice_not_sent">Niet verstuurd, opname blijft</string>
+    <string name="resend_voice">Opname versturen</string>
     <string name="not_sent">Niet verstuurd, concept bewaard</string>
     <string name="mic_unavailable">Microfoon niet beschikbaar</string>
     <string name="too_short">Te kort, niet verstuurd</string>
@@ -47,4 +47,8 @@
     <string name="common_home">Thuis</string>
     <string name="call">Bellen</string>
     <string name="no_number">Geen nummer bij deze chat</string>
+    <string name="discard_voice">Opname weggooien</string>
+    <string name="access_file_rejected">%1$s is onvolledig</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nee</string>
 </resources>

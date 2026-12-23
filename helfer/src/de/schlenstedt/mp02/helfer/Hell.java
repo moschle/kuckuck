@@ -75,6 +75,7 @@ final class Hell {
         int min = n.get(Calendar.HOUR_OF_DAY) * 60 + n.get(Calendar.MINUTE);
         if (modus(c) == 1) {
             int a = tagAb(c), b = nachtAb(c);
+            if (a == b) return TAG;   // beide Zeiten gleich: es wird nie Nacht
             boolean tag = a <= b ? min >= a && min < b : min >= a || min < b;   // auch ueber Mitternacht
             return tag ? TAG : NACHT;
         }

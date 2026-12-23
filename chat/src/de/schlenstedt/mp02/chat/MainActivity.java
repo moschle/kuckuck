@@ -2,6 +2,7 @@ package de.schlenstedt.mp02.chat;
 
 import android.Manifest;
 import android.app.NotificationManager;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -53,7 +54,8 @@ import org.json.JSONObject;
  * Gespraech: hoch/runter von Nachricht zu Nachricht (oben: aeltere laden), unten raus oder # = schreiben,
  * * = Spraakbericht aufnehmen, Punkt = Aktionen (abspielen, Bild ansehen, antworten). Zurueck = Liste.
  * Schreiben: Punkt sendet, Zurueck behaelt den Entwurf.
- * Aufnahme: Punkt oder * sendet, Zurueck verwirft.
+ * Aufnahme: Punkt sendet, Zurueck fragt „Aufnahme verwerfen?“. Nach zwei Minuten oder einer Unterbrechung bleibt sie liegen,
+ * bis man sie sendet oder verwirft; von selbst geht nichts hinaus.
  */
 public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int LISTE = 0, FADEN = 1, SCHREIBEN = 2, MENUE = 3, AUFNAHME = 4, BILD = 5, LEER = 6;
@@ -85,7 +87,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final java.util.Set<String> unterwegs = new java.util.HashSet<>();
     boolean laedtAelter;
     static final Map<String, String[]> gescheitert = new HashMap<>();       // Raum -> {Text, txn}: gleicher Text noch einmal = gleiche txn, kommt nie doppelt an
-    final Map<String, Runnable> spracheNochmal = new HashMap<>();    // Raum -> nicht gesendete Sprachnachricht erneut senden
+    static final java.util.Set<String> spracheUnterwegs = new java.util.HashSet<>();   // Raeume, in die gerade eine Sprachnachricht hinausgeht
+    static final Map<String, String> wartend = new HashMap<>();   // Raum -> Text, der gerade gesendet wird: steht schon im Verlauf
+    Runnable menueZurueck;   // Zurueck aus Menue oder Rueckfrage, null = Gespraech
+    boolean behalten;        // eine unterbrochene Aufnahme liegt noch da: beim Zurueckkommen sagen
     int anfrage;             // nur die juengste Foto-/Abspiel-Anfrage darf noch etwas zeigen
     volatile boolean sichtbar;
     Thread warter;
@@ -145,6 +150,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         for (String r : rechte) if (checkSelfPermission(r) != PackageManager.PERMISSION_GRANTED) { requestPermissions(rechte, 1); break; }
         for (Map.Entry<String, ?> e : getSharedPreferences("entwuerfe", MODE_PRIVATE).getAll().entrySet()) if (!unterwegs.contains(e.getKey())) entwuerfe.put(e.getKey(), String.valueOf(e.getValue()));
         zeige(LISTE);
+        aufraeumen();
         vonMeldung(getIntent());
     }
 
@@ -185,6 +191,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Melder.appOffen = true;
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(Melder.JOB);
         verbinden();
+        if (behalten) { behalten = false; if (modus == FADEN) aufnahmeFrage(); }
     }
 
     @Override protected void onPause() {
@@ -192,7 +199,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         sichtbar = false;
         Melder.appOffen = false;
         if (modus == SCHREIBEN && raum != null) entwurf(raum, eingabe.getText().toString());
-        if (modus == AUFNAHME) aufnahmeVerwerfen();
+        if (rec != null) { behalten = aufnahmeHalten(); zeige(FADEN); }   // Anruf, dunkler Bildschirm: die Aufnahme bleibt liegen
         spielStop();
         if (warter != null) warter.interrupt();
         warter = null;
@@ -204,8 +211,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void verbinden() {
         gw = Gw.laden(this);
         Melder.planen(this);
-        if (gw == null) { zeige(LEER); { String[] t = getString(R.string.not_set_up, Gw.DATEI).split("\n", 2); hinweis.set(java.util.Collections.singletonList(new Punkt.Item(t[0].replaceAll("\\.$", ""), t.length > 1 ? t[1] : null, null)), 0); } return; }
+        if (gw == null) { zeige(LEER); { String[] t = getString(R.string.not_set_up, Gw.DATEI).split("\n", 2); hinweis.set(java.util.Collections.singletonList(new Punkt.Item(t[0].replaceAll("\\.$", ""), t.length > 1 ? t[1] : null, null)), 0); } if (Gw.abgelehnt) { Gw.abgelehnt = false; melde(getString(R.string.access_file_rejected, Gw.DATEI)); } return; }
+        if (Gw.abgelehnt) { Gw.abgelehnt = false; melde(getString(R.string.access_file_rejected, Gw.DATEI)); }
         if (modus == LEER) zeige(LISTE);
+        if (zeilen.current() == null) zeilen.set(java.util.Collections.singletonList(new Zeilen.Z(getString(R.string.loading), null, 0, false, null)), 0, -1);
         ladeListe();
         if (modus == FADEN || modus == SCHREIBEN) ladeFaden(false);
         if (warter == null) {
@@ -272,9 +281,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (e instanceof Gw.Fehler && ((Gw.Fehler) e).code == 401) melde(getString(R.string.no_access));
         else if (e instanceof Gw.Fehler && ((Gw.Fehler) e).code == 403) melde(getString(R.string.blocked_by_access));
         else melde(getString(R.string.no_connection));
-        if (raeume.length() == 0 && zeilen.current() == null) // noch nie geladen: nicht leer stehen bleiben
+        if (raeume.length() == 0 && (zeilen.current() == null || zeilen.current().tag == null)) // noch nie geladen: nicht leer stehen bleiben
             zeilen.set(java.util.Collections.singletonList(new Zeilen.Z(getString(R.string.no_connection), null, 0, false, null)), 0, -1);
+        if (raum != null && nachrichten.isEmpty()) zeile(getString(R.string.no_connection));
     }
+
+    /** Leeres Gespraech: eine Zeile sagt, warum (laedt noch, keine Verbindung). */
+    void zeile(String s) { fadenView.set(raumName, java.util.Collections.singletonList(new Faden.B(-1, s, "", false, 0)), -1); }
 
     // ---------------------------------------------------------------- Liste
 
@@ -369,15 +382,20 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void oeffnen(String id, String name) {
         raum = id; raumName = name; vorher = null;
         nachrichten.clear();
-        fadenView.set(name, new ArrayList<>(), -1);
+        zeile(getString(R.string.loading));
         zeige(FADEN);
         ladeFaden(true);
     }
 
     void schliessen() {
+        if (!nachrichten.isEmpty()) for (int i = 0; i < raeume.length(); i++) {   // gelesen: der Zaehler geht sofort weg, nicht erst mit der Antwort
+            JSONObject x = raeume.optJSONObject(i);
+            if (x != null && raum != null && raum.equals(x.optString("id"))) try { x.put("unread", 0); } catch (Exception ignored) { }
+        }
         raum = null;
         spielStop();
         zeige(LISTE);
+        if (raeume.length() > 0) zeigeListe();   // auch das „D“ eines neuen Entwurfs
         ladeListe();
     }
 
@@ -417,10 +435,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     if (ab >= 0) nachrichten.subList(ab, nachrichten.size()).clear();
                     else { nachrichten.clear(); vorher = weiter; }
                     nachrichten.addAll(l);
+                    if (wartend.containsKey(r)) nachrichten.add(ausgehend(r));
                     int start = -1;
                     if (!erstesMal && !amEnde && alteWahl != null)
                         for (int i = 0; i < nachrichten.size(); i++) if (nachrichten.get(i).eid.equals(alteWahl)) start = i;
-                    fadenView.set(raumName, new ArrayList<>(nachrichten), start);
+                    if (nachrichten.isEmpty()) zeile(getString(R.string.start_of_chat)); else fadenView.set(raumName, new ArrayList<>(nachrichten), start);
                 });
             } catch (Exception e) { runOnUiThread(() -> fehler(e)); }
         });
@@ -449,6 +468,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             } catch (Exception e) { runOnUiThread(() -> { laedtAelter = false; fehler(e); }); }
         });
     }
+
+    /** Die Nachricht, die gerade hinausgeht, als letzte im Verlauf. */
+    Faden.B ausgehend(String r) { return new Faden.B(-2, wartend.get(r), getString(R.string.sending), true, 0); }
 
     List<Faden.B> bloecke(JSONArray a) {
         List<Faden.B> l = new ArrayList<>();
@@ -489,8 +511,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         final Faden.B b = fadenView.gewaehlt();
         List<Punkt.Item> it = new ArrayList<>();
         aktionen = new ArrayList<>();
-        final Runnable nochmal = spracheNochmal.get(raum);
-        if (nochmal != null) { it.add(new Punkt.Item(getString(R.string.resend_voice))); aktionen.add(() -> { zeige(FADEN); nochmal.run(); }); }
+        menueZurueck = null;
+        if (liegt(raum) != null) {
+            it.add(new Punkt.Item(getString(R.string.resend_voice))); aktionen.add(this::liegendeSenden);
+            it.add(new Punkt.Item(getString(R.string.discard_voice))); aktionen.add(() -> verwerfenFragen(this::nachrichtMenue));
+        }
         if (b != null && b.medium && ("voice".equals(b.art) || "audio".equals(b.art))) {
             it.add(new Punkt.Item(getString(R.string.play))); aktionen.add(() -> abspielen(b));
         }
@@ -533,15 +558,22 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         entwuerfe.remove(r);
         unterwegs.add(r);
         eingabe.setText("");
+        wartend.put(r, t);
+        nachrichten.add(ausgehend(r));
+        fadenView.set(raumName, new ArrayList<>(nachrichten), -1);
         zeige(FADEN);
-        melde(getString(R.string.sending));
         bg.execute(() -> {
             try {
                 g.senden(r, t, txn);
-                runOnUiThread(() -> { unterwegs.remove(r); if (!entwuerfe.containsKey(r)) entwurf(r, null); if (sichtbar) ladeFaden(false); });
+                runOnUiThread(() -> { wartend.remove(r); unterwegs.remove(r); if (!entwuerfe.containsKey(r)) entwurf(r, null); if (sichtbar) ladeFaden(false); });
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     unterwegs.remove(r);
+                    wartend.remove(r);
+                    if (r.equals(raum)) {
+                        for (int i = nachrichten.size() - 1; i >= 0; i--) if (nachrichten.get(i).id == -2) nachrichten.remove(i);
+                        if (nachrichten.isEmpty()) zeile(getString(R.string.no_connection)); else fadenView.set(raumName, new ArrayList<>(nachrichten), -1);
+                    } else if (raum == null) zeigeListe();
                     gescheitert.put(r, new String[]{t, txn});
                     if (modus == SCHREIBEN && r.equals(raum) && !isDestroyed()) {   // schon beim naechsten Text: den alten davorsetzen, nichts geht verloren
                         String neu = eingabe.getText().toString();
@@ -572,7 +604,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         // Signal nimmt Sprachnachrichten nur als AAC (ADTS) an, Telegram u. a. als MP4/M4A
         boolean adts = "signal".equals(dienste.get(raum));
         aufnahmeMime = adts ? "audio/aac" : "audio/mp4";
-        aufnahme = new File(getCacheDir(), "aufnahme" + System.currentTimeMillis() + (adts ? ".aac" : ".m4a"));
+        aufnahme = new File(getFilesDir(), "aufnahme" + System.currentTimeMillis() + (adts ? ".aac" : ".m4a"));
         try {
             rec = new MediaRecorder();
             rec.setAudioSource(de.schlenstedt.mp02.ui.Punkt.rauschfilter(this) ? MediaRecorder.AudioSource.VOICE_COMMUNICATION : MediaRecorder.AudioSource.MIC); // Rauschfilter: Androids Sprachvorverarbeitung (Rauschunterdrueckung, Pegel, Echo)
@@ -582,7 +614,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             rec.setAudioChannels(1);
             rec.setAudioEncodingBitRate(32000);
             rec.setMaxDuration((int) MAX_AUFNAHME);
-            rec.setOnInfoListener((r, what, extra) -> { if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) aufnahmeSenden(); });
+            rec.setOnInfoListener((r, what, extra) -> { if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED && r == rec && aufnahmeHalten()) aufnahmeFrage(); });   // voll: anhalten, senden muss man selbst
             rec.setOutputFile(aufnahme.getPath());
             rec.prepare();
             rec.start();
@@ -593,7 +625,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             melde(getString(R.string.mic_unavailable));
             return;
         }
-        aufnahmeStart = SystemClock.elapsedRealtime();
+        aufnahmeStart = SystemClock.elapsedRealtime(); aufnahmeRaum = raum;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         zeige(AUFNAHME);
         h.post(tick);
@@ -617,32 +649,101 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         return ok;
     }
 
-    void aufnahmeVerwerfen() {
-        aufnahmeStop();
-        if (aufnahme != null && !aufnahme.delete()) aufnahme.deleteOnExit();
+    // Eine fertige, noch nicht gesendete Aufnahme je Gespraech: Datei, Laenge, Art. Ueberlebt auch das Ende der App.
+    String aufnahmeRaum;
+    SharedPreferences liegend() { return getSharedPreferences("sprache", MODE_PRIVATE); }
+
+    /** {Pfad, Laenge in ms, Art} oder null. */
+    String[] liegt(String r) {
+        String s = r == null || spracheUnterwegs.contains(r) ? null : liegend().getString(r, null);
+        String[] t = s == null ? null : s.split("\n");
+        return t != null && t.length == 3 && new File(t[0]).isFile() ? t : null;
+    }
+
+    void liegenLassen(String r, File f, long ms, String mime) {
+        String[] alt = liegt(r);
+        if (alt != null && !alt[0].equals(f.getPath())) weg(new File(alt[0]));
+        liegend().edit().putString(r, f.getPath() + "\n" + ms + "\n" + mime).commit();
+    }
+
+    static void weg(File f) { if (f != null && f.exists() && !f.delete()) f.deleteOnExit(); }
+
+    /** Aufnahmen, zu denen es keinen Vermerk mehr gibt (App mitten in der Aufnahme beendet). */
+    void aufraeumen() {
+        String da = liegend().getAll().values().toString();
+        File[] l = getFilesDir().listFiles((d, n) -> n.startsWith("aufnahme"));
+        if (l != null) for (File f : l) if (!da.contains(f.getPath())) weg(f);
+    }
+
+    /** Aufnahme beenden und liegen lassen; false = zu kurz, dann ist sie weg. */
+    boolean aufnahmeHalten() {
+        final long ms = SystemClock.elapsedRealtime() - aufnahmeStart;
+        if (!aufnahmeStop() || ms < 700) { weg(aufnahme); return false; }
+        liegenLassen(aufnahmeRaum, aufnahme, Math.min(ms, MAX_AUFNAHME), aufnahmeMime);
+        return true;
+    }
+
+    /** Was mit der liegenden Aufnahme geschieht. Zurueck laesst sie liegen, sie steht dann im Menue des Gespraechs. */
+    void aufnahmeFrage() {
+        String[] a = liegt(raum);
+        if (a == null) { zeige(FADEN); return; }
+        List<Punkt.Item> it = new ArrayList<>();
+        aktionen = new ArrayList<>(); menueZurueck = null;
+        Punkt.Item s = new Punkt.Item(getString(R.string.resend_voice));
+        s.ueber = getString(R.string.voice_message) + dauer((int) Long.parseLong(a[1]));
+        it.add(s); aktionen.add(this::liegendeSenden);
+        it.add(new Punkt.Item(getString(R.string.discard_voice))); aktionen.add(() -> verwerfenFragen(this::aufnahmeFrage));
+        liste.set(it, 0);
+        liste.hint = "";
+        zeige(MENUE);
+    }
+
+    void liegendeSenden() {
+        String[] a = liegt(raum);
         zeige(FADEN);
+        if (a != null) spracheSenden(raum, new File(a[0]), Long.parseLong(a[1]), a[2]);
+    }
+
+    /** „Aufnahme verwerfen?“, Nein vorn. Laeuft sie noch, laeuft sie nach Nein einfach weiter. */
+    void verwerfenFragen(final Runnable nein) {
+        List<Punkt.Item> it = new ArrayList<>();
+        aktionen = new ArrayList<>(); menueZurueck = nein;
+        it.add(new Punkt.Item(getString(R.string.no))); aktionen.add(nein);
+        it.add(new Punkt.Item(getString(R.string.yes))); aktionen.add(() -> {
+            if (rec != null) { aufnahmeStop(); weg(aufnahme); }
+            else { String[] a = liegt(raum); if (a != null) { weg(new File(a[0])); liegend().edit().remove(raum).commit(); } }
+            zeige(FADEN);
+            melde(getString(R.string.discarded));
+        });
+        liste.set(it, 0);
+        liste.frage = getString(R.string.discard_voice) + "?";
+        liste.hint = "";
+        zeige(MENUE);
+    }
+
+    /** Nach Nein: laeuft die Aufnahme noch, zurueck zu ihr, sonst fragen, was mit ihr geschieht. */
+    void aufnahmeWeiter() {
+        if (rec == null) { aufnahmeFrage(); return; }
+        zeige(AUFNAHME);
+        h.removeCallbacks(tick); h.post(tick);
     }
 
     void aufnahmeSenden() {
-        final long ms = SystemClock.elapsedRealtime() - aufnahmeStart;
-        boolean ok = aufnahmeStop();
+        boolean ok = aufnahmeHalten();
         zeige(FADEN);
-        if (!ok || ms < 700) { melde(getString(R.string.too_short)); return; }
-        final File f = aufnahme;
-        final String r = raum, mime = aufnahmeMime;
-        spracheSenden(r, f, ms, mime);
+        if (ok) liegendeSenden(); else melde(getString(R.string.too_short));
     }
 
     void spracheSenden(final String r, final File f, final long ms, final String mime) {
         final Gw g = gw;
-        spracheNochmal.remove(r);
+        spracheUnterwegs.add(r);
         melde(getString(R.string.sending));
         bg.execute(() -> {
             try {
                 g.sprache(r, f, ms, mime);
-                if (!f.delete()) f.deleteOnExit();
-                runOnUiThread(() -> { if (sichtbar) ladeFaden(false); });
-            } catch (Exception e) { runOnUiThread(() -> { spracheNochmal.put(r, () -> spracheSenden(r, f, ms, mime)); melde(getString(R.string.voice_not_sent)); }); }
+                weg(f);
+                runOnUiThread(() -> { spracheUnterwegs.remove(r); if (liegt(r) == null) liegend().edit().remove(r).commit(); if (sichtbar) ladeFaden(false); });
+            } catch (Exception e) { runOnUiThread(() -> { spracheUnterwegs.remove(r); melde(getString(R.string.voice_not_sent)); }); }
         });
     }
 
@@ -719,6 +820,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
         if (druck.alt(e)) return true;
+        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && (!e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) {
+            h.removeCallbacks(toastWeg); toastWeg.run();   // die Meldung deckt alles zu: ein Druck nimmt sie weg; im Schreibfeld, bei „Lädt…“ und zum Anhalten wirkt er zugleich
+            if (modus != SCHREIBEN && !toast.getText().toString().endsWith("…") && !(play != null && e.getKeyCode() == KeyEvent.KEYCODE_BACK)) return true;
+        }
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { senden(); return true; }
@@ -750,7 +855,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 switch (c) {
                     case KeyEvent.KEYCODE_DPAD_UP: zeilen.move(-1); return true;
                     case KeyEvent.KEYCODE_DPAD_DOWN: zeilen.move(1); return true;
-                    case KeyEvent.KEYCODE_STAR: ladeListe(); melde(getString(R.string.refreshing)); return true;
+                    case KeyEvent.KEYCODE_STAR: if (e.getRepeatCount() > 0) return true; ladeListe(); melde(getString(R.string.refreshing)); return true;
                     case KeyEvent.KEYCODE_CALL: { Zeilen.Z z = zeilen.current(); if (z != null && z.tag instanceof String) anrufen(z.text); return true; }
                     case KeyEvent.KEYCODE_BACK: if (!archiv) break; archivZeigen(false); return true;
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
@@ -770,14 +875,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: nachrichtMenue(); return true;
                     case KeyEvent.KEYCODE_POUND: e.startTracking(); schreibenBeimLoslassen = c; return true;
                     case KeyEvent.KEYCODE_1: e.startTracking(); return true; // lang: Sprachnachricht (Mikrofon auf der 1)
-                    case KeyEvent.KEYCODE_BACK: schliessen(); return true;   // haelt eine laufende Sprachnachricht an
+                    case KeyEvent.KEYCODE_BACK: if (play != null) spielStop(); else schliessen(); return true;   // erst anhalten, dann zur Liste
                 }
                 break;
             case MENUE:
                 switch (c) {
                     case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
                     case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
-                    case KeyEvent.KEYCODE_BACK: zeige(FADEN); return true;
+                    case KeyEvent.KEYCODE_BACK: if (menueZurueck != null) menueZurueck.run(); else zeige(FADEN); return true;
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
                         int i = liste.selected();
                         if (i >= 0 && i < aktionen.size()) aktionen.get(i).run();
@@ -788,7 +893,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             case AUFNAHME:
                 switch (c) {
                     case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: aufnahmeSenden(); return true;
-                    case KeyEvent.KEYCODE_BACK: aufnahmeVerwerfen(); melde(getString(R.string.discarded)); return true;
+                    case KeyEvent.KEYCODE_BACK: verwerfenFragen(this::aufnahmeWeiter); return true;
                 }
                 return true;
             case BILD:

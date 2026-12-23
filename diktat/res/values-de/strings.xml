@@ -12,8 +12,6 @@
     <string name="recording_running">Aufnahme läuft</string>
     <string name="new_recording">Neue Aufnahme</string>
     <string name="date_time_pattern">EEE d. MMM, HH:mm</string>
-    <string name="hint_0_twice_delete">0 zweimal = löschen</string>
-    <string name="again_0_delete">0 nochmal = löschen</string>
     <string name="storage_unreachable">Speicher nicht erreichbar</string>
     <string name="mic_unavailable">Mikrofon nicht verfügbar</string>
     <string name="not_playable">Nicht abspielbar</string>
@@ -22,4 +20,8 @@
     <string name="playback">Wiedergabe</string>
     <string name="keys_recording">Punkt beenden · 5 Pause</string>
     <string name="keys_playback">Punkt beenden · 5 Pause · 4/6 ±10 s</string>
+    <string name="hint_0_delete">0 = löschen</string>
+    <string name="delete_q">Aufnahme löschen?</string>
+    <string name="deleted">Gelöscht</string>
+    <string name="too_short">Zu kurz, nicht gespeichert</string>
 </resources>

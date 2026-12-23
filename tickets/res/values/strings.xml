@@ -8,12 +8,14 @@
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
     <string name="common_home">Home</string>
-    <string name="tickets_imported">%1$d ticket(s) imported</string>
+    <plurals name="tickets_imported">
+        <item quantity="one">%1$d ticket added</item>
+        <item quantity="other">%1$d tickets added</item>
+    </plurals>
     <string name="expired">expired</string>
     <string name="no_tickets">No tickets</string>
     <string name="no_tickets_sub">.pkpass, PDF or a screenshot into Download</string>
     <string name="removed">Removed</string>
-    <string name="again_0_to_remove">0 again to remove</string>
     <string name="code_unreadable">Code not readable</string>
     <string name="valid_until">until %1$s</string>
     <string name="date_pattern">M/d/yyyy</string>
@@ -39,4 +41,5 @@
     <string name="call_db">Call Deutsche Bahn</string>
     <string name="no_phone_app">No phone app</string>
     <string name="no_ticket_now">No ticket for now</string>
+    <string name="remove_q">Remove %1$s?</string>
 </resources>

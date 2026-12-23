@@ -62,6 +62,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         ICLOUD = "iCloud", ANMELDEN = "Anmelden", EIN = "Einschalten", JETZT = "Jetzt abgleichen", SENDEN = "Senden", AUS = "Ausschalten",
         FEHLT = "fehlt", WEG = "weg", HOLEN = "zurueckholen", HIER = "hier", DORT = "dort";
     static final int LISTE = 0, KONTAKT = 1, NUMMER = 2, TASTE = 3, UEBERSICHT = 4, FRAGE = 5, FORM = 6, EIGENE = 7, SUCHE = 8, ABGLEICH = 9, KONFLIKT = 10;
+    boolean bewegt, geladen;   // Auswahl von Hand bewegt: Nachladen laesst sie auf ihrem Kontakt
+    boolean direkt;            // Seite „Kurzwahl“ oder „iCloud“ vom Helfer geoeffnet: Zurueck fuehrt dorthin
+    String hinzuVorher;        // Neuer Kontakt aus „Nummer hinzufügen zu“: Zurueck fuehrt wieder zu dieser Liste
+    View feldVorher;           // Eingabefeld vor der Rueckfrage
+    int selNummer;
     int modus, selListe = -1, selKontakt = -1, selUeber, zurueck;
     List<Kontakt> alle = new ArrayList<>();
     Suchfeld suchfeld;
@@ -130,8 +135,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (Intent.ACTION_INSERT.equals(a)) { vonAussen = true; neu(i.getStringExtra(ContactsContract.Intents.Insert.NAME), p); }
         else if (Intent.ACTION_INSERT_OR_EDIT.equals(a)) { vonAussen = true; hinzu = p; zeige(LISTE); }
         else if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) { vonAussen = true; zeigen = i.getData(); zeige(LISTE); }
-        else if ("kurzwahl".equals(i.getStringExtra("seite"))) zeige(UEBERSICHT); // Ersteinrichtung im Helfer
-        else if ("icloud".equals(i.getStringExtra("seite"))) zeige(ABGLEICH);
+        else if ("kurzwahl".equals(i.getStringExtra("seite"))) { direkt = true; zeige(UEBERSICHT); } // Ersteinrichtung im Helfer
+        else if ("icloud".equals(i.getStringExtra("seite"))) { direkt = true; zeige(ABGLEICH); }
         else zeige(LISTE);
     }
 
@@ -187,7 +192,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             final long g = gesucht;
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
-                alle = l;
+                Object vor = modus == LISTE && bewegt && liste.current() != null ? liste.current().tag : null;
+                alle = l; geladen = true;
+                if (vor instanceof Kontakt) { // die Auswahl bleibt auf demselben Kontakt
+                    selListe = trennerListe;
+                    for (Kontakt x : alle) { if (x.id == ((Kontakt) vor).id) { vor = null; break; } if (!x.verborgen) selListe++; }
+                    if (vor != null) selListe = liste.selected();
+                } else if (vor != null) selListe = liste.selected();
                 if (zeigen != null) {
                     zeigen = null;
                     for (Kontakt x : alle) if (x.id == g) { offen = x; selKontakt = -1; zeige(KONTAKT); return; }
@@ -281,6 +292,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void kopf(String s) { kopf.setText(s); kopf.setVisibility(View.VISIBLE); }
 
+    /** Kopfzeile mit Nummer: passt beides nicht nebeneinander, steht nur die Nummer da, die aber ganz. */
+    void kopfNummer(String s) {
+        kopf.setTextSize(TypedValue.COMPLEX_UNIT_PX, Punkt.ROW_T * Punkt.scale(this));
+        kopf(kopf.getPaint().measureText(s) <= getResources().getDisplayMetrics().widthPixels - Punkt.ROW_X - 8 ? s : nummer);
+    }
+
     int trennerListe = -1;
 
     void zeige(int m) {
@@ -292,7 +309,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         form.setVisibility(m == FORM ? View.VISIBLE : View.GONE);
         liste.setVisibility(m == FORM ? View.GONE : View.VISIBLE);
         kopf.setVisibility(View.GONE);
-        if (m == FORM) { suchfeld.setVisibility(View.GONE); kopf(getString(meine ? R.string.my_number : bearbeiten ? R.string.edit : R.string.new_contact)); return; }
+        if (m == FORM) { suchfeld.setVisibility(View.GONE); kopf(getString(meine ? R.string.my_number : bearbeiten ? R.string.edit : R.string.new_contact)); if (feldVorher != null) { feldVorher.requestFocus(); feldVorher = null; } return; }
         List<Punkt.Item> it = new ArrayList<>();
         int sel = 0;
         if (m == LISTE) {
@@ -308,7 +325,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             int menue = it.size();
             trennerListe = menue;
             for (Kontakt x : alle) if (!x.verborgen) it.add(zeile(x));
-            if (it.size() == menue) it.add(new Punkt.Item(getString(R.string.no_contacts), null, null));
+            if (it.size() == menue && geladen) it.add(new Punkt.Item(getString(R.string.no_contacts), null, null));
             sel = selListe >= 0 ? selListe : menue; // Fokus auf dem ersten Kontakt, das Menue liegt darueber
             liste.hint = getString(R.string.hint_list);
         } else if (m == SUCHE) {
@@ -341,15 +358,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     } else it.add(new Punkt.Item(wert, getString(R.string.email), new String[]{"mail", wert}));
                 }
             } catch (Exception ignored) { }
-            sel = selKontakt >= 0 ? selKontakt : Math.min(menue, it.size() - 1);
+            sel = selKontakt >= 0 ? selKontakt : it.size() > menue ? menue : 2;   // ohne Nummer: „Bearbeiten“, nicht das SIM-Kopieren
             liste.hint = getString(R.string.hint_contact);
         } else if (m == NUMMER) {
-            kopf(offen.name + ": " + nummer);
+            kopfNummer(offen.name + ": " + nummer);
+            sel = selNummer; selNummer = 0;
             it.add(new Punkt.Item(text(ANRUFEN), null, ANRUFEN));
             it.add(new Punkt.Item(text(SMS), null, SMS));
             it.add(new Punkt.Item(text(KURZ), kurzVon(nummer), KURZ));
         } else if (m == TASTE) {
-            kopf(getString(R.string.speed_dial_for, nummer));
+            kopfNummer(getString(R.string.speed_dial_for, nummer));
             for (int d = 2; d <= 9; d++) {
                 String n = kurz.getString("" + d, null);
                 it.add(new Punkt.Item(getString(R.string.key_n, d), n == null ? getString(R.string.free) : nameVon(n), d));
@@ -375,8 +393,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             liste.hint = "";
         } else if (m == KONFLIKT) {   // zwei Fassungen: gewaehlt wird die, die gelten soll
             kopf(getString(konflikt[2] == null ? R.string.sync_deleted_there : R.string.sync_two_names));
-            it.add(new Punkt.Item(konflikt[2] == null ? getString(R.string.delete) : konflikt[2], "iCloud", DORT));
-            it.add(new Punkt.Item(konflikt[2] == null ? getString(R.string.sync_keep) : konflikt[1], getString(R.string.sync_phone), HIER));
+            Punkt.Item dort = new Punkt.Item(konflikt[2] == null ? getString(R.string.delete) : konflikt[2], "iCloud", DORT),
+                hier = new Punkt.Item(konflikt[2] == null ? getString(R.string.sync_keep) : konflikt[1], getString(R.string.sync_phone), HIER);
+            if (konflikt[2] == null) { it.add(hier); it.add(dort); } else { it.add(dort); it.add(hier); }   // Loeschen nie vorgewaehlt
             liste.hint = "";
         } else if (m == FRAGE) {
             // wie bei Punkt: Frage auf grauem Grund; „Kontakt löschen?“ mit Ja vorn, „Änderungen verwerfen?“ mit Nein vorn
@@ -389,7 +408,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (m == LISTE) liste.trenner = trennerListe;
         if (m == FRAGE) liste.frage = frage;
         liste.requestFocus();
+        if (m == ABGLEICH && Abgleich.laeuft) { liste.removeCallbacks(fertigSchauen); liste.postDelayed(fertigSchauen, 1000); }
     }
+
+    /** Der Hintergrundlauf meldet sein Ende nicht: solange die Seite offen ist, jede Sekunde nachsehen. */
+    final Runnable fertigSchauen = new Runnable() { @Override public void run() {
+        if (modus != ABGLEICH || isDestroyed()) return;
+        if (Abgleich.laeuft) liste.postDelayed(this, 1000); else laden();
+    } };
 
     int selAbgleich;
 
@@ -428,7 +454,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     /** Im Hintergrund, danach Liste und Seite neu; Meldung nur bei Fehlern. */
     void abgleichen(java.util.concurrent.Callable<String> was) {
-        if (Abgleich.laeuft) { zeige(ABGLEICH); return; }
+        if (Abgleich.laeuft) { sag(getString(R.string.sync_busy)); zeige(ABGLEICH); return; }
         Abgleich.laeuft = true;
         zeige(ABGLEICH);
         new Thread(() -> {
@@ -446,7 +472,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     boolean jaVorn;
     void fragen(String text, Runnable r) { fragen(text, r, false); }
-    void fragen(String text, Runnable r, boolean jaZuerst) { frage = text; ja = r; jaVorn = jaZuerst; zurueck = modus; zeige(FRAGE); }
+    void fragen(String text, Runnable r, boolean jaZuerst) {
+        if (modus == UEBERSICHT) selUeber = liste.selected();   // danach steht die Auswahl wieder hier
+        if (modus == ABGLEICH) selAbgleich = liste.selected();
+        frage = text; ja = r; jaVorn = jaZuerst; zurueck = modus; zeige(FRAGE);
+    }
 
     boolean meine;   // Formular bearbeitet „Meine Nummer“
 
@@ -533,6 +563,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             sag(getString(R.string.saved)); zeige(EIGENE); return;
         }
         String n = name.getText().toString().trim(), num = nr.getText().toString().trim();
+        if (n.isEmpty() && (bearbeiten || num.isEmpty())) { sag(getString(R.string.name_missing)); name.requestFocus(); return; }
         name.hideKeyboard();
         ArrayList<ContentProviderOperation> ops = new ArrayList<>();
         if (bearbeiten) {
@@ -558,6 +589,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             try {
                 getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
                 sag(getString(R.string.saved));
+                hinzuVorher = null;
                 Abgleich.bald(this);
                 setResult(RESULT_OK);
             } catch (Exception e) { sag(getString(R.string.save_failed)); }
@@ -584,6 +616,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (meine) { meine = false; name.setVisibility(View.VISIBLE); zeige(EIGENE); return; }
         boolean warBearbeiten = bearbeiten;
         bearbeiten = false;
+        if (hinzuVorher != null) { hinzu = hinzuVorher; hinzuVorher = null; selListe = 0; zeige(LISTE); return; }
         if (vonAussen && !warBearbeiten) { finish(); return; }
         laden();
         zeige(warBearbeiten ? KONTAKT : LISTE);
@@ -631,9 +664,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (modus == FORM) {
             if (c == KeyEvent.KEYCODE_BACK) {   // wie Punkt: Aenderungen verwerfen? (Nein zuerst)
+                feldVorher = nr.hasFocus() ? nr : name;
                 name.hideKeyboard();
-                if ((name.getText() + "\n" + nr.getText()).equals(formAnfang)) fertig();
-                else fragen(getString(R.string.discard_changes), this::fertig);
+                if ((name.getText() + "\n" + nr.getText()).equals(formAnfang)) { feldVorher = null; fertig(); }
+                else fragen(getString(R.string.discard_changes), () -> { feldVorher = null; fertig(); });
                 return true;
             }
             if (c == KeyEvent.KEYCODE_CALL) { speichern(); return true; }   // Anruftaste speichert wie bei Punkt
@@ -647,8 +681,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         String[] feld = tag instanceof String[] ? (String[]) tag : null;
         Kontakt x = tag instanceof Kontakt ? (Kontakt) tag : null;
         switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); suchfeldZeigen(); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); suchfeldZeigen(); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); if (modus == LISTE) bewegt = true; suchfeldZeigen(); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); if (modus == LISTE) bewegt = true; suchfeldZeigen(); return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (modus == EIGENE) { meineBearbeiten(); return true; }   // wie Punkt: Eingabefeld, darunter Speichern
                 punkt(tag); return true;
@@ -658,7 +692,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     if (x.nummern.size() == 1) n = x.nummern.get(0);
                     else if (x.nummern.size() > 1) { ausSuche = modus == SUCHE; offen = x; selKontakt = -1; zeige(KONTAKT); return true; } // erst Nummer waehlen
                 }
-                if (n != null) anrufen(n);
+                if (n != null) anrufen(n); else if (x != null) sag(getString(R.string.no_number));
                 return true;
             }
             case KeyEvent.KEYCODE_F1:   // wie Punkt: Nachrichtentaste schreibt an den Kontakt
@@ -674,12 +708,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     if (e.getRepeatCount() == 0) { suchLauf++; zeige(LISTE); }
                     return true;
                 }
-                if (modus == LISTE || (vonAussen && modus == KONTAKT)) return super.onKeyDown(c, e);
+                if (modus == LISTE || (vonAussen && modus == KONTAKT) || direkt && (modus == UEBERSICHT || modus == ABGLEICH)) return super.onKeyDown(c, e);
+                if (modus == TASTE) selNummer = 2;
                 zeige(modus == FRAGE ? zurueck : modus == NUMMER ? KONTAKT : modus == TASTE ? NUMMER : modus == KONTAKT ? start() : modus == KONFLIKT ? ABGLEICH : LISTE);
                 return true;
             default: break;
         }
-        if (modus == TASTE && c >= KeyEvent.KEYCODE_2 && c <= KeyEvent.KEYCODE_9) { kurzwahl(c - KeyEvent.KEYCODE_0, nummer); zeige(NUMMER); return true; }
+        if (modus == TASTE && c >= KeyEvent.KEYCODE_2 && c <= KeyEvent.KEYCODE_9) { kurzwahl(c - KeyEvent.KEYCODE_0, nummer); selNummer = 2; zeige(NUMMER); return true; }
         if ((modus == LISTE || modus == SUCHE) && c >= KeyEvent.KEYCODE_0 && c <= KeyEvent.KEYCODE_9) {
             if (modus == LISTE) { if (e.getRepeatCount() == 0) sucheAuf(c); return true; }
             if (i == null || !i.feld) { selSuche = 0; zeige(SUCHE); }   // auch aus den Treffern heraus weitertippen
@@ -706,13 +741,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
         if (tag instanceof Integer) {
             final int d = (Integer) tag;
-            if (modus == TASTE) { kurzwahl(d, nummer); zeige(NUMMER); }
+            if (modus == TASTE) { kurzwahl(d, nummer); selNummer = 2; zeige(NUMMER); }
             else if (kurz.getString("" + d, null) != null) fragen(getString(R.string.remove_speed_dial_n, d), () -> { kurzwahl(d, null); zeige(UEBERSICHT); });
             return;
         }
         if (!(tag instanceof String)) return;
         switch ((String) tag) {
-            case NEU: { String h = hinzu; hinzu = null; neu(null, h); break; }
+            case NEU: { String h = hinzu; hinzuVorher = hinzu; hinzu = null; neu(null, h); break; }
             case SUCHEN: sucheAuf(0); break;
             case MEINE: zeige(EIGENE); break;
             case KURZWAHL: zeige(UEBERSICHT); break;
@@ -753,10 +788,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 fragen(getString(R.string.delete_name, x.name), () -> {
                     try { getContentResolver().delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, x.id), null, null); Abgleich.bald(this); sag(getString(R.string.name_deleted, x.name)); }
                     catch (Exception ex) { sag(getString(R.string.delete_not_allowed)); }
-                    offen = null;
+                    offen = null; alle.remove(x);   // gleich weg, nicht erst nach dem Nachladen; die Auswahl steht dann auf dem Nachbarn
                     if (vonAussen) { finish(); return; }
                     laden();
-                    selListe = -1; selSuche = 0;
                     zeige(start());
                 }, true);
                 break;

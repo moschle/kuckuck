@@ -32,9 +32,8 @@ public final class Netz {
         if (f.exists()) {
             try (FileInputStream in = new FileInputStream(f)) {
                 String t = new String(read(in), "UTF-8").trim();
-                if (!t.isEmpty()) p.edit().putString("token", t).commit();
+                if (t.isEmpty() || p.edit().putString("token", t).commit()) f.delete();   // erst loeschen, wenn der Schluessel sicher ist
             } catch (Exception ignored) { }
-            f.delete();
         }
         return p.getString("token", "");
     }

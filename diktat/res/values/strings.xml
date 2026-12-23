@@ -12,8 +12,6 @@
     <string name="recording_running">Recording in progress</string>
     <string name="new_recording">New recording</string>
     <string name="date_time_pattern">EEE MMM d, HH:mm</string>
-    <string name="hint_0_twice_delete">0 twice = delete</string>
-    <string name="again_0_delete">0 again = delete</string>
     <string name="storage_unreachable">Storage not reachable</string>
     <string name="mic_unavailable">Microphone not available</string>
     <string name="not_playable">Cannot play</string>
@@ -22,4 +20,8 @@
     <string name="playback">Playing</string>
     <string name="keys_recording">Dot stop · 5 pause</string>
     <string name="keys_playback">Dot stop · 5 pause · 4/6 ±10 s</string>
+    <string name="hint_0_delete">0 = delete</string>
+    <string name="delete_q">Delete recording?</string>
+    <string name="deleted">Deleted</string>
+    <string name="too_short">Too short, not saved</string>
 </resources>

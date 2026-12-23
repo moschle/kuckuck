@@ -113,4 +113,5 @@
     <string name="from_to">%1$s bis %2$s°</string>
     <string name="ringing_page">Klingeln</string>
     <string name="morning_day_short">bis %1$s, %2$s</string>
+    <string name="snoozing">schlummert</string>
 </resources>

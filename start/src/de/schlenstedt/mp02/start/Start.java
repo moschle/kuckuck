@@ -163,7 +163,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         root.addView(liste);
         root.addView(kopf);
         setContentView(root);
-        musik = new Wiedergabe(this, () -> { if (ansicht == MELDUNGEN) meldungen(); else neuZeichnen(); });
+        musik = new Wiedergabe(this, () -> { if (ansicht == MELDUNGEN) meldungen(false); else neuZeichnen(); });
         zeige(RUHE);
         // Ohne diese Rechte blieben Zaehler (verpasste Anrufe, neue SMS) und Kurzwahl still leer. Die Einrichtung vergibt sie;
         // falls nicht, genau einmal fragen (nicht bei jedem Start – der Startbildschirm darf nie in einer Abfrage haengen).
@@ -217,7 +217,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         dienst = -1;
         funkHoeren(true);
         zaehlen();
-        if (ansicht == MENUE) menue(); else if (ansicht == STATUS) status(false); else if (ansicht == MELDUNGEN) meldungen();
+        if (ansicht == MENUE) menue(); else if (ansicht == STATUS) status(false); else if (ansicht == MELDUNGEN) meldungen(false);
         uhr.invalidate();
     }
 
@@ -247,7 +247,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         liste.grund = 0;
         if (a == MENUE) menue();
         else if (a == STATUS) status(true);
-        else if (a == MELDUNGEN) meldungen();
+        else if (a == MELDUNGEN) meldungen(true);
         if (!isFinishing()) funkHoeren(true);
         (a == RUHE ? uhr : liste).requestFocus();
     }
@@ -521,10 +521,15 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         return new SimpleDateFormat(getString(R.string.long_date_pattern), Locale.getDefault()).format(new Date(t));
     }
 
-    void meldungen() {
+    /** oeffnen: Auswahl oben; sonst nachgeladen, die Auswahl bleibt bei ihrer Meldung. */
+    void meldungen(boolean oeffnen) {
         List<Punkt.Item> it = eintraege();
         if (it.isEmpty()) { if (ansicht == MELDUNGEN) zeige(RUHE); return; }
-        liste.set(it, ansicht == MELDUNGEN && liste.size() == it.size() ? liste.selected() : 0);
+        if (oeffnen) { liste.set(it, 0); kopf.invalidate(); return; }
+        Punkt.Item vor = liste.current();
+        int sel = liste.selected();
+        if (vor != null) for (int i = 0; i < it.size(); i++) if (it.get(i).tag != null && it.get(i).tag.equals(vor.tag)) sel = i;
+        liste.auffrischen(it, sel);
         kopf.invalidate();
     }
 
@@ -535,7 +540,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             case "sms": oeffne(start(NACHRICHTEN), komp("com.android.mms", "com.android.mms.ui.ConversationListMain"), start("com.android.mms")); break;
             case "wecker": oeffne(start(WECKER), komp("com.android.deskclock", "com.android.deskclock.AlarmMain"), new Intent(AlarmClock.ACTION_SHOW_ALARMS)); break;
             default:
-                if (k.startsWith("app:") && !Meldungen.oeffne(this, k.substring(4))) hinweis(getString(R.string.app_not_installed));
+                if (k.startsWith("app:") && !Meldungen.oeffne(this, k.substring(4)) && Meldungen.finde(k.substring(4)) != null) hinweis(getString(R.string.app_not_installed));
                 zaehlen();
         }
     }
@@ -554,7 +559,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             runOnUiThread(() -> {
                 if (a == verpassteAnrufe && n == ungeleseneSms && gleich(m, appMeldungen)) return;
                 verpassteAnrufe = a; ungeleseneSms = n; appMeldungen = m;
-                if (ansicht == MELDUNGEN) meldungen();
+                if (ansicht == MELDUNGEN) meldungen(false);
                 neuZeichnen();
             });
         }).start();
@@ -711,15 +716,20 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
 
     @Override protected boolean zurueckGehalten() { return ansicht == RUHE; }   // gehalten: onKeyLongPress, damit das Loslassen nichts oeffnet
 
+    @Override protected boolean okGehalten() { return true; }
+
+    int hingefuehrt;   // Pfeiltaste, die gerade in eine andere Ansicht gefuehrt hat
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (c == KeyEvent.KEYCODE_HOME) return true;
-        if (e.getRepeatCount() == 0) lang = false;
+        if (e.getRepeatCount() == 0) { lang = false; hingefuehrt = 0; }
+        else if (c == hingefuehrt) return true;   // gehalten: ein Druck fuehrt nur eine Ebene weiter, danach blaettert er nicht
         if (ansicht != RUHE && musikTaste(c)) { if (e.getRepeatCount() == 0) e.startTracking(); return true; } // lang: onKeyLongPress
         if (ansicht != RUHE) return listenTaste(c, e);
         if (punkt(c)) { if (e.getRepeatCount() == 0) zeige(MENUE); return true; }
         switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: zeige(STATUS); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: if (!eintraege().isEmpty()) zeige(MELDUNGEN); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: if (e.getRepeatCount() == 0) { hingefuehrt = c; zeige(STATUS); } return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: if (e.getRepeatCount() == 0 && !eintraege().isEmpty()) { hingefuehrt = c; zeige(MELDUNGEN); } return true;
             case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_F1: case KeyEvent.KEYCODE_F3:
                 if (e.getRepeatCount() == 0) e.startTracking();
                 return true;
@@ -741,12 +751,13 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         }
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP:
-                if (ansicht == MELDUNGEN && liste.selected() == 0) { zeige(RUHE); return true; } // wie das Original
+                if (ansicht == MELDUNGEN && liste.selected() == 0) { if (e.getRepeatCount() == 0) { hingefuehrt = c; zeige(RUHE); } return true; } // wie das Original
                 liste.move(-1); bewegt(); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); bewegt(); return true;
             case KeyEvent.KEYCODE_BACK:
                 if (ansicht == MENUE && imOrdner) { imOrdner = false; menue(); return true; }   // aus dem Ordner zurueck ins Menue
                 zeige(RUHE); return true;
+            case KeyEvent.KEYCODE_VOLUME_UP: case KeyEvent.KEYCODE_VOLUME_DOWN: case KeyEvent.KEYCODE_VOLUME_MUTE: return super.onKeyDown(c, e);   // Musik laeuft auch hier weiter
         }
         return true;
     }
@@ -852,8 +863,8 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             // schonend: 100 % stehen schon ab echten 80 %, „vollstaendig geladen“ erst, wenn das Laden wirklich haelt
             if (voll || laedt && akku == 100 && (haelt || !schonend || Start.this.akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));
             else if (laedt && !haelt && akku >= 0) z.add(new Ruhe.Zeile(getString(R.string.charging_percent, akku)));
-            else if (akku >= 0 && akku <= 5) z.add(new Ruhe.Zeile(getString(R.string.very_low_battery, akku)));
-            else if (akku >= 0 && akku <= 10) z.add(new Ruhe.Zeile(getString(R.string.low_battery, akku)));
+            else if (akku >= 0 && akku <= 5) z.add(Math.min(2, z.size()), new Ruhe.Zeile(getString(R.string.very_low_battery, akku)));
+            else if (akku >= 0 && akku <= 10) z.add(Math.min(2, z.size()), new Ruhe.Zeile(getString(R.string.low_battery, akku)));
             if (z.size() < 3 && ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL)
                 z.add(new Ruhe.Zeile(getString(R.string.silent_on))); // neu: es gibt keine Statusleiste
             if (!Punkt.MP02) ruhig(z, Punkt.ruheHinweise(Start.this)); // andere Telefone: die hohe Seite ruhig fuellen

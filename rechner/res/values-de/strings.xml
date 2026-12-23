@@ -12,4 +12,5 @@
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
     <string name="common_home">Zuhause</string>
+    <string name="divide_by_zero">Durch 0 geht nicht</string>
 </resources>

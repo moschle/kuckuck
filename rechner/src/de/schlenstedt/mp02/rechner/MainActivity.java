@@ -79,19 +79,22 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void gleich() {
         String e = ergebnis(formel);
+        if (durchNull) { Punkt.toast(this, getString(R.string.divide_by_zero)); return; }
         if (e == null || !hatRechnung(formel)) return;
         letzte = formel; formel = e;
     }
 
     static boolean hatRechnung(String f) {
-        for (int i = 1; i < f.length(); i++) if (OPS.indexOf(f.charAt(i)) >= 0 || f.charAt(i) == '%' || f.charAt(i) == '(') return true;
+        for (int i = 1; i < f.length(); i++) if (OPS.indexOf(f.charAt(i)) >= 0 && f.charAt(i - 1) != 'E' || f.charAt(i) == '%' || f.charAt(i) == '(') return true;
         return f.startsWith("(");
     }
 
     // ---------- Rechnen: Punkt vor Strich, Klammern, Prozent ----------
     String s; int pos;
+    boolean durchNull;
 
     String ergebnis(String f) {
+        durchNull = false;
         if (f.isEmpty()) return null;
         try {
             s = f; pos = 0;
@@ -99,7 +102,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (pos < s.length()) return null;
             v = v.round(new MathContext(12, RoundingMode.HALF_UP)).stripTrailingZeros();
             String t = v.toPlainString();
-            return t.length() > 16 ? v.toString() : t;
+            if (t.length() > 16) t = v.toString().replace("E+", "E");
+            return t.replace('-', '−');   // dasselbe Minus wie auf der Taste, damit man weiterrechnen kann
         } catch (Exception e) { return null; }
     }
 
@@ -119,6 +123,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             char o = s.charAt(pos);
             if (o != '(') pos++;
             BigDecimal r = teil();
+            if (o == '÷' && r.signum() == 0) { durchNull = true; throw new ArithmeticException(); }
             v = o == '÷' ? v.divide(r, 20, RoundingMode.HALF_UP) : v.multiply(r);
         }
         return v;
@@ -133,7 +138,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         } else {
             int a = pos;
             while (pos < s.length() && (Character.isDigit(s.charAt(pos)) || s.charAt(pos) == '.')) pos++;
-            v = new BigDecimal(s.substring(a, pos));
+            if (pos > a && pos < s.length() && s.charAt(pos) == 'E') {   // sehr grosse und kleine Ergebnisse: 1E17
+                pos++;
+                if (pos < s.length() && s.charAt(pos) == '−') pos++;
+                while (pos < s.length() && Character.isDigit(s.charAt(pos))) pos++;
+            }
+            v = new BigDecimal(s.substring(a, pos).replace('−', '-'));
         }
         while (pos < s.length() && s.charAt(pos) == '%') { pos++; v = v.movePointLeft(2); }
         return v;

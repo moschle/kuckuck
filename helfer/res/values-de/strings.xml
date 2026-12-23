@@ -60,7 +60,7 @@
     <string name="sms_server">SMS auf den eigenen Server</string>
     <string name="report_home">Zuhause melden</string>
     <string name="report_home_connect">Erst mit dem WLAN zu Hause verbinden</string>
-    <string name="sms_saved">%1$d SMS in Download gesichert (für alle Apps lesbar)</string>
+    <string name="sms_saved">%1$d SMS in Download, lesbar für alle Apps</string>
     <string name="clock_unreachable">Uhr nicht erreichbar</string>
     <string name="alarms_not_installed">Wecker nicht installiert</string>
     <string name="csv_header">Datum;Richtung;Nummer;Text</string>

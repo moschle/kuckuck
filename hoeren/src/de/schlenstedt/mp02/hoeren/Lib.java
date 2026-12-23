@@ -325,7 +325,7 @@ final class Lib {
             }
         }
         try { save(c, out); } catch (Exception e) { return c.getString(R.string.save_failed); }
-        return fail == 0 ? "" : c.getString(R.string.feeds_unreachable, fail);
+        return fail == 0 ? "" : c.getResources().getQuantityString(R.plurals.feeds_unreachable, fail, fail);
     }
 
     static String safe(String s) {

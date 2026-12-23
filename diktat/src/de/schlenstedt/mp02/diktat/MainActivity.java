@@ -25,7 +25,7 @@ import java.util.Locale;
 /**
  * Diktiergeraet im Stil des Punkt-Menues. Aufnahmen landen als .m4a in /sdcard/Sprachnotizen (per USB am Mac lesbar).
  * Liste: erste Zeile „Neue Aufnahme“, darunter die Aufnahmen (neueste oben). Punkt = aufnehmen bzw. abspielen,
- * 0 zweimal = Aufnahme loeschen. Waehrend der Aufnahme: Punkt = beenden, 5 = Pause/weiter.
+ * 0 = Aufnahme loeschen (mit Rueckfrage). Waehrend der Aufnahme: Punkt = beenden, 5 = Pause/weiter.
  * Akku: Sprachqualitaet (AAC, 16 kHz, mono, 32 kbit/s); der Bildschirm darf ausgehen – die Aufnahme laeuft weiter.
  */
 public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
@@ -39,7 +39,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     MediaPlayer play;
     File aktuell;
     long start, pausiert, pauseSeit;
-    boolean pause, loeschen;
+    boolean pause;
+    File frage; // Rueckfrage „Aufnahme loeschen?“, null = Liste
+    int stelle;
 
     final Runnable tick = new Runnable() {
         @Override public void run() { anzeige.invalidate(); if (rec != null || play != null) h.postDelayed(this, 500); }
@@ -69,7 +71,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         else h.post(tick);
     }
 
-    @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); } // Aufnahme laeuft weiter
+    @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); if (frage != null) fill(stelle); } // Aufnahme laeuft weiter
 
     @Override protected void onDestroy() { stopRec(); stopPlay(); super.onDestroy(); }
 
@@ -81,13 +83,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void fill(int sel) {
+        frage = null;
         List<Punkt.Item> it = new ArrayList<>();
         it.add(new Punkt.Item(getString(R.string.new_recording), null, null));
         SimpleDateFormat df = new SimpleDateFormat(getString(R.string.date_time_pattern), Locale.getDefault());
         for (File f : dateien()) it.add(new Punkt.Item(df.format(new Date(f.lastModified())), dauer(f) + " · " + (f.length() / 1024) + " KB", f));
         liste.set(it, sel);
-        liste.hint = it.size() > 1 ? getString(R.string.hint_0_twice_delete) : ""; // Tastenhinweis
-        if (loeschen) liste.status(getString(R.string.again_0_delete));   // Bestaetigung: immer sichtbar
+        liste.hint = it.size() > 1 ? getString(R.string.hint_0_delete) : ""; // Tastenhinweis
         liste.invalidate();
     }
 
@@ -120,7 +122,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void stopRec() {
         if (rec == null) return;
-        try { rec.stop(); } catch (Exception e) { if (aktuell != null && !aktuell.delete()) aktuell.deleteOnExit(); } // zu kurz: verwerfen
+        try { rec.stop(); } catch (Exception e) { liste.status(getString(R.string.too_short)); if (aktuell != null && !aktuell.delete()) aktuell.deleteOnExit(); } // zu kurz: verwerfen
         rec.release(); rec = null;
         Laeuft.aus(this);
     }
@@ -152,14 +154,22 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void stopPlay() { if (play != null) { try { play.release(); } catch (Exception ignored) { } play = null; } }
 
+    /** Zeile der zuletzt aufgenommenen oder gehoerten Datei: dort steht die Auswahl danach, nicht wieder auf „Neue Aufnahme“. */
+    int wo() {
+        File[] f = dateien();
+        for (int i = 0; i < f.length; i++) if (f[i].equals(aktuell)) return i + 1;
+        return 0;
+    }
+
     void zeige(boolean laufend) {
         anzeige.setVisibility(laufend ? View.VISIBLE : View.GONE);
         liste.setVisibility(laufend ? View.GONE : View.VISIBLE);
-        if (laufend) { anzeige.requestFocus(); h.post(tick); } else { liste.requestFocus(); fill(0); }
+        if (laufend) { anzeige.requestFocus(); h.post(tick); } else { liste.requestFocus(); fill(wo()); }
     }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (anzeige.getVisibility() == View.VISIBLE) {
+            if (c == KeyEvent.KEYCODE_5 && e.getRepeatCount() > 0) return true;   // gehalten: nur einmal
             switch (c) {
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_BACK:
                     if (rec != null) stopRec(); else stopPlay();
@@ -174,7 +184,19 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 default: return super.onKeyDown(c, e);
             }
         }
-        if (c != KeyEvent.KEYCODE_0 && loeschen) { loeschen = false; liste.status(""); } // Rueckfrage verfaellt
+        if (frage != null) {
+            switch (c) {
+                case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_BACK: {
+                    boolean ja = c != KeyEvent.KEYCODE_BACK && liste.selected() == 1, weg = ja && frage.delete();
+                    fill(weg ? Math.min(stelle, liste.size()) : stelle);
+                    if (ja) liste.status(getString(weg ? R.string.deleted : R.string.delete_failed));
+                    return true;
+                }
+                default: return super.onKeyDown(c, e);
+            }
+        }
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
@@ -187,8 +209,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             case KeyEvent.KEYCODE_0: {
                 Punkt.Item it = liste.current();
                 if (it == null || it.tag == null) return true;
-                if (loeschen) { loeschen = false; boolean weg = ((File) it.tag).delete(); fill(Math.max(0, liste.selected() - 1)); if (!weg) liste.status(getString(R.string.delete_failed)); }
-                else { loeschen = true; fill(liste.selected()); }
+                stelle = liste.selected();
+                frage = (File) it.tag;
+                liste.fragen(getString(R.string.delete_q), null, null);
                 return true;
             }
             default: return super.onKeyDown(c, e);
