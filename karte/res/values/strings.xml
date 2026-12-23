@@ -59,14 +59,12 @@
     <string name="stops">stops</string>
     <string name="departures">departures</string>
     <string name="removed">Removed</string>
-    <string name="press_0_again_remove">Press 0 again to remove</string>
-    <string name="press_0_again_delete">Press 0 again = delete route</string>
     <string name="mode_now_transit">Mode: bus and train</string>
     <string name="mode_now_walk">Mode: on foot</string>
     <string name="hint_results">Dot menu · 0 save as home · # search</string>
-    <string name="hint_recent">Dot menu · 0 twice remove · # search</string>
+    <string name="hint_recent">Dot menu · 0 remove · # search</string>
     <string name="hint_trips">4 earlier · 6 later · 5 return trip</string>
-    <string name="hint_favs">Dot departures · 0 twice remove · # search</string>
+    <string name="hint_favs">Dot departures · 0 remove · # search</string>
     <string name="common_no_access">No access</string>
     <string name="common_no_gps">No GPS</string>
     <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
@@ -74,7 +72,7 @@
     <string name="common_locating_unreachable">Location service unreachable</string>
     <string name="common_no_connection">No connection</string>
     <string name="common_home">Home</string>
-    <string name="setup_home_hint">Type your address, then Dot to search</string>
+    <string name="setup_home_hint">Your home address</string>
     <string name="setup_home_pick">Choose your home, then press 0 to save it</string>
     <string name="stop_plain">Stop</string>
     <string name="buy_ticket">Buy ticket</string>
@@ -114,4 +112,9 @@
     <string name="region_russia">Russia</string>
     <string name="region_china">China</string>
     <string name="maps_broken">File damaged, please load again</string>
+    <string name="remove_recent_q">Remove destination?</string>
+    <string name="remove_stop_q">Remove stop?</string>
+    <string name="remove_map_q">Remove map?</string>
+    <string name="cancel_loading_q">Stop loading?</string>
+    <string name="delete_route_q">Delete route?</string>
 </resources>
