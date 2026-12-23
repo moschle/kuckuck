@@ -13,45 +13,40 @@ Die Apps folgen der Sprache des Telefons (Deutsch oder Englisch), der Einrichtun
 **Startbildschirm, Telefon, Nachrichten**
 
 <table>
-<tr><td><img src="site/bilder/start.png" width="200" alt="Startbildschirm"><br><sub>Startbildschirm</sub></td><td><img src="site/bilder/menue.png" width="200" alt="Menü"><br><sub>Menü</sub></td><td><img src="site/bilder/status.png" width="200" alt="Statusmenü"><br><sub>Statusmenü</sub></td><td><img src="site/bilder/start_musik.png" width="200" alt="Musik läuft: lang 4, 5, 6 steuern sie"><br><sub>Musik läuft: lang 4, 5, 6 steuern sie</sub></td></tr>
-<tr><td><img src="site/bilder/telefon.png" width="200" alt="Anrufliste"><br><sub>Anrufliste</sub></td><td><img src="site/bilder/gespraech.png" width="200" alt="Im Gespräch"><br><sub>Im Gespräch</sub></td><td><img src="site/bilder/faden.png" width="200" alt="Nachrichten"><br><sub>Nachrichten</sub></td><td><img src="site/bilder/kontakte.png" width="200" alt="Kontakte"><br><sub>Kontakte</sub></td></tr>
+<tr><td><img src="site/bilder/start.png" width="200" alt="Startbildschirm"><br><sub>Startbildschirm</sub></td><td><img src="site/bilder/menue.png" width="200" alt="Menü"><br><sub>Menü</sub></td><td><img src="site/bilder/telefon.png" width="200" alt="Anrufliste"><br><sub>Anrufliste</sub></td><td><img src="site/bilder/faden.png" width="200" alt="Nachrichten"><br><sub>Nachrichten</sub></td></tr>
 </table>
 
 **Kalender, Uhr, Notizen**
 
 <table>
-<tr><td><img src="site/bilder/kalender.png" width="200" alt="Kalender"><br><sub>Kalender</sub></td><td><img src="site/bilder/kalender_tag.png" width="200" alt="Tag"><br><sub>Tag</sub></td><td><img src="site/bilder/uhr.png" width="200" alt="Uhr"><br><sub>Uhr</sub></td><td><img src="site/bilder/morgen.png" width="200" alt="Guten Morgen"><br><sub>Guten Morgen</sub></td></tr>
-<tr><td><img src="site/bilder/schlafenszeit.png" width="200" alt="Schlafenszeit"><br><sub>Schlafenszeit</sub></td><td><img src="site/bilder/weltuhr.png" width="200" alt="Weltuhr"><br><sub>Weltuhr</sub></td><td><img src="site/bilder/notizen.png" width="200" alt="Notizen"><br><sub>Notizen</sub></td><td><img src="site/bilder/rechner.png" width="200" alt="Rechner"><br><sub>Rechner</sub></td></tr>
+<tr><td><img src="site/bilder/kalender.png" width="200" alt="Kalender"><br><sub>Kalender</sub></td><td><img src="site/bilder/kalender_tag.png" width="200" alt="Tag"><br><sub>Tag</sub></td><td><img src="site/bilder/alarm.png" width="200" alt="Uhr"><br><sub>Uhr</sub></td><td><img src="site/bilder/notizen.png" width="200" alt="Notizen"><br><sub>Notizen</sub></td></tr>
 </table>
 
 **Unterwegs**
 
 <table>
-<tr><td><img src="site/bilder/karte.png" width="200" alt="Karte"><br><sub>Karte</sub></td><td><img src="site/bilder/verbindungen.png" width="200" alt="Verbindungen"><br><sub>Verbindungen</sub></td><td><img src="site/bilder/fahrt.png" width="200" alt="Mit Bus und Bahn"><br><sub>Mit Bus und Bahn</sub></td><td><img src="site/bilder/wetter.png" width="200" alt="Wetter"><br><sub>Wetter</sub></td></tr>
-<tr><td><img src="site/bilder/wetter_tage.png" width="200" alt="10 Tage"><br><sub>10 Tage</sub></td><td><img src="site/bilder/tickets.png" width="200" alt="Tickets"><br><sub>Tickets</sub></td><td><img src="site/bilder/kontrolle.png" width="200" alt="Fahrkartenkontrolle: * lang"><br><sub>Fahrkartenkontrolle: * lang</sub></td><td><img src="site/bilder/codes.png" width="200" alt="Zwei-Faktor-Codes"><br><sub>Zwei-Faktor-Codes</sub></td></tr>
+<tr><td><img src="site/bilder/karte.png" width="200" alt="Karte"><br><sub>Karte</sub></td><td><img src="site/bilder/verbindungen.png" width="200" alt="Verbindungen"><br><sub>Verbindungen</sub></td><td><img src="site/bilder/wetter.png" width="200" alt="Wetter"><br><sub>Wetter</sub></td><td><img src="site/bilder/kontrolle.png" width="200" alt="Fahrkartenkontrolle: * lang"><br><sub>Fahrkartenkontrolle: * lang</sub></td></tr>
 </table>
 
 **Hören, lernen, zur Ruhe kommen**
 
 <table>
-<tr><td><img src="site/bilder/hoeren.png" width="200" alt="Hören"><br><sub>Hören</sub></td><td><img src="site/bilder/wiedergabe.png" width="200" alt="Wiedergabe"><br><sub>Wiedergabe</sub></td><td><img src="site/bilder/farbe_schwarz_bernstein.png" width="200" alt="Diktat"><br><sub>Diktat</sub></td><td><img src="site/bilder/atmen.png" width="200" alt="Atmen"><br><sub>Atmen</sub></td></tr>
-<tr><td><img src="site/bilder/klang.png" width="200" alt="Klangraum mit Timer"><br><sub>Klangraum mit Timer</sub></td><td><img src="site/bilder/anki_stapel.png" width="200" alt="Anki: Stapel"><br><sub>Anki: Stapel</sub></td><td><img src="site/bilder/anki_karte.png" width="200" alt="Anki: Karte"><br><sub>Anki: Karte</sub></td><td><img src="site/bilder/chat_faden.png" width="200" alt="Chat (eigener Server)"><br><sub>Chat (eigener Server)</sub></td></tr>
+<tr><td><img src="site/bilder/wiedergabe.png" width="200" alt="Hören"><br><sub>Hören</sub></td><td><img src="site/bilder/farbe_schwarz_bernstein.png" width="200" alt="Diktat"><br><sub>Diktat</sub></td><td><img src="site/bilder/atmen.png" width="200" alt="Atmen"><br><sub>Atmen</sub></td><td><img src="site/bilder/anki.png" width="200" alt="Anki"><br><sub>Anki</sub></td></tr>
 </table>
 
 **Einstellungen und Farben**
 
 <table>
-<tr><td><img src="site/bilder/einstellungen.png" width="200" alt="Einstellungen"><br><sub>Einstellungen</sub></td><td><img src="site/bilder/helligkeit.png" width="200" alt="Helligkeit"><br><sub>Helligkeit</sub></td><td><img src="site/bilder/menue_gruen_weiss.png" width="200" alt="Punkt-Grün"><br><sub>Punkt-Grün</sub></td><td><img src="site/bilder/menue_schwarz_bernstein.png" width="200" alt="Schwarz"><br><sub>Schwarz</sub></td></tr>
-<tr><td><img src="site/bilder/menue_hell.png" width="200" alt="Hell"><br><sub>Hell</sub></td><td><img src="site/bilder/farbe_hell.png" width="200" alt="Hell, Signal grün"><br><sub>Hell, Signal grün</sub></td><td><img src="site/bilder/farbe_schwarz_gruen.png" width="200" alt="Schwarz, Signal grün"><br><sub>Schwarz, Signal grün</sub></td><td><img src="site/bilder/farbe_schwarz_blau.png" width="200" alt="Schwarz, Signal blau"><br><sub>Schwarz, Signal blau</sub></td></tr>
+<tr><td><img src="site/bilder/einstellungen.png" width="200" alt="Einstellungen"><br><sub>Einstellungen</sub></td><td><img src="site/bilder/helligkeit.png" width="200" alt="Helligkeit"><br><sub>Helligkeit</sub></td><td><img src="site/bilder/menue_gruen_weiss.png" width="200" alt="Farbton wie bei Punkt"><br><sub>Farbton wie bei Punkt</sub></td><td><img src="site/bilder/menue_hell.png" width="200" alt="Hell"><br><sub>Hell</sub></td></tr>
 </table>
 
 **Auf anderen Android-Tastentelefonen** (Vorschau, dieselben Apps im selben Satz):
 
-<table><tr><td><img src="site/bilder/andere/de_720x1280_ruhe.png" width="150" alt="Ruhebildschirm 720×1280"><br><sub>Ruhebildschirm 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_menue.png" width="150" alt="Menü 720×1280"><br><sub>Menü 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_kalender.png" width="150" alt="Kalender 720×1280"><br><sub>Kalender 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_wetter.png" width="150" alt="Wetter 720×1280"><br><sub>Wetter 720×1280</sub></td></tr></table>
+<table><tr><td><img src="site/bilder/andere/de_720x1280_kalender.png" width="150" alt="Kalender 720×1280"><br><sub>Kalender 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_wetter.png" width="150" alt="Wetter 720×1280"><br><sub>Wetter 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_wiedergabe.png" width="150" alt="Hören 720×1280"><br><sub>Hören 720×1280</sub></td><td><img src="site/bilder/andere/de_720x1280_ruhe.png" width="150" alt="Ruhebildschirm 720×1280"><br><sub>Ruhebildschirm 720×1280</sub></td></tr></table>
 
-<table><tr><td><img src="site/bilder/andere/de_640x960_ruhe.png" width="170" alt="Ruhebildschirm 640×960"><br><sub>Ruhebildschirm 640×960</sub></td><td><img src="site/bilder/andere/de_640x960_tickets.png" width="170" alt="Tickets 640×960"><br><sub>Tickets 640×960</sub></td><td><img src="site/bilder/andere/de_640x960_karte.png" width="170" alt="Karte 640×960"><br><sub>Karte 640×960</sub></td></tr></table>
+<table><tr><td><img src="site/bilder/andere/de_640x960_menue.png" width="150" alt="Menü 640×960"><br><sub>Menü 640×960</sub></td><td><img src="site/bilder/andere/de_640x960_kalender.png" width="150" alt="Kalender 640×960"><br><sub>Kalender 640×960</sub></td><td><img src="site/bilder/andere/de_640x960_wetter.png" width="150" alt="Wetter 640×960"><br><sub>Wetter 640×960</sub></td><td><img src="site/bilder/andere/de_640x960_atmen.png" width="150" alt="Atmen 640×960"><br><sub>Atmen 640×960</sub></td></tr></table>
 
-<table><tr><td><img src="site/bilder/andere/de_480x640_ruhe.png" width="190" alt="Ruhebildschirm 480×640"><br><sub>Ruhebildschirm 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_menue.png" width="190" alt="Menü 480×640"><br><sub>Menü 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_telefon.png" width="190" alt="Anrufliste 480×640"><br><sub>Anrufliste 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_wiedergabe.png" width="190" alt="Wiedergabe 480×640"><br><sub>Wiedergabe 480×640</sub></td></tr></table>
+<table><tr><td><img src="site/bilder/andere/de_480x640_ruhe.png" width="150" alt="Ruhebildschirm 480×640"><br><sub>Ruhebildschirm 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_menue.png" width="150" alt="Menü 480×640"><br><sub>Menü 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_telefon.png" width="150" alt="Anrufliste 480×640"><br><sub>Anrufliste 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_wiedergabe.png" width="150" alt="Hören 480×640"><br><sub>Hören 480×640</sub></td></tr></table>
 
 ## Überblick
 Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.2.1** (22.12.2026)
