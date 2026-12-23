@@ -71,5 +71,6 @@
     <string name="storno_unklar">Nicht bestätigt</string>
     <string name="storno_betrag">Stornieren? %1$s zurück</string>
     <string name="code_zu_gross">Der Code passt hier nicht ganz ins Bild</string>
+    <string name="kein_storno">Stornieren nicht möglich</string>
     <string name="checkin_frueh">Check-in noch nicht möglich</string>
 </resources>

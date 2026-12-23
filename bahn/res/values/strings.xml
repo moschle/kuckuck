@@ -71,5 +71,6 @@
     <string name="storno_unklar">Not confirmed</string>
     <string name="storno_betrag">Cancel? %1$s back</string>
     <string name="code_zu_gross">The code does not fit on this screen</string>
+    <string name="kein_storno">Cannot be cancelled</string>
     <string name="checkin_frueh">Check-in not possible yet</string>
 </resources>

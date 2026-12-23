@@ -483,6 +483,7 @@ public class Dienst extends AccessibilityService {
     }
     long stornoSeit; boolean schalterDa;   // wann „Ja“ zum Stornieren kam; der einzige Schalter der Seite ist umgelegt
     /** Seite „Stornierung“: was es zurueck gibt, bis wann und wohin. Ist nur eine Fahrkarte da, waehlt die App sie selbst; storniert wird erst nach der Rueckfrage. */
+    long ohneStorno;
     boolean storno(AccessibilityNodeInfo w, List<Ziel> z) {
         long ms = android.os.SystemClock.uptimeMillis();
         if (stornoSeit > 0) {
@@ -505,6 +506,14 @@ public class Dienst extends AccessibilityService {
             boolean knopf = false; for (Ziel x : z) if (x.n != null) knopf |= !beginnt(x.alles, "Schließen", "Close", "Zurück", "Back");
             if (ms - stornoSeit < 3000 || !knopf && ms - stornoSeit < 30000) { unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(800); return true; }
             stornoSeit = 0;
+        }
+        if (stornoSeit == 0 && suche(w, "stornoErrorContainer") != null && Pattern.compile("Stornierung nicht möglich|cancellation (is )?not possible|cannot be cancel", Pattern.CASE_INSENSITIVE).matcher(alles(w)).find()) {   // etwa beim Sparpreis: sagen und zurueck zur Fahrt
+            unterwegs = true; mehr = false; zeige(new ArrayList<>(), null, 0); liste.invalidate();
+            if (ms - ohneStorno > 4000) {
+                ohneStorno = ms; sage(getString(R.string.kein_storno));
+                for (Ziel x : z) if (x.n != null && x.alles.matches("Zurück zur Reise|Back to (the )?(trip|journey)|Schließen|Close")) { AccessibilityNodeInfo n = x.n; h.postDelayed(() -> { n.performAction(AccessibilityNodeInfo.ACTION_CLICK); nachher(800); }, 1200); break; }
+            }
+            nachher(2200); return true;
         }
         List<AccessibilityNodeInfo> s = new ArrayList<>(), b = new ArrayList<>(), i = new ArrayList<>(), v = new ArrayList<>();
         alle(w, "stornoKonditionSwitch", s); alle(w, "stornoErstattungsbetrag", b); alle(w, "stornoKonditionDescription", i); alle(w, "stornoHeaderFromTo", v);
