@@ -1594,7 +1594,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     p.setColor(Punkt.FG); c.drawCircle(x, y, 2.5f * k, p);
                 }
             }
-            p.setTypeface(Typeface.create(Punkt.FONT, Typeface.BOLD));
+            p.setTypeface(Punkt.fett());
             for (Leg g : fahrt.legs) {
                 if (g.fuss() || g.form.isEmpty()) continue;
                 double[] m = g.form.get(g.form.size() / 2);
@@ -1634,7 +1634,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
         final float k;
-        final Typeface font = Punkt.FONT, bold = Typeface.create(Punkt.FONT, Typeface.BOLD);
+        final Typeface font = Punkt.FONT, bold = Punkt.fett();
 
         Tafel(Context c) { super(c); k = Punkt.scale(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); }
 

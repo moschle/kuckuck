@@ -12,7 +12,7 @@ Punkt = öffnen · Zurück oder „Später“ = überspringen · nach der Rückk
 
 ## Text schreiben (TT9)
 Die Tasten sind die von Punkts eigener Tastatur.
-- **Sternchen:** Tafel mit Sonderzeichen. Jede Taste schreibt das Zeichen auf ihrem Platz, Sternchen blättert, hoch/runter und Punkt wählen, Zurück schließt. Lang: Emojis.
+- **Sternchen:** Tafel mit Sonderzeichen. Jede Taste schreibt das Zeichen auf ihrem Platz, Sternchen blättert, hoch/runter und Punkt wählen, Zurück schließt. Lang: Emojis. Die neueren (🙂 🤣 🤔 🥰 …) stehen hinter Punkts Emojis; auf der ersten Seite führt hoch direkt ans Ende.
 - **Raute:** beim Schreiben groß und klein, nur für dieses Wort (in abc für diesen Buchstaben). Ist nichts angefangen: Worterkennung, abc, 123. Lang: Sprache wechseln.
 - **0:** Leerzeichen; zweimal schnell nach einem Wort: Punkt und Leerzeichen. **1:** Satzzeichen, mehrfach drücken.
 - **Ziffer lang:** die Ziffer selbst. **Hoch/runter:** Vorschlag wählen, **Punkt** nimmt ihn an. **Zurück:** ein Zeichen löschen, lang alles.

@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Neu – Emojis:** 81 neuere Emojis (🙂 🤣 🤔 🥰 🤷 🤝 🧡 …), einfarbig in der Art von Punkts Emojis gezeichnet, in allen eigenen Apps und in der Tafel der Tastatur. Hauttöne werden weggelassen. In fremden Apps fehlen sie auf dem MP02 weiter.
 - **Neu – Bahn:** Fahrten, D-Ticket, BahnCard und Komfort Check-in als Listen, gelesen aus dem unveränderten DB Navigator (muss installiert sein). In Karten steht bei Verbindungen „Ticket kaufen“. Vor jedem Kauf fragt die App nach. Die Ticketkontrolle zeigt das D-Ticket damit direkt aus dem DB Navigator. Nicht im Paket, nur über `einrichten.sh`.
 - **Geändert – Abstände:** Player, Atemkreis, Wetter und Fahrkartenkontrolle haben eine linke Kante, gleichmäßige Abstände und höchstens zwei Größen für den Text; der Atemkreis berührt die Zeile darüber nicht mehr, der Code zur Kontrolle steht mittig. Auf hohen Bildschirmen strecken sich Kalender und Wetter nicht mehr: Unter dem Monat stehen die Termine des gewählten Tags, unter der Kurve die nächsten Tage.
 - **Behoben – Nachrichten, Chat:** Die Uhrzeit im Verlauf folgt der Einstellung für 12 oder 24 Stunden.
