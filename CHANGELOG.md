@@ -25,6 +25,7 @@
 - **More robust:** hint about charge-only cables while waiting for the phone; `vdexExtractor` is built from source if it is missing; the test install waits for the phone to settle and has a time limit.
 - **Docs:** "Learnt on a second MP02" in SYSTEM-GUIDE.md / ANLEITUNG-SYSTEM.md.
 - **New (MP02, experimental, only when explicitly chosen):** full data storage after going back. Android 8.1 creates /data with only 1.6 GB instead of 13 GB after an erase. `speicher.sh bauen` has the phone build an empty file system of full size with its own make_f2fs, and `zurueck.sh` flashes it when you answer FULL. Done by hand on one MP02; the procedure as a whole has not yet run on any device. A factory reset does not help (SYSTEM-GUIDE.md).
+- **Changed (MP02, battery):** the installer (Settings step) switches off three Punkt services that only cost battery: the updater SystemFota (`com.dtinfo.tools`, woke the phone about every 67 minutes, and an update would overwrite the unlocked system), ANT and the unread counter of Punkt's old home screen. It also logs less (`persist.log.tag I`). `deinstallieren.sh` switches everything back on. Measured on one MP02: the updater's wakeup is gone after the change.
 
 ## 2.2.1 – 22 Dec 2026
 - **Fixed (MP02, important):** `zurueck.sh` only erased cache. The MP02 does not create cache itself, so the start then stayed on the first Punkt picture. cache is now recreated as ext4 and read back.
