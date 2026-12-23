@@ -78,11 +78,15 @@ public class Dienst extends AccessibilityService {
     long gedrueckt;
     long aufTicket;             // seit wann der Reiter „Ticket“ einer Fahrt laedt; -1 = vergeblich, 0 = nicht dort
     Punkt.Liste liste;
+    Karte huelle;               // unser Fenster: die Liste oder die Fahrkarte
     WindowManager.LayoutParams lp;
 
     @Override protected void onServiceConnected() { da = this; lauschen(false); }
     @Override public void onDestroy() { da = null; weg(); hell(false); super.onDestroy(); }
     @Override public void onInterrupt() { }
+
+    /** Kurzer Hinweis. Ein Toast laege unter unserem Fenster und stuende hochkant. */
+    void sage(String text) { if (huelle != null) huelle.sage(text); else Punkt.toast(this, text); }
 
     void lauschen(boolean an) {
         AccessibilityServiceInfo i = getServiceInfo();
@@ -92,11 +96,11 @@ public class Dienst extends AccessibilityService {
     }
 
     void auftrag(int w) {
-        meldungDa = false; kaufSeit = 0; zahlungGedrueckt = false; selbstGewaehlt = false; rueck = null; anker = null; nurVerbindungen = false; if (w != MainActivity.FAHRTEN) { neueFahrt = null; vonKarten = false; }
+        tippVersuche = 0; zumTicket = 0; stornoFahrt = null; zweites = false; stornoGefragt = false; abgelehnt = false; stornoSeit = 0; schalterDa = false; meldungDa = false; kaufSeit = 0; zahlungGedrueckt = false; selbstGewaehlt = false; rueck = null; anker = null; nurVerbindungen = false; if (w != MainActivity.FAHRTEN) { neueFahrt = null; vonKarten = false; }
         angebote.clear(); name = null; bedingungen = null; reisen.clear(); vergangene = false; plan = false; mehr = false; offen = null; zahlseite = false; angaben = false;
-        was = w; oben = false; schwung = 0; aufTicket = 0; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
+        was = w; oben = false; schwung = 0; aufTicket = 0; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; steht = false; fremdVersuche = 0; anmeldung = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
         startet = true; gesagt = false;
-        weg(); hell(false);
+        haengt = false; hell(false);   // das Fenster bleibt, nur leer
         // Liste gleich davor, mit Punkt: Der Kaltstart dauert am MP02 um die 12 s. Ohne ein Fenster, das Tasten annimmt,
         // beendet Android den DB Navigator nach 5 s als „reagiert nicht“, sobald jemand eine Taste drueckt.
         hin(); liste.invalidate();
@@ -116,8 +120,9 @@ public class Dienst extends AccessibilityService {
         meldungDa = false;
         if (kaufSeit > 0) { kaufSeit = 0; Punkt.toast(this, getString(R.string.kauf_unklar)); }
         was = -1; fragtNach = null; h.removeCallbacks(neu); faellig = 0;
-        lauschen(false); weg(); hell(false);
-        if (paket == null) return;
+        hell(false);
+        if (paket == null) { weg(); lauschen(false); return; }
+        zeilen = new ArrayList<>(); abbauSeit = android.os.SystemClock.uptimeMillis(); h.removeCallbacks(abbau); h.postDelayed(abbau, 300);
         Intent i = getPackageManager().getLaunchIntentForPackage(paket);
         // SINGLE_TOP: Karten kommt so zurueck, wie es war, egal womit es geoeffnet wurde
         if (i != null) startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
@@ -132,44 +137,58 @@ public class Dienst extends AccessibilityService {
 
     // ---------------------------------------------------------------- Fenster
 
-    void hin() {
-        // Quer erst, wenn es etwas zu lesen gibt: Jedes Drehen kostet am MP02 Sekunden, und der Punkt steht so oder so in der Mitte
-        int lage = startet || aufTicket > 0 || tippt != null || was != MainActivity.KAUF && !gesprungen
-            ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
-        if (haengt && lp.screenOrientation != lage) weg();   // neu anhaengen: beim blossen Aendern dreht Android nicht
-        if (haengt) return;
-        zeilen = new ArrayList<>();   // die neue Liste ist leer: OK darf nichts von vorher druecken
+    /**
+     * Vom Auftrag bis zum Verlassen liegt immer unser Fenster vor dem DB Navigator, und es wird dazwischen nie abgehaengt. Der
+     * Bildschirm bleibt dabei hochkant, wie der DB Navigator ihn haben will; unsere Seiten stehen gedreht darin (Karte). Frueher
+     * drehte er sich fuer die Liste: das kostete am MP02 jedes Mal Sekunden, und dabei sah man die Originalapp.
+     */
+    void anhaengen() {
+        h.removeCallbacks(abbau);
+        if (huelle != null) return;
         liste = new Punkt.Liste(this) {
-            @Override public boolean onKeyDown(int c, KeyEvent e) { return taste(c, e) || super.onKeyDown(c, e); }
             final android.graphics.Paint pp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(android.graphics.Canvas c) {
                 super.onDraw(c);
                 if (unterwegs) { float k = Punkt.scale(getContext()); Punkt.puls(c, pp, getWidth() / 2f, getHeight() / 2f, k); postInvalidateDelayed(50); }
             }
-            @Override public boolean onKeyUp(int c, KeyEvent e) { return c == KeyEvent.KEYCODE_BACK || super.onKeyUp(c, e); }
         };
-        liste.setFocusableInTouchMode(true);
-        liste.setBackgroundColor(Punkt.BG);
+        huelle = new Karte(this, liste);
+        // Durchscheinend, obwohl alles schwarz ist: Hinter einem deckenden Fenster baut der DB Navigator den Code nicht auf
         lp = new WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_FULLSCREEN, PixelFormat.OPAQUE);
-        lp.screenOrientation = lage;
-        ((WindowManager) getSystemService(WINDOW_SERVICE)).addView(liste, lp);
-        liste.requestFocus();
-        haengt = true; alt = "";
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_FULLSCREEN | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
+        ((WindowManager) getSystemService(WINDOW_SERVICE)).addView(huelle, lp);
+        huelle.requestFocus();
         tastatur(false);
     }
+    /** Die Liste zeigen. */
+    void hin() {
+        anhaengen();
+        if (haengt) return;
+        zeilen = new ArrayList<>(); liste.set(zeilen, 0);   // OK darf nichts von vorher druecken
+        huelle.zeigeCode(false); haengt = true; alt = "";
+    }
+    /** Die Fahrkarte zeigen: alles schwarz bis auf den Code. Solange seine Lage nicht feststeht, laeuft der Punkt. */
+    void verdeckt() { anhaengen(); huelle.zeigeCode(true); haengt = false; alt = ""; }
 
     void weg() {
-        if (!haengt) return;
-        try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeViewImmediate(liste); } catch (Exception ignored) { }
-        haengt = false; alt = "";
+        h.removeCallbacks(abbau);
+        if (huelle == null) return;
+        try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeViewImmediate(huelle); } catch (Exception ignored) { }
+        huelle = null; haengt = false; alt = "";
         tastatur(true);
     }
+    /** Erst gehen, wenn die naechste App wirklich da ist, sonst blitzt der DB Navigator auf. */
+    long abbauSeit;
+    final Runnable abbau = new Runnable() { @Override public void run() {
+        AccessibilityNodeInfo w = fenster(); String q = w == null ? "" : s(w.getPackageName());
+        if (was < 0 && (q.isEmpty() || q.equals(MainActivity.DB)) && android.os.SystemClock.uptimeMillis() - abbauSeit < 5000) { h.postDelayed(this, 150); return; }
+        if (was < 0) { weg(); lauschen(false); }
+    } };
 
     void fokus(boolean an) {
-        if (!haengt) return;
+        if (huelle == null) return;
         if (an) lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; else lp.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
-        ((WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(liste, lp);
+        ((WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(huelle, lp);
     }
 
     // ---------------------------------------------------------------- Lesen
@@ -236,17 +255,18 @@ public class Dienst extends AccessibilityService {
         if (MainActivity.DB.equals(paket)) { if (startet) { startet = false; begonnenDb = android.os.SystemClock.uptimeMillis(); } }
         else if (startet) {
             if (seitBeginn() < (paket.isEmpty() || paket.equals(getPackageName()) ? 40000 : 8000)) {   // am MP02 steht der Bildschirm davor noch Sekunden da
-                if (seitBeginn() > 4000 && !gesagt) { gesagt = true; Punkt.toast(this, getString(R.string.startet)); }
+                if (seitBeginn() > 4000 && !gesagt) { gesagt = true; sage(getString(R.string.startet)); }
                 hin(); nachher(400); return;
             }
             ende(null); return;   // startet nicht, oder jemand hat aufgelegt
         }
         // Waehrend der Bildschirm dreht (DB Navigator hochkant, die Liste quer), gibt es kurz kein Fenster. Ginge die Liste
         // dann weg, drehte er zurueck und alles finge von vorn an: am MP02 endlos. Darum bis zu 6 s stehen bleiben.
-        if (paket.isEmpty() && haengt && ohne++ < 15) { nachher(400); return; }
+        if (paket.isEmpty() && huelle != null && ohne++ < 40) { nachher(400); return; }
         if (!paket.isEmpty()) ohne = 0;
         if (!MainActivity.DB.equals(paket)) {
-            if (tippt != null && paket.equals(getPackageName())) { tippenDa = true; weg(); return; }   // Eingabeseite offen
+            if (tippt != null && paket.equals(getPackageName())) { tippenDa = true; if (!zurueck) weg(); return; }   // Eingabeseite offen
+            if (fremd(paket)) { hin(); unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); if (++fremdVersuche % 3 == 1) { sage(getString(R.string.nur_browser)); zurueckTaste(); } nachher(900); return; }
             weg(); if (!paket.isEmpty()) hell(false); fragtNach = null; sucht = false; tippt = null; einsetzen = null;   // eine offene Rueckfrage gilt nur auf ihrer Seite
             if (paket.equals(getPackageName()) || paket.contains(".mp02.") || paket.contains("launcher")) { if (android.os.SystemClock.uptimeMillis() - gedrueckt > 3000 && gedrueckt > 0) ende(null); }
             return;
@@ -255,13 +275,13 @@ public class Dienst extends AccessibilityService {
             if (!zurueck && !tippenDa && android.os.SystemClock.uptimeMillis() - gedrueckt < 10000) { nachher(500); return; }   // sie startet noch
             if (einsetzen != null && !setzen(w)) {
                 if (versuche++ < 12) { hin(); nachher(900); return; }   // hochkant (siehe hin): quer liegt das Feld oft ausserhalb des Bilds
-                Punkt.toast(this, getString(R.string.nicht_eingesetzt));
+                sage(getString(R.string.nicht_eingesetzt));
             }
             tippt = null; einsetzen = null; nachher(500);
         }
         if (!karteGedrueckt) {   // Ticket einer Fahrt
-            if (code(w)) { hell(true); weg(); if (!bildDa) insBild(w); return; }
-            if (bildDa) { bildDa = false; bildVersuche = 0; hell(false); }
+            if (code(w)) { zumTicket = 0; hell(true); verdeckt(); if (!bildDa) insBild(w); else if (steht) fensterchen(w); return; }
+            if (bildDa) { bildDa = false; steht = false; bildVersuche = 0; hell(false); }
         }
         if (karteGedrueckt) {   // D-Ticket, BahnCard: ihre Seite zeigt den Code selbst
             if (suche(w, "TESTTAG_REISEN_LIST") != null) {
@@ -270,13 +290,13 @@ public class Dienst extends AccessibilityService {
                 seiteDa = true;
                 if (code(w) || suche(w, "ticketbarcode") != null) {
                     if (!codeDa) { codeDa = true; hell(true); if (BuildDebug.AN) Log.i("BAHN", "Code nach " + (android.os.SystemClock.uptimeMillis() - begonnen) + " ms"); }
-                    weg(); if (!bildDa) insBild(w); return;
+                    verdeckt(); if (!bildDa) insBild(w); else if (steht) fensterchen(w); return;
                 }
-                if (!codeDa) {   // laedt noch; ohne Liste davor, sonst baut sich die Seite nicht auf
+                if (!codeDa) {   // laedt noch
                     if (android.os.SystemClock.uptimeMillis() - begonnenDb > 30000) { ersatz(); return; }
-                    weg(); nachher(400); return;
+                    verdeckt(); nachher(400); return;
                 }
-                if (!kaufseite(w)) { weg(); return; }   // Code weggerollt
+                if (!kaufseite(w)) { verdeckt(); huelle.code(null); nachher(800); return; }
                 karteGedrueckt = false; gesprungen = true; hell(false);   // von der Karte aus weitergegangen: wieder mit Liste und Rueckfrage
             }
         }
@@ -293,6 +313,16 @@ public class Dienst extends AccessibilityService {
         }
         hin();
         if (fragtNach != null || sucht) return;
+        if (zumTicket > 0) {   // den Reiter druecken, bis der Code da ist
+            long seit = android.os.SystemClock.uptimeMillis() - zumTicket;
+            if (seit > 25000) zumTicket = 0;
+            else {
+                if (android.os.SystemClock.uptimeMillis() - gedrueckt > 3000)
+                    for (Ziel x : z) if (x.n != null && beginnt(x.alles, "Ticket")) { vonSelbst(x.n); break; }
+                unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(500); return;
+            }
+        }
+        if (suche(w, "TEST_TAG_BUCHUNGSBESTAETIGUNG") != null && Seiten.bestaetigt(alles(w))) { gekauft(z); return; }   // auch nach einem Neustart der App
         if (kaufSeit > 0 && kaufstand(w, z)) return;
         if (rueck != null) {   // Zurueck ueber Seiten, die Bahn nicht zeigt
             boolean da = rueck.equals("angebote") ? suche(w, "angebote_") != null : verbindungen(z) > 0;
@@ -300,11 +330,21 @@ public class Dienst extends AccessibilityService {
             boolean an = rueck.equals("angebote"); rueck = null; unterwegs = false; liste.invalidate();
             if (da && an && !angebote.isEmpty()) { name = null; zahlungGedrueckt = false; zeigeAngebote(); return; }
         }
+        AccessibilityNodeInfo tipp = tipp(w);   // „Wussten Sie schon?“ liegt nach dem Kauf ueber allem
+        if (tipp != null && tippVersuche++ < 5) { tipp.performAction(AccessibilityNodeInfo.ACTION_CLICK); unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(1200); return; }
         boolean u = springen(w, z);
         if (BuildDebug.AN) { StringBuilder b = new StringBuilder(); for (Ziel x : z) b.append(x.n == null ? "" : "*").append(x.alles, 0, Math.min(40, x.alles.length())).append(" | "); Log.i("BAHN", "lesen " + u + " " + b); }
         if (u != unterwegs) { unterwegs = u; liste.invalidate(); }
         if (u) { zeige(new ArrayList<>(), null, 0); return; }
+        // Eine Fahrt und die Stornierung oeffnen sich leer, nur mit ihrer Ueberschrift, und laden am MP02 oft ueber zehn Sekunden.
+        // Das Ende meldet die Bahn nicht immer, dann liest Android aus seinem Zwischenspeicher; setServiceInfo (lauschen) leert ihn
+        if (was == MainActivity.FAHRTEN && android.os.SystemClock.uptimeMillis() - gedrueckt < 30000 && suche(w, "reiseDetailsTabs") == null) {
+            boolean kopf = false, inhalt = false;
+            for (Ziel x : z) if (x.alles.matches("Reisedetails|Trip details|Journey details|Stornierung|Cancellation")) kopf = true; else if (!beginnt(x.alles, "Zurück", "Back", "Schließen", "Close")) inhalt = true;
+            if (kopf && !inhalt) { lauschen(true); unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(700); return; }
+        }
         hin();   // jetzt gibt es etwas zu lesen: quer
+        if (was == MainActivity.FAHRTEN && (stornoSeit > 0 || suche(w, "rootViewStornoOption") != null) && storno(w, z)) return;
         if (leer < 2 && suche(w, "angebote_") != null && suche(w, "gewaehltes_angebot") == null) {   // Angebote: einmal ganz durchgehen
             if (!angebote.isEmpty() && !unterwegs) return;
             unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate();
@@ -364,7 +404,15 @@ public class Dienst extends AccessibilityService {
     static int verbindungen(List<Ziel> z) { int n = 0; for (Ziel x : z) if (istVerbindung(x)) n++; return n; }
     static boolean istVerbindung(Ziel x) { return x.n != null && x.alles.contains("geplante Abfahrt") && x.alles.contains("geplante Ankunft"); }
 
-    /** Nach dem Ja: Gekauft heisst es nur mit Auftragsnummer. true = die Rueckmeldung steht da oder es laeuft noch. */
+    /** Die Bahn hat bestaetigt: ihre Seite mit „Fertig“ schliessen und die neue Fahrt zeigen. */
+    void gekauft(List<Ziel> z) {
+        kaufSeit = 0; name = null; bedingungen = null;
+        for (Ziel x : z) if (x.n != null && x.alles.matches("(?i)Fertig|Done")) { vonSelbst(x.n); break; }
+        sage(getString(R.string.gekauft));
+        if (was == MainActivity.KAUF) { neueFahrt = gewaehlt == null ? null : gewaehlt.text; vonKarten = true; }
+        startet = false; auftrag(MainActivity.FAHRTEN); nachher(2000);
+    }
+    /** Nach dem Ja: Gekauft heisst es nur mit Auftragsnummer oder auf der Bestaetigungsseite der Bahn. true = die Rueckmeldung steht da oder es laeuft noch. */
     boolean kaufstand(AccessibilityNodeInfo w, List<Ziel> z) {
         long ms = android.os.SystemClock.uptimeMillis() - kaufSeit;
         boolean davor = suche(w, "angebote_") != null || suche(w, "TESTTAG_PREISLASCHE_PRIMARY_BUTTON") != null && Seiten.ZUR_ZAHLUNG.matcher(alles(suche(w, "TESTTAG_PREISLASCHE_PRIMARY_BUTTON"))).find();
@@ -377,12 +425,7 @@ public class Dienst extends AccessibilityService {
             unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); return true;
         }
         kaufSeit = 0; name = null; bedingungen = null;
-        if (u == Seiten.GEKAUFT) {
-            Punkt.toast(this, getString(R.string.gekauft));
-            neueFahrt = gewaehlt == null ? null : gewaehlt.text; vonKarten = true;
-            startet = false; auftrag(MainActivity.FAHRTEN);
-            return true;
-        }
+        if (u == Seiten.GEKAUFT) { gekauft(z); return true; }
         unterwegs = false; faellig = 0; h.removeCallbacks(neu); meldungDa = true;
         List<Punkt.Item> it = new ArrayList<>();
         it.add(new Punkt.Item(getString(u == Seiten.NICHT ? R.string.nicht_gekauft : R.string.nicht_bestaetigt), u == Seiten.NICHT ? null : getString(R.string.unter_fahrten), ANSEHEN));
@@ -407,6 +450,73 @@ public class Dienst extends AccessibilityService {
         }
     }
     long ankerSeit;
+    String stornoFahrt; boolean geladen, zweites;   // eben stornierte Fahrt; Liste dafuer neu geholt; zweite Frage der Bahn beantwortet
+    boolean stornoGefragt, abgelehnt;
+    /** „Nein“ beim Stornieren: die Seite der Bahn schliessen, zurueck zur Fahrt. */
+    void nichtStornieren() {
+        fragtNach = null; stornoGefragt = false; abgelehnt = true; mehr = false; schalterDa = false;
+        unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); zurueckTaste(); nachher(1300);
+    }
+    long stornoSeit; boolean schalterDa;   // wann „Ja“ zum Stornieren kam; der einzige Schalter der Seite ist umgelegt
+    /** Seite „Stornierung“: was es zurueck gibt, bis wann und wohin. Ist nur eine Fahrkarte da, waehlt die App sie selbst; storniert wird erst nach der Rueckfrage. */
+    boolean storno(AccessibilityNodeInfo w, List<Ziel> z) {
+        long ms = android.os.SystemClock.uptimeMillis();
+        if (stornoSeit > 0) {
+            lauschen(true);
+            if (Seiten.STORNIERT.matcher(alles(w)).find() && !Seiten.FEHLER.matcher(alles(w)).find()) {
+                stornoSeit = 0; offen = null; mehr = false;
+                for (Ziel x : z) if (x.n != null && x.alles.matches("(?i)Fertig|Done|Schließen|Close|OK")) { vonSelbst(x.n); break; }
+                sage(getString(R.string.storniert));
+                startet = false; auftrag(MainActivity.FAHRTEN); nachher(2500); return true;
+            }
+            if (Pattern.compile("nicht rückgängig|cannot be undone|can't be undone", Pattern.CASE_INSENSITIVE).matcher(alles(w)).find() && !zweites)
+                for (Ziel x : z) if (x.n != null && x.alles.matches("(?i)Stornieren|Cancel (booking|ticket|trip)|Yes")) {   // „Sind Sie sicher?“: das Ja kam schon
+                    zweites = true; klick(x.n); unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(1000); return true;
+                }
+            if (zweites && suche(w, "TESTTAG_REISEN_LIST") != null) {   // die Bahn geht ohne Bestaetigung zur Liste: neu laden und nachsehen, ob die Fahrt fehlt
+                stornoSeit = 0; String s = offen == null ? null : offen.schluessel();
+                startet = false; auftrag(MainActivity.FAHRTEN); stornoFahrt = s; geladen = false; nachher(500); return true;
+            }
+            if (zweites && ms - stornoSeit < 30000) { unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(700); return true; }
+            boolean knopf = false; for (Ziel x : z) if (x.n != null) knopf |= !beginnt(x.alles, "Schließen", "Close", "Zurück", "Back");
+            if (ms - stornoSeit < 3000 || !knopf && ms - stornoSeit < 30000) { unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(800); return true; }
+            stornoSeit = 0;
+        }
+        List<AccessibilityNodeInfo> s = new ArrayList<>(), b = new ArrayList<>(), i = new ArrayList<>(), v = new ArrayList<>();
+        alle(w, "stornoKonditionSwitch", s); alle(w, "stornoErstattungsbetrag", b); alle(w, "stornoKonditionDescription", i); alle(w, "stornoHeaderFromTo", v);
+        Ziel knopf = null; for (Ziel x : z) if (x.n != null && x.alles.matches("(?i)Stornieren|Jetzt stornieren|Cancel( now)?")) knopf = x;
+        if (s.isEmpty() || knopf == null) return false;
+        if (s.size() == 1 && !s.get(0).isChecked() && !schalterDa) {
+            schalterDa = true; s.get(0).performAction(AccessibilityNodeInfo.ACTION_CLICK); lauschen(true);
+            unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(1200); return true;
+        }
+        String zurueck = null; for (AccessibilityNodeInfo x : b) if (erstes(PREIS, alles(x)) != null) zurueck = erstes(PREIS, alles(x));
+        if (s.size() == 1) {   // nur eins zu stornieren: gleich fragen, mit dem Betrag, der zurueckkommt
+            if (abgelehnt) { unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(700); return true; }   // die Seite geht gerade zu
+            unterwegs = false; fragtNach = knopf; stornoGefragt = true; gefragtPreise = preise();
+            List<Punkt.Item> jn = new ArrayList<>(); jn.add(new Punkt.Item(getString(R.string.nein))); jn.add(new Punkt.Item(getString(R.string.ja)));
+            zeige(jn, zurueck == null ? getString(R.string.storno_frage) : getString(R.string.storno_betrag, zurueck), 0); liste.invalidate();
+            return true;
+        }
+        List<Punkt.Item> it = new ArrayList<>();
+        if (s.size() > 1) for (Ziel x : z) if (x.n != null && id(x.n).startsWith("stornoKonditionSwitch"))
+            it.add(new Punkt.Item(x.alles.replaceFirst("^.*?(Leistungen zu |services for )", ""), getString(x.n.isChecked() ? R.string.wird_storniert : R.string.bleibt), x));
+        Punkt.Item m = new Punkt.Item(getString(R.string.stornieren), zurueck == null ? null : getString(R.string.erstattung, zurueck), knopf);
+        if (!v.isEmpty()) m.ueber = alles(v.get(0)).replace(" - ", " – ");
+        it.add(m);
+        for (AccessibilityNodeInfo x : i) { String f = Seiten.stornofrist(alles(x)); if (f != null) it.add(new Punkt.Item(getString(R.string.frei_bis, f))); else if (alles(x).length() > 0) it.add(new Punkt.Item(alles(x))); }
+        unterwegs = false; zeige(it, null, 0); liste.invalidate();
+        return true;
+    }
+    long zumTicket;   // wann „Ticket“ gewaehlt wurde, 0 = nicht unterwegs dorthin
+    int tippVersuche;
+    /** Der Schliessen-Knopf eines Tipps der Bahn (tutorial_…_close_icon), null = keiner da. */
+    static AccessibilityNodeInfo tipp(AccessibilityNodeInfo w) {
+        List<AccessibilityNodeInfo> l = new ArrayList<>(); alle(w, "tutorial_", l);
+        AccessibilityNodeInfo n = null; for (AccessibilityNodeInfo x : l) if (id(x).endsWith("_close_icon")) n = x;
+        for (int i = 0; n != null && !n.isClickable() && i < 4; i++) n = n.getParent();
+        return n != null && n.isClickable() ? n : null;
+    }
     void zurueckTaste() {   // geht an das Fenster mit dem Fokus: unsere Liste gibt ihn kurz ab
         fokus(false);
         h.postDelayed(() -> performGlobalAction(GLOBAL_ACTION_BACK), 150);
@@ -443,6 +553,10 @@ public class Dienst extends AccessibilityService {
             if (x.n != null && !x.n.isSelected()) { if (vonSelbst(x.n)) return true; gesprungen = true; return false; }
             if (was != MainActivity.FAHRTEN) { gesprungen = true; return false; }
             AccessibilityNodeInfo l = suche(w, "TESTTAG_REISEN_LIST");
+            if (stornoFahrt != null) {
+                if (!geladen) { geladen = true; Intent n = getPackageManager().getLaunchIntentForPackage(MainActivity.DB); if (n != null) startActivity(n.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)); begonnenDb = android.os.SystemClock.uptimeMillis(); nachher(1500); return true; }
+                if (!Pattern.compile("(Jetzt|Now|Just) ?(aktualisiert|updated)|updated (just )?now", Pattern.CASE_INSENSITIVE).matcher(alles(w)).find() && android.os.SystemClock.uptimeMillis() - begonnenDb < 15000) { nachher(700); return true; }
+            }
             // Die Liste kommt erst nach dem Laden, und beim Laden baut die Bahn sie neu: so lange nicht anfangen
             if ((l == null || LAEDT.matcher(alles(w)).find()) && android.os.SystemClock.uptimeMillis() - begonnenDb < 20000) { nachher(500); return true; }
             if (l != null && !oben) { if (!hoch(l)) { nachher(800); return true; } oben = true; }
@@ -451,6 +565,7 @@ public class Dienst extends AccessibilityService {
             for (Ziel v : z) { Seiten.Fahrt f = v.n == null ? null : Seiten.fahrt(v.alles); if (f != null) reisen.put(f.schluessel(), f); if (v.alles.startsWith("Vergangene ")) ende = vergangene = true; }
             if (BuildDebug.AN) Log.i("BAHN", "Fahrten bisher " + reisen.size() + " nach " + geblaettert);
             if (l != null && !ende && geblaettert++ < 40 && rollen(l, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) { nachher(350); return true; }
+            if (stornoFahrt != null) { sage(getString(reisen.containsKey(stornoFahrt) ? R.string.storno_unklar : R.string.storniert)); if (!reisen.containsKey(stornoFahrt)) offen = null; stornoFahrt = null; }
             gesprungen = true; return false;
         }
         return false;
@@ -519,14 +634,50 @@ public class Dienst extends AccessibilityService {
      *  „Ganz zeigen“ und seitenweises Rollen treffen hier nicht (Webseite in einer rollenden Seite). */
     void insBild(AccessibilityNodeInfo w) {
         AccessibilityNodeInfo c = suche(w, "ticketbarcode");
-        if (c == null) { if (++bildVersuche < 20) nachher(300); return; }   // laedt noch
+        if (c == null && ++bildVersuche < 20) { nachher(300); return; }   // laedt noch
         bildDa = true; bildVersuche = 0;
         h.postDelayed(this::mitte, 500);
+    }
+    boolean steht;   // der Code ist in die Mitte geschoben
+    static AccessibilityNodeInfo codeKnoten(AccessibilityNodeInfo n) {
+        if (n == null) return null;
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo x = codeKnoten(n.getChild(i)); if (x != null) return x; }
+        return n.isVisibleToUser() && CODE.matcher(id(n)).find() ? n : null;
+    }
+    /** Die Oeffnung im schwarzen Bild genau auf den Code setzen, dazu Tag, Zeit und Ziel. */
+    void fensterchen(AccessibilityNodeInfo w) {
+        if (huelle == null || haengt) return;
+        AccessibilityNodeInfo c = suche(w, "ticketbarcode"); if (c == null) c = codeKnoten(w);
+        android.graphics.Rect a = new android.graphics.Rect(); if (c != null) { c.refresh(); c.getBoundsInScreen(a); }
+        if (a.width() < 40 || a.height() < 40) return;
+        huelle.text.clear(); huelle.angaben.clear();
+        if (was == MainActivity.FAHRTEN && offen != null) {
+            huelle.text.add(offen.tag); if (offen.zeiten != null) huelle.text.add(offen.zeiten.split(" ")[0]); huelle.text.add(offen.nach);
+        }
+        AccessibilityNodeInfo k = suche(w, "ticketWebViewContainer"); List<String> l = new ArrayList<>(); text(k == null ? w : k, l);
+        for (String x : l) if (x.length() > 1 && x.length() < 200 && !CODE.matcher(x).find() && !x.matches("Zurück|Schließen|Back|Close|Weitere Optionen|Reisedetails|Reiseplan|Ticket|BahnCard|Nach oben") && !beginnt(x, REITER)) huelle.angaben.add(x);
+        huelle.code(a);
+    }
+    /** Zurueck von der Fahrkarte: bei einer Fahrt auf ihr Menue, sonst schliesst der DB Navigator die Karte. */
+    void karteZurueck() {
+        huelle.code(null); bildDa = false; steht = false; bildVersuche = 0; hell(false);
+        if (!karteGedrueckt) for (Ziel x : ziele()) if (x.n != null && beginnt(x.alles, "Reiseplan", "Itinerary", "Journey")) { hin(); unterwegs = true; liste.invalidate(); vonSelbst(x.n); return; }
+        zurueckTaste(); nachher(1200);
+    }
+    static final int MAXBROWSER = 3; int fremdVersuche; boolean anmeldung;
+    /** Der DB Navigator hat eine Webseite oder ein Dokument in einer anderen App geoeffnet. Das ist nur zum Anmelden und zum Bezahlen gewollt. */
+    boolean fremd(String paket) {
+        if (paket.isEmpty() || anmeldung || kaufSeit > 0 || was < 0 || fremdVersuche >= MAXBROWSER * 3 || paket.equals(getPackageName()) || paket.contains(".mp02.")) return false;
+        if (paket.equals("android")) return true;   // Auswahl „Oeffnen mit“
+        for (Intent i : new Intent[]{new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://example.org")), new Intent(Intent.ACTION_VIEW).setDataAndType(android.net.Uri.parse("content://x/y"), "application/pdf")})
+            for (android.content.pm.ResolveInfo q : getPackageManager().queryIntentActivities(i, android.content.pm.PackageManager.MATCH_ALL)) if (paket.equals(q.activityInfo.packageName)) return true;
+        return false;
     }
     void mitte() {
         AccessibilityNodeInfo w = vorn(), c = suche(w, "ticketbarcode");
         android.graphics.Point g = new android.graphics.Point(); ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealSize(g);
-        if (!bildDa || was < 0 || c == null || g.y > 400 || g.x > g.y) return;   // grosser Bildschirm: passt ohnehin
+        if (!bildDa || was < 0 || w == null) return;
+        if (c == null || g.y > 400 || g.x > g.y) { steht = true; fensterchen(w); return; }   // grosser Bildschirm: passt ohnehin
         android.graphics.Rect r = new android.graphics.Rect(); c.getBoundsInScreen(r);
         // Mitte des Bildschirms; verdeckt eine Kopfleiste dort den Rand (Fahrten mit Reitern), dann die Mitte darunter
         int oben = 0;
@@ -537,7 +688,7 @@ public class Dienst extends AccessibilityService {
         }
         int ziel = (g.y - r.height()) / 2 >= oben + 4 ? g.y / 2 : (oben + g.y) / 2, weit = r.centerY() - ziel;
         if (BuildDebug.AN) Log.i("BAHN", "Mitte " + r + " noch " + weit);
-        if (Math.abs(weit) <= 3 || ++bildVersuche > 4) return;
+        if (Math.abs(weit) <= 3 || ++bildVersuche > 4) { steht = true; fensterchen(w); return; }
         wische(c, weit);
         h.postDelayed(this::mitte, 1000);
     }
@@ -652,6 +803,10 @@ public class Dienst extends AccessibilityService {
             if (sonst != null) it.add(sonst);
             if (!it.isEmpty()) return 0;
         }
+        for (Ziel x : z) if (x.n != null && x.alles.matches("Erneut versuchen|Try again|Retry")) {   // sagen, was los ist, und einmal wiederholen lassen
+            boolean netz = false; for (Ziel y : z) netz |= y.alles.matches("(?i)(Keine Internetverbindung|No internet connection).*");
+            Punkt.Item m = new Punkt.Item(getString(R.string.nochmal), null, x); m.ueber = getString(netz ? R.string.kein_netz : R.string.bahn_hakt); it.add(m); return 0;
+        }
         Punkt.Item zuletzt = null;
         for (Ziel x : z) {
             String t = x.alles;
@@ -662,6 +817,7 @@ public class Dienst extends AccessibilityService {
             if (t.startsWith("Einloggen oder registrieren")) t = getString(R.string.anmelden);
             if (x.feld) t = t.replaceFirst(LOESCHEN, "");
             if (t.equals("Entschädigung beantragen")) t = getString(R.string.entschaedigung); else if (t.equals("Rechnung öffnen")) t = getString(R.string.rechnung); else if (ZUM_STORNO.matcher(t).find()) t = getString(R.string.stornieren);
+            if (t.length() > 3 && t.matches("[A-ZÄÖÜ][A-ZÄÖÜ ]+")) t = t.charAt(0) + t.substring(1).toLowerCase(java.util.Locale.getDefault());   // Knoepfe in Android-Dialogen
             int c = t.indexOf(" · ");
             if (x.n != null && t.startsWith("Auftrag hinzufügen")) { zuletzt = new Punkt.Item(t, null, x); continue; }   // selten gebraucht: nicht vor die Fahrten
             it.add(new Punkt.Item(c < 0 ? t : t.substring(0, c), c < 0 ? null : t.substring(c + 3), x.n == null ? null : x));
@@ -823,7 +979,7 @@ public class Dienst extends AccessibilityService {
     boolean druecken(final AccessibilityNodeInfo n, final boolean ja) {
         final String text = alles(n);
         if (vorn() == null || !ja && kostet(n)) return false;
-        gedrueckt = android.os.SystemClock.uptimeMillis(); bewegt = false;
+        gedrueckt = android.os.SystemClock.uptimeMillis(); bewegt = false; anmeldung = EINLOGGEN.matcher(text).find() || text.matches("(?i).*\\b(log ?in|sign ?in)\\b.*"); fremdVersuche = 0;
         if (n.isVisibleToUser() && klick(n)) { nachher(900); return true; }
         n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
         // Nach dem Rollen kann derselbe Knoten etwas anderes zeigen: dann nicht druecken, sondern die Seite neu zeigen
@@ -858,6 +1014,7 @@ public class Dienst extends AccessibilityService {
     }
 
     boolean taste(int c, KeyEvent e) {
+        if (was < 0) return c != KeyEvent.KEYCODE_HOME;   // schon auf dem Weg hinaus
         // Gehalten zaehlt nur einmal: sonst drueckte OK auf der naechsten Seite gleich weiter, und Zurueck fiele durch mehrere Seiten
         if (e.getRepeatCount() > 0 && (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_BACK)) return true;
         switch (c) {
@@ -881,11 +1038,13 @@ public class Dienst extends AccessibilityService {
     void ok() {
         int i = liste.selected();
         if (fragtNach != null) {
-            Ziel k = fragtNach; fragtNach = null; alt = "";
+            if (stornoGefragt && i != 1) { nichtStornieren(); return; }
+            Ziel k = fragtNach; fragtNach = null; stornoGefragt = false; alt = "";
             vorKauf.clear(); text(vorn(), vorKauf);
             // Ja gilt nur fuer das, was gefragt wurde: Schaltflaeche noch da und unveraendert, Preis noch derselbe
             if (i != 1 || vorn() == null || !k.n.refresh() || !alles(k.n).equals(k.alles) || !preise().equals(gefragtPreise) || !druecken(k.n, true)) nachher(0);
             else if (Seiten.KAUFKNOPF.matcher(k.alles).find()) kaufSeit = android.os.SystemClock.uptimeMillis();
+            else if (storniert(k.alles)) { stornoSeit = android.os.SystemClock.uptimeMillis(); zweites = false; nachher(1000); }
             return;
         }
         if (i < zeilen.size() && (zeilen.get(i).tag == ANSEHEN || zeilen.get(i).tag == ZU_FAHRTEN)) {
@@ -902,6 +1061,10 @@ public class Dienst extends AccessibilityService {
             String s = offen.schluessel();
             sucht = true; unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); zurFahrt(s, 40, false); return;
         }
+        if (i < zeilen.size() && zeilen.get(i).tag instanceof Ziel && was == MainActivity.FAHRTEN && beginnt(((Ziel) zeilen.get(i).tag).alles, "Ticket") && suche(vorn(), "reiseDetailsTabs") != null) {
+            zumTicket = android.os.SystemClock.uptimeMillis(); gedrueckt = 1;
+            unterwegs = true; zeige(new ArrayList<>(), null, 0); liste.invalidate(); nachher(0); return;
+        }
         if (i < zeilen.size() && zeilen.get(i).tag == ANGABEN) {   // die ganze Seite der Bahn: Zahlungsart, Gutschein, Reisende
             angaben = true; alt = ""; sucht = true; anfang(15); return;
         }
@@ -910,6 +1073,7 @@ public class Dienst extends AccessibilityService {
         if (i >= zeilen.size() || !(zeilen.get(i).tag instanceof Ziel)) return;
         Ziel x = (Ziel) zeilen.get(i).tag;
         if (beginnt(x.alles, "Weitere Aktionen", "More actions")) mehr = true;
+        abgelehnt = false;
         if (!x.n.refresh() || !alles(x.n).equals(x.alles)) { nachher(0); return; }   // die Seite ist schon weiter als die Liste: erst neu zeigen
         if (x.feld) { tippen(x); return; }   // beruehrt den DB Navigator nicht: getippt wird auf einer eigenen Seite
         String was0 = ohneKarte(x.alles);
@@ -945,7 +1109,7 @@ public class Dienst extends AccessibilityService {
             .putExtra("name", name).putExtra("text", x.n.isPassword() ? "" : steht).putExtra("geheim", x.n.isPassword()));
     }
     /** Von Tippen: null = abgebrochen. */
-    void getippt(String text) { if (tippt == null) return; zurueck = true; einsetzen = text; nachher(300); }
+    void getippt(String text) { if (tippt == null) return; zurueck = true; einsetzen = text; hin(); unterwegs = true; liste.invalidate(); nachher(300); }
     /** Der DB Navigator hat sich inzwischen gedreht, der Knoten kann neu sein: dasselbe Feld an der Beschriftung suchen. */
     boolean setzen(AccessibilityNodeInfo w) {
         List<AccessibilityNodeInfo> l = new ArrayList<>(); felder(w, l);
@@ -1008,12 +1172,15 @@ public class Dienst extends AccessibilityService {
 
     void zurueck() {
         if (startet) { if (kontrolle) fertigGezeigt(); else ende(getPackageName()); return; }
+        if (fragtNach != null && stornoGefragt) { nichtStornieren(); return; }
         if (fragtNach != null) { fragtNach = null; alt = ""; nachher(0); return; }
+        if (zumTicket > 0) { zumTicket = 0; alt = ""; nachher(0); return; }
         if (meldungDa) { meldungDa = false; alt = ""; rueck = "angebote"; rueckVersuche = 0; gesprungen = true; nachher(0); return; }
         AccessibilityNodeInfo w = vorn();
         if (plan) { plan = false; nachher(0); return; }
         if (angaben) { angaben = false; zahlSchritt = 0; alt = ""; nachher(0); return; }
         if (mehr) mehr = false;
+        schalterDa = false;
         if (was == MainActivity.KAUF && name != null && kaufSeit == 0 && suche(w, "angebote_") == null) { sucht = false; rueck = "angebote"; rueckVersuche = 0; gesprungen = true; nachher(0); return; }
         if (was == MainActivity.KAUF && selbstGewaehlt && verbindungen(ziele()) == 0) {   // zurueck zu den Verbindungen, aus denen gewaehlt wurde
             sucht = false; angebote.clear(); selbstGewaehlt = false; rueck = "liste"; rueckVersuche = 0; gesprungen = true; nachher(0); return;

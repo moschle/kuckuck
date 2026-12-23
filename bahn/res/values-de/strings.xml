@@ -59,4 +59,15 @@
     <string name="mit">mit %1$s</string>
     <string name="zahlungsart">Zahlungsart</string>
     <string name="agb">Es gelten die Bedingungen der Bahn</string>
+    <string name="storniert">Storniert</string>
+    <string name="erstattung">%1$s zurück</string>
+    <string name="frei_bis">Kostenlos bis %1$s</string>
+    <string name="wird_storniert">wird storniert</string>
+    <string name="bleibt">bleibt</string>
+    <string name="nur_browser">Gibt es nur im Browser</string>
+    <string name="nochmal">Noch einmal</string>
+    <string name="kein_netz">Kein Internet</string>
+    <string name="bahn_hakt">Die Bahn antwortet nicht</string>
+    <string name="storno_unklar">Nicht bestätigt</string>
+    <string name="storno_betrag">Stornieren? %1$s zurück</string>
 </resources>

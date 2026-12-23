@@ -59,4 +59,15 @@
     <string name="mit">with %1$s</string>
     <string name="zahlungsart">Payment</string>
     <string name="agb">Deutsche Bahn\'s terms apply</string>
+    <string name="storniert">Cancelled</string>
+    <string name="erstattung">%1$s back</string>
+    <string name="frei_bis">Free until %1$s</string>
+    <string name="wird_storniert">will be cancelled</string>
+    <string name="bleibt">stays</string>
+    <string name="nur_browser">Only available in the browser</string>
+    <string name="nochmal">Try again</string>
+    <string name="kein_netz">No internet</string>
+    <string name="bahn_hakt">No answer from Deutsche Bahn</string>
+    <string name="storno_unklar">Not confirmed</string>
+    <string name="storno_betrag">Cancel? %1$s back</string>
 </resources>

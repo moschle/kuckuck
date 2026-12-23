@@ -12,6 +12,16 @@ final class Seiten {
     static final Pattern NUMMER = Pattern.compile("(?:Auftragsnummer|Auftrags-Nr\\.?|Buchungsnummer|Auftrag|[Oo]rder number|[Bb]ooking number|[Bb]ooking code)[\\s:·#]{0,5}(?=[A-Z0-9]*\\d)([A-Z0-9]{6,14})\\b");
     static final Pattern FEHLER = Pattern.compile("(nicht|not|konnte|could)\\b.{0,60}(abgeschlossen|gebucht|gekauft|durchgeführt|erfolgreich|verarbeitet|completed|booked|processed|successful)"
         + "|fehlgeschlagen|abgelehnt|abgebrochen|failed|declined", Pattern.CASE_INSENSITIVE);
+    /** Die Bestaetigungsseite der Bahn nennt keine Auftragsnummer, nur „Ihre Buchung war erfolgreich“. */
+    static final Pattern ERFOLG = Pattern.compile("(Buchung|booking|order|purchase)\\b.{0,20}\\b(war|ist|was|is) (erfolgreich|successful|complete)", Pattern.CASE_INSENSITIVE);
+    static boolean bestaetigt(String seite) { return ERFOLG.matcher(seite).find() && !FEHLER.matcher(seite).find(); }
+    /** So bestaetigt die Bahn eine Stornierung (Wortlaut noch weit gefasst). */
+    static final Pattern STORNIERT = Pattern.compile("(erfolgreich|successfully) (storniert|cancell?ed)|(wurde|wurden|ist|sind|was|has been) (storniert|cancell?ed)|(Stornierung|cancellation)\\b.{0,20}(erfolgreich|successful)", Pattern.CASE_INSENSITIVE);
+    /** „bis einschliesslich 11.01.2027 kostenfrei“ → „11.1.2027“ */
+    static String stornofrist(String t) {
+        Matcher x = Pattern.compile("(?:bis einschließlich|up to and including|until) (\\d{1,2})\\.(\\d{1,2})\\.(\\d{4}) (?:kostenfrei|kostenlos|free)").matcher(t);
+        return x.find() ? Integer.parseInt(x.group(1)) + "." + Integer.parseInt(x.group(2)) + "." + x.group(3) : null;
+    }
     /** Der letzte Knopf vor dem Kauf. Nur er loest die Rueckmeldung aus, alles davor fuehrt bloss weiter. */
     static final Pattern KAUFKNOPF = Pattern.compile("^((jetzt |zahlungspflichtig |kostenpflichtig |verbindlich )+(kaufen|buchen|bestellen|bezahlen)|kaufen|bezahlen|buy now|pay now|book now|confirm and pay)\\b", Pattern.CASE_INSENSITIVE);
     /** Fuehrt nur zur Seite mit der Zahlung, dort steht erst der Kaufknopf. */

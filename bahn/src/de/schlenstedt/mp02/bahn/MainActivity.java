@@ -27,6 +27,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Punkt.fenster(this);
         liste = new Punkt.Liste(this);
         setContentView(liste);
+        liste.addOnLayoutChangeListener((v, l, o, r, u, a1, b1, c1, d1) -> Karte.merken(this, r - l > u - o));
         List<Punkt.Item> it = new ArrayList<>();
         it.add(new Punkt.Item(getString(R.string.trips), null, FAHRTEN));
         it.add(new Punkt.Item(getString(R.string.d_ticket), null, DTICKET));
@@ -105,6 +106,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     @Override protected void onActivityResult(int was, int r, Intent d) { if (r != RESULT_OK) Punkt.toast(this, getString(R.string.keine_karte)); }
+
+    /** Ausdruecklich zum Startbildschirm: Unter dieser Seite liegt noch der DB Navigator, der kaeme sonst zum Vorschein. */
+    @Override public void onBackPressed() {
+        startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        liste.postDelayed(this::finish, 600);
+    }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         switch (c) {

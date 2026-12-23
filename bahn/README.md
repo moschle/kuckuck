@@ -2,6 +2,8 @@
 
 Eigene Oberfläche im Punkt-Look für den DB Navigator: Fahrten, D-Ticket, BahnCard, Komfort Check-in, dazu der Kauf einer Verbindung aus Karten. Der DB Navigator läuft unverändert dahinter; `Dienst` (Bedienungshilfe) liest ihn aus und drückt.
 
+Vom Auftrag bis zum Verlassen liegt unser Fenster (`Karte`) ohne Unterbrechung vor dem DB Navigator. Der Bildschirm bleibt hochkant, wie ihn der DB Navigator haben will, unsere Seiten stehen gedreht darin. Von einer Fahrkarte scheint nur der Code selbst durch, der Rand und der Text daneben sind von uns; OK zeigt die Angaben der Fahrkarte.
+
 ## Einrichten
 - DB Navigator installieren (Originalsignatur prüfen), dann `bahn/build.sh` und `einrichten.sh`; das schaltet die Bedienungshilfe zusätzlich zum Tastendienst des Helfers ein.
 - Von Hand **anhängen**, nicht ersetzen, sonst fällt der Tastendienst aus:
@@ -11,9 +13,10 @@ Eigene Oberfläche im Punkt-Look für den DB Navigator: Fahrten, D-Ticket, BahnC
 
 ## Regeln
 - Kein Kauf ohne Rückfrage: jede Schaltfläche mit kaufen, buchen, zahlen, bestellen oder einlösen fragt vorher (deutsch und englisch), *Nein* steht vorn. Das Ja gilt nur, solange Schaltfläche und Preis dieselben sind. Stehen mehrere Preise da und kein Gesamtpreis, fragt sie ohne Betrag. Auch vor „Reservieren“, „Bestätigen“ und auf Bezahlseiten vor jedem Druck fragt sie: „Ticket kaufen?“
-- Als gekauft gilt ein Ticket nur, wenn die Bahn eine Auftragsnummer zeigt (`Seiten.urteil`). Dann steht die neue Fahrt da, und Zurück führt nach Karten. Sonst steht groß *Nicht gekauft* oder, wenn die Bahn nicht antwortet, *Nicht bestätigt*.
+- Als gekauft gilt ein Ticket nur, wenn die Bahn den Kauf bestätigt: mit einer Auftragsnummer (`Seiten.urteil`) oder auf ihrer Bestätigungsseite (`Seiten.bestaetigt`). Dann steht die neue Fahrt da, und Zurück führt nach Karten. Sonst steht groß *Nicht gekauft* oder, wenn die Bahn nicht antwortet, *Nicht bestätigt*.
 - Die Prüfseite überspringt die App: „Weiter zur Zahlung“ ist der einzige Knopf einer Bezahlseite, den sie selbst drückt, und nur bei genau dieser Aufschrift. Gefragt wird einmal, vor dem Kaufknopf. Auf der Zahlungsseite rollt die App selbst bis zu diesem Knopf und zeigt dann Fahrt, Preis, Tarif, Bedingungen und Zahlungsart; OK auf der Zahlungsart zeigt die ganze Seite der Bahn.
-- Stornieren steht unter *Weitere Aktionen* einer Fahrt. Jeder Knopf, der wirklich storniert, fragt vorher „Fahrt stornieren?“.
+- Stornieren steht unter *Weitere Aktionen* einer Fahrt. Gefragt wird einmal, mit dem Betrag, der zurückkommt: „Stornieren? 3,65 € zurück“, *Nein* steht vorn. Die zweite Frage der Bahn beantwortet das Ja mit. Danach lädt die App die Fahrten neu und meldet *Storniert* nur, wenn die Fahrt fehlt, sonst *Nicht bestätigt*. Sind mehrere Leistungen einzeln stornierbar, wählt man sie vorher aus.
+- Öffnet der DB Navigator eine Webseite oder ein Dokument (etwa für die Entschädigung), geht der Dienst zurück und sagt *Gibt es nur im Browser*. Ausgenommen sind Anmeldung und Bezahlen.
 - Verbindungen zeigen nur Verbindungen; hoch am ersten Eintrag lädt frühere, runter am letzten spätere. Angebote stehen nach Preis, ohne Zeitkarten und Abos; was noch nicht verkauft wird, ist grau und nicht wählbar.
 - Felder im DB Navigator (etwa bei „Auftrag hinzufügen“) füllt die eigene Eingabeseite `Tippen`; die Liste gibt dafür nie Tasten an den DB Navigator weiter, und gespeichert wird nichts.
 - Von selbst drückt der Dienst nichts, das Geld kostet, und nichts außerhalb des DB Navigators.
@@ -29,4 +32,4 @@ Eigene Oberfläche im Punkt-Look für den DB Navigator: Fahrten, D-Ticket, BahnC
 - Am MP02, angemeldet: Fahrten; D-Ticket (4 bis 7 Sekunden) und Ticket einer Fahrt, Codes ganz im Bild; BahnCard (rund 12 Sekunden, nur an der gemeldeten Lage geprüft, die Seite sperrt Bildschirmfotos); Ticketkontrolle mit \* lang, offen und über der Sperre ohne PIN, ohne Netz; Zurück und Auflegen; „Ticket kaufen“ aus Karten bis zu den Angeboten mit BahnCard-Rabatt und zurück; von einer Verbindung über die Angebote bis vor den Kaufknopf, mit Preis, Tarif und Zahlungsart; Fahrtenliste mit mehreren Fahrten, eine Fahrt mit Reiseplan und Weiteren Aktionen, Zurück auf dieselbe Fahrt.
 
 ## Ungeprüft
-Echter Kauf: Die Bestätigung und der Weg danach sind nur an einer nachgebauten Kaufstrecke geprüft. Ebenso offen: die Stornierung (die Seite dafür und die Rückfrage), die Ansicht der ganzen Zahlungsseite, Komfort Check-in während einer Fahrt, Reservieren und Bestätigen, die englische Fassung.
+Ein echter Kauf und eine echte Stornierung sind am MP02 je einmal gelungen, aber vor den letzten Änderungen; seitdem laufen beide nur an einer nachgebauten Strecke. Offen: Fahrten mit mehreren einzeln stornierbaren Leistungen, die Ansicht der ganzen Zahlungsseite, Komfort Check-in während einer Fahrt, Reservieren und Bestätigen, die englische Fassung.
