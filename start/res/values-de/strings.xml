@@ -31,6 +31,7 @@
     <string name="helper">Einstellungen</string>
     <string name="helper_sub">Licht, Ruhemodus, Farben</string>
     <string name="not_available">Nicht verfügbar</string>
+    <string name="timer_until">Timer bis %1$s</string>
     <string name="alarm_at">Alarm um %1$s</string>
     <plurals name="missed_calls">
         <item quantity="one">%1$d verpasster Anruf</item>

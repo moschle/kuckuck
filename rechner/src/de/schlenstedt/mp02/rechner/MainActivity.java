@@ -23,6 +23,7 @@ import java.math.RoundingMode;
 public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String OPS = "+−×÷", ZEICHEN = ".()%";
     String formel = "";       // laufende Rechnung
+    boolean ergebnis;         // in der Rechnung steht gerade ein Ergebnis
     String letzte = "";       // Rechnung vor dem letzten „=“
     char zuletztTaste;        // '*' oder '#', solange dieselbe Taste weiter durchwechselt
     int zeile;                // 0 = Rechnung, 1 = Loeschen, 2 = Hilfe, 3 = Beenden
@@ -43,9 +44,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         if (hilfe) { hilfe = false; anzeige.invalidate(); return true; }
+        boolean fertig = ergebnis; if (zeile == 0 && code != KeyEvent.KEYCODE_DPAD_DOWN && code != KeyEvent.KEYCODE_DPAD_UP && code != KeyEvent.KEYCODE_DPAD_CENTER && code != KeyEvent.KEYCODE_ENTER && code != KeyEvent.KEYCODE_CALL) ergebnis = false;
         char vorher = zuletztTaste; zuletztTaste = 0;
         if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9) {
-            zeile = 0; formel += (char) ('0' + code - KeyEvent.KEYCODE_0);
+            zeile = 0;
+            if (fertig) { formel = ""; letzte = ""; }   // wie Punkt: nach „=“ beginnt eine Ziffer neu, ein Rechenzeichen rechnet weiter
+            formel += (char) ('0' + code - KeyEvent.KEYCODE_0);
         } else if (code == KeyEvent.KEYCODE_STAR) {
             zeile = 0; wechsle(OPS, vorher == '*'); zuletztTaste = '*';
         } else if (code == KeyEvent.KEYCODE_POUND) {
@@ -81,7 +85,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         String e = ergebnis(formel);
         if (durchNull) { Punkt.toast(this, getString(R.string.divide_by_zero)); return; }
         if (e == null || !hatRechnung(formel)) return;
-        letzte = formel; formel = e;
+        letzte = formel; formel = e; ergebnis = true;
     }
 
     static boolean hatRechnung(String f) {

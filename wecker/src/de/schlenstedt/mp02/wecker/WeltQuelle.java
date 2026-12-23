@@ -10,6 +10,12 @@ import android.net.Uri;
 public class WeltQuelle extends ContentProvider {
     @Override public boolean onCreate() { return true; }
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
+        if ("zeiten".equals(u.getLastPathSegment())) {   // fuer Weckzeit: Ende des Timers, naechster Wecker
+            android.content.SharedPreferences sp = Plan.sp(getContext());
+            MatrixCursor z = new MatrixCursor(new String[] {"timer", "wecker"});
+            z.addRow(new Object[] {sp.getLong("timer", 0), sp.getLong("naechster", 0)});
+            return z;
+        }
         MatrixCursor c = new MatrixCursor(new String[] {"name", "zone"});
         boolean de = getContext().getResources().getConfiguration().getLocales().get(0).getLanguage().equals("de");
         for (String t : getContext().getSharedPreferences("welt", 0).getString("orte", "").split(",")) {

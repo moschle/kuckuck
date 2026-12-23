@@ -662,7 +662,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         druck.wechsel();
         Punkt.Liste l = liste();
         l.status("");
-        l.fragen(getString(m == 5 ? R.string.ed_delete_question : R.string.ed_discard), getString(R.string.ed_no), getString(m == 5 ? R.string.ed_yes_delete : R.string.ed_yes));
+        l.fragen(getString(m == 5 ? R.string.ed_delete_question : R.string.ed_discard), getString(R.string.ed_no), getString(R.string.ed_yes));
         mode = m;
         setContentView(l);
         l.requestFocus();

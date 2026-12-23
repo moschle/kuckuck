@@ -487,13 +487,11 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             m.wiedergabe = musik.spielt() ? 1 : 2;
             it.add(m);
         }
-        AlarmManager.AlarmClockInfo w = null;
-        try { w = ((AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock(); } catch (Exception ignored) { }
-        if (w != null) {
-            Date d = new Date(w.getTriggerTime());
-            String z = DateFormat.is24HourFormat(this) ? new SimpleDateFormat("HH:mm", Locale.getDefault()).format(d)
-                : new SimpleDateFormat("h:mm a", Locale.getDefault()).format(d);
-            it.add(new Punkt.Item(getString(R.string.alarm_at, z), tagVon(w.getTriggerTime()), "wecker"));
+        de.schlenstedt.mp02.ui.Weckzeit w = de.schlenstedt.mp02.ui.Weckzeit.lesen(this);
+        for (long t : new long[]{w.timer, w.wecker}) {
+            if (t == 0) continue;
+            String z = new SimpleDateFormat(DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date(t));
+            it.add(new Punkt.Item(getString(t == w.timer ? R.string.timer_until : R.string.alarm_at, z), tagVon(t), "wecker"));
         }
         return it;
     }
@@ -874,10 +872,9 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         /** Andere Telefone: bis zu drei graue Zeilen unter der Uhr – naechster Wecker, Wetter jetzt (aus /sdcard/MP02/wetter.txt). */
         void ruhig(List<Ruhe.Zeile> z, int stufe) {
             if (stufe >= 1 && z.size() < 3) {
-                AlarmManager.AlarmClockInfo w = null;
-                try { w = ((AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock(); } catch (Exception ignored) { }
-                if (w != null && w.getTriggerTime() - System.currentTimeMillis() < 24 * 3600000L)
-                    z.add(Ruhe.Zeile.wecker(zeit(new Date(w.getTriggerTime())))); // wie Punkts Statusmenue: Glocke, dann die Weckzeit
+                long w = de.schlenstedt.mp02.ui.Weckzeit.lesen(Start.this).wecker;
+                if (w > 0 && w - System.currentTimeMillis() < 24 * 3600000L)
+                    z.add(Ruhe.Zeile.wecker(zeit(new Date(w)))); // wie Punkts Statusmenue: Glocke, dann die Weckzeit
             }
             if (stufe == 3 && z.size() < 4) { // Weltuhr: je Ort eine Zeile („Tokio 22:54“), bis vier Zeilen voll sind
                 List<String> b = new ArrayList<>();

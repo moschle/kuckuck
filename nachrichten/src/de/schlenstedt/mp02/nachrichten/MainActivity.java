@@ -369,7 +369,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (k.id == gewaehlt) sel = l.size();
                 l.add(new Zeilen.Z(Sms.name(this, k.nr), null, k.neu, prefs.contains("t" + k.id), k, Punkt.kurzDatum(this, k.datum)));
             }
-            if (!darf()) l.add(new Zeilen.Z(zugriffErlauben(), null, 0, false, "erlauben"));
+            if (!darf()) l.add(new Zeilen.Z(zeileErlauben(), null, 0, false, "erlauben"));
             else if (m.isEmpty()) l.add(new Zeilen.Z(getString(R.string.no_conversations), null, 0, false, null));
             final int s = sel;
             runOnUiThread(() -> {

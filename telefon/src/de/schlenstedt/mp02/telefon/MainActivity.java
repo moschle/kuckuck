@@ -260,7 +260,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             int kopf = it.size();
             trennerListe = kopf;
             for (Eintrag e : eintraege) it.add(eintrag(e, e));
-            if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) it.add(new Punkt.Item(zugriffErlauben(), null, ERLAUBEN));
+            if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) it.add(new Punkt.Item(zeileErlauben(), null, ERLAUBEN));
             else if (eintraege.isEmpty() && geladen) { Punkt.Item leer = new Punkt.Item(getString(nurVerpasst ? R.string.no_missed_calls : R.string.call_log_empty), null, null); leer.still = true; it.add(leer); }
             sel = selListe >= 0 ? selListe : kopf; // wie im Original: Fokus auf dem neuesten Anruf, das Menue liegt darueber
             liste.hint = getString(R.string.hint_log);

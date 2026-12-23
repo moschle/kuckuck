@@ -215,6 +215,7 @@ public class Plan extends BroadcastReceiver {
         long sch = sp.getLong("schlummer", 0);
         if (sch > jetzt && sch < best) { best = sch; id = sp.getInt("schlummerId", -1); art = sp.getString("schlummerArt", "wecker"); vor = false; }
         String ton = wirksam(c, id).ton;
+        sp.edit().putLong("naechster", best == Long.MAX_VALUE ? 0 : best).apply();
         PendingIntent zeigen = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0);
         PendingIntent w = klingeln(c, 1, art, id, ton);
         if (best == Long.MAX_VALUE) am.cancel(w);

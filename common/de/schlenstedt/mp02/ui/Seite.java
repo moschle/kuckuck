@@ -71,7 +71,7 @@ public abstract class Seite extends Activity {
     /** Nach „Nein“ in der eigenen Rueckfrage. */
     protected void nachErlaubnis() { }
 
-    protected static String zugriffErlauben() { return Punkt.t("Zugriff erlauben", "Allow access"); }
+    protected static String zeileErlauben() { return Punkt.t("Zugriff erlauben", "Allow access"); }
 
     private android.content.SharedPreferences merk() { return getSharedPreferences("rechte", MODE_PRIVATE); }
 

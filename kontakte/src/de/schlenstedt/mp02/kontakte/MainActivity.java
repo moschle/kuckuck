@@ -328,7 +328,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             int menue = it.size();
             trennerListe = menue;
             for (Kontakt x : alle) if (!x.verborgen) it.add(zeile(x));
-            if (!darf()) it.add(new Punkt.Item(zugriffErlauben(), null, ERLAUBEN));   // sonst saehe das Telefonbuch leer aus
+            if (!darf()) it.add(new Punkt.Item(zeileErlauben(), null, ERLAUBEN));   // sonst saehe das Telefonbuch leer aus
             else if (it.size() == menue && geladen) it.add(new Punkt.Item(getString(R.string.no_contacts), null, null));
             sel = selListe >= 0 ? selListe : menue; // Fokus auf dem ersten Kontakt, das Menue liegt darueber
             liste.hint = getString(R.string.hint_list);

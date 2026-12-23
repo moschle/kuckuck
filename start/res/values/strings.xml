@@ -31,6 +31,7 @@
     <string name="helper">Settings</string>
     <string name="helper_sub">Light, quiet mode, colors</string>
     <string name="not_available">Not available</string>
+    <string name="timer_until">Timer until %1$s</string>
     <string name="alarm_at">Alarm at %1$s</string>
     <plurals name="missed_calls">
         <item quantity="one">%1$d missed call</item>
