@@ -25,4 +25,4 @@ Eigene Oberfläche im Punkt-Look für den DB Navigator: Fahrten, D-Ticket, BahnC
 - Am MP02, angemeldet: Fahrten; D-Ticket (4 bis 7 Sekunden) und Ticket einer Fahrt, Codes ganz im Bild; BahnCard (rund 12 Sekunden, nur an der gemeldeten Lage geprüft, die Seite sperrt Bildschirmfotos); Ticketkontrolle mit \* lang, offen und über der Sperre ohne PIN, ohne Netz; Zurück und Auflegen; „Ticket kaufen“ aus Karten bis zu den Angeboten mit BahnCard-Rabatt und zurück; Zahlungsseite bis vor „Jetzt kaufen“ (frühere Fassung).
 
 ## Ungeprüft
-Echter Kauf (geprüft bis zur Schaltfläche „Jetzt kaufen“), Komfort Check-in während einer Fahrt, Reservieren und Bestätigen, der Rückfall auf die Kopie, die englische Fassung.
+Echter Kauf (geprüft bis zur Schaltfläche „Jetzt kaufen“), Komfort Check-in während einer Fahrt, Reservieren und Bestätigen, die englische Fassung.
