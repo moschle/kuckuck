@@ -9,6 +9,7 @@
 #            test = bash build.sh test (Kalender: eigener Paketname neben Punkts altem Kalender)
 #   APK      Datei unter <Ordner>/build/
 #   Umfang   release = im Paket fuer alle · privat = braucht den eigenen Server (Listen, Claude, Chat), nur einrichten.sh
+#            zusatz = braucht eine fremde App (Bahn: den DB Navigator), nur einrichten.sh
 #
 # Reihenfolge = Reihenfolge beim Aufspielen: erst der Helfer (Rechte, Tasten), dann die Apps, die Punkts Apps ersetzen.
 helfer       de.schlenstedt.mp02.helfer       -     helfer.apk         release
@@ -20,6 +21,7 @@ wecker       de.schlenstedt.mp02.wecker       -     wecker.apk         release
 notizen      de.schlenstedt.mp02.notizen      -     notizen.apk        release
 kalender     de.schlenstedt.mp02.kalender     test  kalender-test.apk  release
 karte        de.schlenstedt.mp02.karte        -     karte.apk          release
+bahn         de.schlenstedt.mp02.bahn         -     bahn.apk           zusatz
 wetter       de.schlenstedt.mp02.wetter       -     wetter.apk         release
 hoeren       de.schlenstedt.mp02.hoeren       -     hoeren.apk         release
 fokus        de.schlenstedt.mp02.fokus        -     fokus.apk          release

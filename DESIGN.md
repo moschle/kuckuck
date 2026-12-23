@@ -23,7 +23,7 @@ came out of that comparison. They apply to the rebuilt stock apps and to kuckuck
 7. **Numbers are set large:** time, timer, volume, brightness as big digits, not as a list.
 8. **Confirmations** stand on a grey ground: the question small and white, “No” large, “Yes” below.
 9. **Status lives in two places only:** the idle screen and the status menu (key up). Apps show no clock and no battery.
-10. **Typeface:** Noto Sans Display, the MP02's system font (bundled for other phones, SIL Open Font License).
+10. **Typeface:** Noto Sans Display, the MP02's system font (bundled in every app, with the emojis; SIL Open Font License).
 11. **Lists run off the lower edge** – a cut line shows that there is more.
 
 **kuckuck's own design (opt-in).** The rules above are the default. Level 3 of the installer and Settings › Display ›

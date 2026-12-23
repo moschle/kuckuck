@@ -87,4 +87,5 @@
     <string name="setup_home_hint">Type your address, then Dot to search</string>
     <string name="setup_home_pick">Choose your home, then press 0 to save it</string>
     <string name="stop_plain">Stop</string>
+    <string name="buy_ticket">Buy ticket</string>
 </resources>

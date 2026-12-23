@@ -87,4 +87,5 @@
     <string name="setup_home_hint">Adresse eintippen, dann Punkt sucht</string>
     <string name="setup_home_pick">Zuhause wählen, dann 0 speichert es</string>
     <string name="stop_plain">Haltestelle</string>
+    <string name="buy_ticket">Ticket kaufen</string>
 </resources>

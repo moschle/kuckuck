@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bahn</string>
+    <string name="trips">Fahrten</string>
+    <string name="d_ticket">D-Ticket</string>
+    <string name="bahncard">BahnCard</string>
+    <string name="checkin">Komfort Check-in</string>
+    <string name="kein_navigator">DB Navigator fehlt</string>
+    <string name="kein_dienst">Bahn ist noch nicht eingeschaltet</string>
+    <string name="kein_checkin">Gerade kein Check-in möglich</string>
+    <string name="kaufen_frage">Ticket für %1$s kaufen?</string>
+    <string name="kaufen_ohne">Ticket kaufen?</string>
+    <string name="kaufen_unklar">Ticket kaufen?</string>
+    <string name="nein">Nein</string>
+    <string name="ja">Ja</string>
+    <string name="um">%1$s um %2$s</string>
+    <string name="direkt">Direkt</string>
+    <string name="umstieg">%1$s× umsteigen</string>
+    <string name="zahlung">Zur Zahlung</string>
+    <string name="anmelden">Anmelden</string>
+    <string name="common_no_access">Kein Zugang</string>
+    <string name="common_no_gps">Kein GPS</string>
+    <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
+    <string name="common_not_mapped">Ort hier nicht kartiert</string>
+    <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
+    <string name="common_no_connection">Keine Verbindung</string>
+    <string name="common_home">Zuhause</string>
+    <string name="kopie">Nur gespeicherte Kopie</string>
+    <string name="keine_karte">Nicht im DB Navigator</string>
+    <string name="nicht_eingesetzt">Text nicht eingesetzt</string>
+    <string name="startet">DB Navigator startet</string>
+</resources>

@@ -20,6 +20,8 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **New – Emojis:** 81 newer emojis (🙂 🤣 🤔 🥰 🤷 🤝 🧡 …), drawn in one colour in the manner of Punkt's emojis, in all kuckuck apps and in the keyboard's table. Skin tones are left out. In other apps on the MP02 they are still missing.
+- **New – Trains:** trips, Deutschlandticket, BahnCard and Komfort Check-in as lists, read from the unmodified DB Navigator (must be installed). Connections in Maps offer "Buy ticket". The app asks before every purchase. Ticket check then shows the Deutschlandticket straight from DB Navigator. Not in the package, only through `einrichten.sh`.
 - **Changed – Spacing:** Player, breathing circle, weather and ticket check have one left edge, even spacing and at most two text sizes; the breathing circle no longer touches the line above, the code for the ticket check is centred. On tall screens calendar and weather no longer stretch: below the month are the events of the selected day, below the curve the next days.
 - **Fixed – Messages, Chat:** The time in the thread follows the 12/24-hour setting.
 - **Changed – Keyboard:** TT9 now has the keys of Punkt's own keyboard. Star opens the table of symbols, long the emojis, in password fields, too. Hash switches between upper and lower case while you write, otherwise between predictive text, abc and 123; long changes the language. 0 is only the space; twice quickly after a word turns it into a full stop and a space. 1 goes through the punctuation marks, Back held deletes the whole text, up and down select suggestions. Dictionaries already loaded are kept when updating.
