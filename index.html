@@ -1,89 +1,432 @@
-<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>kuckuck – eigene Software für das Punkt MP02</title><link rel="icon" href="kuckuck.svg"><style>
-:root{--fg:#111;--dim:#666;--line:#ddd;--bg:#fff;--col:calc((100% - 11*24px)/12)}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}
-a{color:inherit}
-code{font:14px/1.4 ui-monospace,Menlo,monospace}
-.w{max-width:1120px;margin:0 auto;padding:0 24px}
-.g{display:grid;grid-template-columns:repeat(12,1fr);column-gap:24px}
-header{border-bottom:1px solid var(--fg);padding:20px 0}
-header .g{align-items:baseline}
-.marke{grid-column:1/4;font-weight:700;font-size:18px;text-decoration:none}
-nav{grid-column:4/13;display:flex;gap:20px;flex-wrap:wrap;justify-content:flex-end;font-size:14px}
-nav a{text-decoration:none}
-section{padding:56px 0;border-bottom:1px solid var(--line)}
-h1{font-size:40px;line-height:1.15;font-weight:700;margin:0 0 20px;letter-spacing:-.01em}
-h2{grid-column:1/4;font-size:16px;font-weight:700;margin:0 0 16px}
-h3{font-size:16px;font-weight:700;margin:0}
-.inhalt{grid-column:4/13}
-.text{max-width:40em}
-p{margin:0 0 12px}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kuckuck – für das Punkt MP02</title><link rel="icon" type="image/svg+xml" href="kuckuck.svg">
+<meta name="description" content="Eine erweiterte Firmware für das Punkt MP02 der ersten Generation: behobene Fehler, neue Apps, Tastenanleitung und Installation.">
+<meta name="theme-color" content="#ffffff">
+<link rel="alternate" hreflang="de" href="./">
+<link rel="alternate" hreflang="en" href="en/">
+<link rel="alternate" hreflang="x-default" href="./">
+<style>
+:root{color-scheme:dark;--bg:#000e00;--ink:#f2f2ee;--dim:rgba(242,242,238,.62);--line:rgba(242,242,238,.14);--sans:"Noto Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.6 Newsreader,Georgia,serif;overflow-x:clip;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:break-word}
+h1,h2,h3,nav,.btn{font-family:var(--sans);font-weight:300}
+h1,h2,h3{hyphens:manual;-webkit-hyphens:manual;overflow-wrap:anywhere}
+h2{font-size:clamp(28px,4.4vw,44px);line-height:1.15;margin:0 0 .7em}
+h3{font-size:19px;font-weight:400;line-height:1.35;margin:0 0 .25em}
+a{color:var(--ink);text-underline-offset:3px;text-decoration-color:var(--line)}a:hover{text-decoration-color:var(--ink)}
+.w{max-width:1080px;margin:0 auto;padding:0 20px}.t{max-width:38em}
+section{padding:80px 0;border-top:1px solid var(--line)}
 .dim{color:var(--dim)}
-.knopf{display:inline-block;border:1px solid var(--fg);padding:8px 16px;text-decoration:none;font-weight:700;margin:8px 12px 0 0}
-.knopf.voll{background:var(--fg);color:var(--bg)}
-.raster{display:grid;grid-template-columns:repeat(4,1fr);gap:24px 24px;margin-top:24px}
-.raster3{grid-template-columns:repeat(4,1fr)}
-figure{margin:0}
-figure img{display:block;width:100%;height:auto;outline:1px solid var(--line)}
-figcaption{font-size:14px;color:var(--dim);margin-top:6px}
-.andere img{height:320px;width:auto;max-width:100%}
-table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
-th,td{text-align:left;vertical-align:top;padding:8px 16px 8px 0;border-top:1px solid var(--line)}
-th{font-weight:700;border-top:1px solid var(--fg)}
-td:first-child{white-space:nowrap;color:var(--dim)}
-ol,ul{margin:0;padding:0;list-style:none}
-ol li,ul li{border-top:1px solid var(--line);padding:12px 0}
-ol{counter-reset:n}
-ol li{counter-increment:n;display:grid;grid-template-columns:2em 1fr}
-ol li::before{content:counter(n);font-weight:700}
-.zwei{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:24px}
-details summary{cursor:pointer;font-weight:700}
-details[open] summary{margin-bottom:12px}
-footer{padding:32px 0 56px;font-size:14px;color:var(--dim)}
-@media (max-width:800px){
- .marke,nav,h2,.inhalt{grid-column:1/13}
- nav{justify-content:flex-start;margin-top:8px}
- h1{font-size:28px}
- .raster{grid-template-columns:repeat(2,1fr);gap:16px}
- .raster3{grid-template-columns:repeat(2,1fr)}.zwei{grid-template-columns:1fr}
- .andere img{height:auto;width:100%}
- td:first-child{white-space:normal}
-}
-</style></head><body>
-<header><div class="w g">
-<a class="marke" href="#">kuckuck</a><nav><a href="#bilder">Bilder</a><a href="#behoben">Behoben</a><a href="#installieren">Installieren</a><a href="#andere">Andere Telefone</a><a href="#versionen">Versionen</a><a href="https://github.com/moschle/kuckuck">GitHub</a><a href="en/" lang="en">EN</a></nav>
+pre{overflow-x:auto}code{font:15px/1.5 ui-monospace,Menlo,monospace;hyphens:none;-webkit-hyphens:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:560px){body{font-size:18px}section{padding:56px 0}}
+
+/* Navigation */
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .w{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;min-height:54px;padding-top:8px;padding-bottom:8px;font-size:15px}
+nav b{font-weight:400;margin-right:auto}
+nav a{text-decoration:none;color:var(--dim);white-space:nowrap}nav a:hover{color:var(--ink)}
+nav .lang{color:var(--dim);white-space:nowrap}nav .lang [aria-current]{color:var(--ink)}
+@media(max-width:720px){nav b{flex-basis:100%}nav .w{gap:2px 16px;font-size:14px}}
+
+/* Kopf */
+header{padding:72px 0 80px}
+header .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+header h1{font-size:clamp(44px,8vw,96px);line-height:1.02;margin:0 0 .35em;letter-spacing:-.01em;overflow-wrap:normal}
+header p{font-size:21px;margin:0 0 1.4em}
+.boot{display:block;width:100%;aspect-ratio:4/3;background:#000;border:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border:1px solid var(--ink);border-radius:23px;text-decoration:none;font-size:16px;font-weight:400;margin:4px 10px 4px 0;white-space:nowrap}
+.btn.p{background:var(--ink);color:var(--bg)}
+@media(max-width:800px){header{padding:40px 0 56px}header .w{grid-template-columns:minmax(0,1fr);gap:32px}}
+
+/* Essay */
+.essay .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px}
+.essay p{margin:0 0 1.1em}
+@media(max-width:800px){.essay .w{grid-template-columns:minmax(0,1fr);gap:0}}
+
+/* Reparaturen */
+.fx{columns:3 280px;column-gap:40px}
+.fx>div{break-inside:avoid;margin:0 0 36px}
+.fx h3{font-size:15px;color:var(--dim);margin:0 0 8px}
+.fx ul{list-style:none;padding:0;margin:0}
+.fx li{border-top:1px solid var(--line);padding:13px 0}
+.fx b{display:block;font:400 17px/1.4 var(--sans);margin-bottom:3px}
+.fx span{color:var(--dim);font-size:17px;line-height:1.5}
+.fx i{font:normal 12px/1 var(--sans);color:var(--dim);border:1px solid var(--line);border-radius:9px;padding:2px 7px;margin-left:6px;white-space:nowrap;vertical-align:2px}
+
+/* Apps */
+.apps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px 32px}
+.apps p{margin:0;color:var(--dim);font-size:17px}
+.apps .scr{margin-bottom:14px}
+@media(max-width:900px){.apps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.apps{grid-template-columns:minmax(0,1fr)}}
+
+/* Nachgebaute Bildschirme: 320 x 240 Punkte wie das MP02, skaliert mit der Breite */
+.scr{container-type:inline-size;position:relative;display:block;width:100%;aspect-ratio:4/3;background:#000e00;border:1px solid var(--line);overflow:hidden;font-family:var(--sans);font-weight:400;color:#fff;hyphens:none;-webkit-hyphens:none}
+.scr .in{position:absolute;inset:0;--u:1px}
+@supports (width:1cqw){.scr .in{--u:calc(100cqw / 320)}}
+.scr .in>*,.scr .tx,.scr .bb{position:absolute}
+.scr .k{left:0;right:0;top:0;overflow:hidden}
+.scr svg{left:0;top:0;width:100%;height:100%}
+.tx{left:calc(var(--x)*var(--u));right:calc(6*var(--u));top:calc((var(--y) - 1.088*var(--s))*var(--u));font-size:calc(var(--s)*var(--u));line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx.r{left:auto;right:calc(var(--x)*var(--u));text-align:right}
+.tx.c{left:calc(5*var(--u));right:calc(5*var(--u));text-align:center}
+.d{color:rgba(255,255,255,.506)}
+.bb{width:max-content;font-size:calc(24*var(--u));line-height:calc(26.88*var(--u));padding:calc(4.3*var(--u)) calc(12*var(--u)) 0;border-radius:calc(12*var(--u));white-space:nowrap}
+
+/* Tasten */
+.kb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 40px}
+.kb dl{margin:0;display:grid;grid-template-columns:minmax(0,max-content) minmax(0,1fr);gap:5px 16px;font-size:17px}
+.kb dt{font-family:var(--sans);font-size:15px;padding-top:2px;max-width:11em}.kb dd{margin:0;color:var(--dim)}
+@media(max-width:900px){.kb{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.kb{grid-template-columns:minmax(0,1fr)}}
+
+/* Installation */
+ol.steps{padding:0;margin:32px 0 0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding:20px 0;border-top:1px solid var(--line);counter-increment:s}
+.steps li::before{content:counter(s);font:300 28px/1.1 var(--sans);color:var(--dim)}
+.steps p{margin:0;color:var(--dim)}
+pre{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0 0;position:relative}
+pre{padding-top:44px}
+.cp{position:absolute;top:6px;right:6px;min-height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px var(--sans);cursor:pointer}
+.stufen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:48px}
+.stufen p{color:var(--dim);margin:.3em 0 0}
+@media(max-width:760px){.stufen{grid-template-columns:minmax(0,1fr)}}
+
+footer{border-top:1px solid var(--line);padding:0 0 52px;color:var(--dim);font-size:15px}
+footer p{margin:0 0 .5em;max-width:60em}
+.flug{opacity:.45;display:block;width:100%;height:64px;margin:0 0 20px}
+
+/* v2.0: Schweizer Satz – Schwarz auf Weiss, Grotesk, Raster, Haarlinien. Kein Gruen. */
+:root{color-scheme:light;--bg:#fff;--ink:#000;--dim:#5a5a5a;--line:#000;--sans:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif}
+body{font:400 18px/1.5 var(--sans);hyphens:manual}
+h1,h2,h3,nav,.btn{font-family:var(--sans)}
+h1,h2{font-weight:700;letter-spacing:-.025em}
+h2{font-size:clamp(34px,5.2vw,60px);line-height:1.02;margin:0 0 .8em}
+h3{font-weight:700;font-size:18px}
+header h1{font-size:clamp(48px,9vw,112px);line-height:.95;font-weight:700;letter-spacing:-.035em}
+header p{font-size:22px;line-height:1.35}
+section{border-top:2px solid var(--ink);padding:96px 0}
+nav{border-bottom:2px solid var(--ink)}nav b{font-weight:700}
+nav a,nav .lang{color:var(--ink)}nav a:hover{text-decoration:underline}
+a{text-decoration-color:var(--ink)}
+.dim{color:var(--dim)}
+.btn{border-radius:0;border:2px solid var(--ink);font-weight:700;min-height:48px}
+.btn.p{background:var(--ink);color:#fff}
+.boot{border:0}
+.fx li{border-top:1px solid var(--ink)}.fx h3{color:var(--ink);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.fx b{font:700 17px/1.35 var(--sans)}.fx span{font-size:16px}
+.fx i{border-radius:0;border-color:var(--ink);color:var(--ink)}
+.steps li{border-top:1px solid var(--ink)}.steps li::before{font:700 28px/1.1 var(--sans);color:var(--ink)}
+pre{background:#f3f3f3;border:1px solid var(--ink);border-radius:0}
+.cp{border-radius:0;border-color:var(--ink);background:#fff}
+.kb dt{font-weight:700}
+footer{border-top:2px solid var(--ink)}
+.flug{opacity:1}
+/* Bildschirmfotos: 320 x 240 wie das MP02, scharf vergroessert */
+.bs{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#000;image-rendering:auto;margin:0 0 14px}
+.apps{gap:56px 24px}.apps p{color:var(--dim);font-size:16px}
+.modi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.modi figure{margin:0}.modi figcaption{font-size:14px;margin-top:8px}
+@media(max-width:900px){.modi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.film{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start;margin-top:72px}
+.film video{display:block;width:100%;aspect-ratio:4/3;background:#000}
+@media(max-width:800px){.film{grid-template-columns:minmax(0,1fr)}}
+.stufen{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.stufen{grid-template-columns:minmax(0,1fr)}}
+.stufen>div{border-top:2px solid var(--ink);padding-top:14px}
+#fx b i{white-space:nowrap;display:inline-block}</style>
+</head>
+<body>
+
+<nav><div class="w"><b><img src="kuckuck.svg" alt="" width="30" height="30" style="vertical-align:middle;margin-right:8px">kuckuck</b><a href="#warum">Warum</a><a href="#fehler">Reparaturen</a><a href="#apps">Apps</a><a href="#farben">Farben</a><a href="#anleitung">Anleitung</a><a href="#installation">Installation</a><a href="#spenden">Spenden</a><a href="https://github.com/moschle/kuckuck" rel="noopener">GitHub</a><span class="lang"><a href="./" lang="de" hreflang="de" aria-current="page">DE</a> · <a href="en/" lang="en" hreflang="en">EN</a></span></div></nav>
+
+<header><div class="w">
+  <div>
+    <h1>Rebirth of an icon</h1>
+    <p>Eine erweiterte Firmware für das Punkt. MP02 – und für andere Android-Tastentelefone.</p>
+    <a class="btn p" href="#installation">Installieren</a><a class="btn" href="#fehler">Reparaturen</a>
+  </div>
+  <canvas class="boot" id="boot" role="img" aria-label="Startbild: Die Eule sitzt auf dem Ast, darunter steht kuckuck. Zum Kuckucksruf hebt sie zweimal die Flügel."></canvas>
 </div></header>
-<section><div class="w g"><div class="inhalt" style="grid-column:1/10">
-<h1>kuckuck</h1><p class="text">Eigene Software für das Punkt MP02 (erste Generation): Punkts Fehler behoben, neue Apps im Punkt-Design, so wenig Akkuverbrauch wie möglich. Läuft als Vorschau auch auf anderen Android-Tastentelefonen.</p>
-<p><a class="knopf voll" href="https://github.com/moschle/kuckuck/releases/latest/download/mp02-rebirth.zip">Herunterladen</a><a class="knopf" href="https://github.com/moschle/kuckuck">GitHub</a></p>
-<p class="dim" style="margin-top:12px">Version 2.2 vom 18.12.2026</p></div></div></section>
-<section id="bilder"><div class="w g"><h2>Bilder</h2><div class="inhalt"><p class="dim">MP02, 320 × 240. Aufnahmen des aktuellen Stands im Emulator, mit Beispieldaten.</p>
-<div class="raster"><figure><img src="bilder/start.png" width="320" height="240" alt="Startbildschirm"><figcaption>Startbildschirm</figcaption></figure><figure><img src="bilder/menue.png" width="320" height="240" alt="Menü"><figcaption>Menü</figcaption></figure><figure><img src="bilder/telefon.png" width="320" height="240" alt="Anrufliste"><figcaption>Anrufliste</figcaption></figure><figure><img src="bilder/faden.png" width="320" height="240" alt="Nachrichten"><figcaption>Nachrichten</figcaption></figure><figure><img src="bilder/kontakte.png" width="320" height="240" alt="Kontakte"><figcaption>Kontakte</figcaption></figure><figure><img src="bilder/uhr.png" width="320" height="240" alt="Uhr"><figcaption>Uhr</figcaption></figure><figure><img src="bilder/wetter.png" width="320" height="240" alt="Wetter"><figcaption>Wetter</figcaption></figure><figure><img src="bilder/karte.png" width="320" height="240" alt="Karte"><figcaption>Karte</figcaption></figure><figure><img src="bilder/fahrt.png" width="320" height="240" alt="Mit Bus und Bahn"><figcaption>Mit Bus und Bahn</figcaption></figure><figure><img src="bilder/hoeren.png" width="320" height="240" alt="Hören"><figcaption>Hören</figcaption></figure><figure><img src="bilder/notizen.png" width="320" height="240" alt="Notizen"><figcaption>Notizen</figcaption></figure><figure><img src="bilder/kalender.png" width="320" height="240" alt="Kalender"><figcaption>Kalender</figcaption></figure></div>
-<h3 style="margin-top:40px">Farben</h3><p class="dim">Grund Punkt-Grün, Schwarz oder hell (schwarz auf weiß), dazu eine Signalfarbe. Sie zeigt nur, dass etwas läuft.</p>
-<div class="raster"><figure><img src="bilder/farbe_gruen_weiss.png" width="320" height="240" alt="Grün, Signal weiß"><figcaption>Grün, Signal weiß</figcaption></figure><figure><img src="bilder/farbe_schwarz_bernstein.png" width="320" height="240" alt="Schwarz, Bernstein"><figcaption>Schwarz, Bernstein</figcaption></figure><figure><img src="bilder/farbe_schwarz_blau.png" width="320" height="240" alt="Schwarz, Blau"><figcaption>Schwarz, Blau</figcaption></figure><figure><img src="bilder/farbe_hell.png" width="320" height="240" alt="Hell, Signal grün"><figcaption>Hell, Signal grün</figcaption></figure></div>
-<p class="dim" style="margin-top:24px"><a href="https://github.com/moschle/kuckuck/blob/main/ANLEITUNG.md">Tastenkürzel</a></p>
-</div></div></section>
-<section id="behoben"><div class="w g"><h2>Behoben</h2><div class="inhalt"><p class="dim">Fehler in Punkts Software, behoben seit den Vorschauen 1.x. „im Test“: gebaut, am Gerät noch nicht bestätigt.</p>
-<table><tr><th>Bereich</th><th>Fehler</th><th>Lösung</th></tr><tr><td>Tasten</td><td>Erster Tastendruck verschluckt (Android im Touch-Modus)</td><td>Tastenmodus – bestätigt</td></tr><tr><td>Tasten</td><td>Träge Menü-Übergänge</td><td>halb so lang – bestätigt</td></tr><tr><td>Tasten</td><td>Keine Helligkeitseinstellung</td><td>fünf Stufen – bestätigt</td></tr><tr><td>Tasten</td><td>Automatische Sperre zeigte „Nie“ bei unbekannten Werten</td><td>15–120 s richtig gesetzt – bestätigt</td></tr><tr><td>Tasten</td><td>Lautlos nahm auch die Vibration</td><td>vibriert weiter – <i>im Test</i></td></tr><tr><td>Tasten</td><td>Uhr nach Neustart auf 0:00 am 1. Januar</td><td>Zeit über WLAN – bestätigt</td></tr><tr><td>Tasten</td><td>Fehlende und falsche deutsche Texte</td><td>Übersetzungs-Overlays – bestätigt</td></tr><tr><td>Akku</td><td>Bewegungssensor ~100-mal pro Sekunde wach für eine versteckte Umdreh-Funktion</td><td>Sensor schläft – gemessen</td></tr><tr><td>Akku</td><td>Sperrbildschirm-Uhr weckte das Telefon jede Sekunde</td><td>einmal pro Minute – bestätigt</td></tr><tr><td>Akku</td><td>Tiefschlaf (Doze) ganz abgeschaltet</td><td>an – bestätigt</td></tr><tr><td>Akku</td><td>Akkuwarnung erst bei 15 %</td><td>20 % – bestätigt</td></tr><tr><td>Akku</td><td>GPS-Wachhalter, Update, ANT, eMBMS, Kika, BlackBerry-Prüfdienst liefen umsonst</td><td>aus – bestätigt</td></tr><tr><td>Anrufe</td><td>Anrufliste: Telefonbuch je Eintrag abgefragt, Abfragen nie geschlossen</td><td>Androids Nummernsuche – <i>im Test</i></td></tr><tr><td>Anrufe</td><td>Lautstärke im Gespräch hinter zweimal Hoch versteckt</td><td>hoch/runter direkt – <i>im Test</i></td></tr><tr><td>Anrufe</td><td>USB-C-Headsets nicht fürs Telefonieren angemeldet</td><td>Audio-Policy – <i>im Test</i></td></tr><tr><td>Anrufe</td><td>Ohne Näherungssensor blieb der Bildschirm am Ohr an</td><td>Bewegungssensor sperrt Bildschirm und Tasten – <i>im Test</i></td></tr></table>
-<h3 style="margin-top:40px">Bekannte Probleme</h3><ul style="margin-top:8px"><li>Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Lösungsvorschlag in <a href="https://github.com/moschle/kuckuck/pull/13">#13</a>, in Prüfung.</li><li>Entsperren (2.0.3) ist experimentell: Es löscht alle Daten, und beim MP02 ist keine Fastboot-Tastenkombination bekannt.</li><li>Der Chat braucht eine eigene Matrix-Gateway (<code>server/mp02-gateway</code>); ohne sie hat er keinen Server.</li><li>Die Beispieltelefone unten sind ungetestet; getestet ist nur das Punkt MP02. Die Neuerungen aus 2.2 für andere Telefone liefen nur im Emulator (480×640 und 640×960), nicht auf einem echten Qin.</li><li>AnkiDroid im Paket ist nur 32 Bit; auf Telefonen ohne 32-Bit-Unterstützung überspringt der Installer es mit Hinweis (AnkiDroid selbst installieren).</li><li>Die Weltuhr auf dem Ruhebildschirm nutzt kuckucks eigene Weltuhr und fehlt deshalb auf dem MP02, wo Punkts Uhr-App läuft.</li></ul>
-</div></div></section>
-<section id="installieren"><div class="w g"><h2>Installieren</h2><div class="inhalt">
-<ol><li><div><h3>Akku laden</h3><p class="dim" style="margin:4px 0 0">Mindestens 60 Prozent. Der Assistent spielt jede App einzeln auf, weil alte Akkus unter Last einbrechen.</p></div></li><li><div><h3>USB-Debugging einschalten</h3><p class="dim" style="margin:4px 0 0">Einstellungen › Info, siebenmal auf „Build-Nummer“. Dann Einstellungen › System › Entwickleroptionen › USB-Debugging. Telefon anstecken, „Zulassen“ wählen.</p></div></li><li><div><h3>adb installieren</h3><p class="dim" style="margin:4px 0 0"><code>brew install android-platform-tools</code> (Mac) oder <code>sudo apt install adb</code> (Linux).</p></div></li><li><div><h3>Assistent starten</h3><p class="dim" style="margin:4px 0 0">Paket entpacken, dann <code>cd mp02-rebirth-2.2 &amp;&amp; bash installer.sh</code>.</p></div></li><li><div><h3>Entsperren, falls nötig</h3><p class="dim" style="margin:4px 0 0">Punkts Firmware lässt ab Werk keine eigenen Apps zu. Der Assistent prüft das und bietet das Entsperren an. Das ist experimentell und löscht alle Daten. Den Weg hat remowashere beschrieben: <a href="https://github.com/remowashere/punkt-mp02-gen1-unlock">punkt-mp02-gen1-unlock</a>.</p></div></li></ol>
-<h3 style="margin-top:40px">Stufen</h3><div class="zwei"><div><h3>1 · Punkt, repariert</h3><p class="dim">Punkts Apps bleiben, nur die Fehler werden behoben.</p></div><div><h3>2 · Apps nach Wahl</h3><p class="dim">TT9-Tastatur und jede kuckuck-App einzeln, auch der Chat.</p></div><div><h3>3 · Extras</h3><p class="dim">Grund- und Signalfarbe, der neue Startbildschirm als Standard.</p></div></div>
-<p class="dim">Alles lässt sich mit <code>deinstallieren.sh</code> wieder entfernen.</p><p><a class="knopf voll" href="https://github.com/moschle/kuckuck/releases/latest/download/mp02-rebirth.zip">Herunterladen</a></p>
-</div></div></section>
-<section id="andere"><div class="w g"><h2>Andere Telefone</h2><div class="inhalt"><p class="text dim">Auf anderen Android-Tastentelefonen spielt der Assistent nur die Apps auf: kein Entsperren, nichts am System. Neu in 2.2: Die eigenen Apps des Telefons stehen im Ordner Anwendungen, # holt eine ins Menü. Der Installer fragt bei doppelten Apps nach und hebt auf Wunsch eine Netzsperre für Apps auf. Alles nur im Emulator getestet, auf echten Geräten noch nicht; Tester willkommen. Beispiele: Dumber Mini, Qin F21 Pro, Cat S22 Flip (480 × 640), Qin F22 Pro (640 × 960).</p>
-<div class="raster raster3 andere"><figure><img src="bilder/andere/de_720x1280_ruhe.png" width="180" height="320" alt="Ruhebildschirm, 720 × 1280"><figcaption>Ruhebildschirm, 720 × 1280</figcaption></figure><figure><img src="bilder/andere/de_720x1280_menue.png" width="180" height="320" alt="Menü, 720 × 1280"><figcaption>Menü, 720 × 1280</figcaption></figure><figure><img src="bilder/andere/de_480x640_ruhe.png" width="240" height="320" alt="Ruhebildschirm, 480 × 640"><figcaption>Ruhebildschirm, 480 × 640</figcaption></figure><figure><img src="bilder/andere/de_480x640_ordner.png" width="240" height="320" alt="Ordner Anwendungen mit eigenen Apps des Telefons, 480 × 640"><figcaption>Ordner Anwendungen mit eigenen Apps des Telefons, 480 × 640</figcaption></figure></div>
-</div></div></section>
-<section id="versionen"><div class="w g"><h2>Versionen</h2><div class="inhalt"><table><tr><td><a href="https://github.com/moschle/kuckuck/releases/tag/v2.2">2.2</a></td><td style="white-space:nowrap" class="dim">18.12.2026</td><td>Andere Telefone (Vorschau): eigene Apps im Ordner, Dopplungsfrage, Netzsperre</td></tr><tr><td><a href="https://github.com/moschle/kuckuck/releases/tag/v2.1.1">2.1.1</a></td><td style="white-space:nowrap" class="dim">17.12.2026</td><td>Andere Telefone: Statusbalken, Ruhebildschirm wie bei Punkt</td></tr><tr><td><a href="https://github.com/moschle/kuckuck/releases/tag/v2.1">2.1</a></td><td style="white-space:nowrap" class="dim">17.12.2026</td><td>Chat mit offener Leitung, Rauschfilter, Kontakte überall</td></tr></table><p style="margin-top:16px"><a href="https://github.com/moschle/kuckuck/blob/main/CHANGELOG.de.md">Alle Versionen</a></p></div></div></section>
-<section id="warum"><div class="w g"><h2>Warum</h2><div class="inhalt text"><details><summary>Warum ich das mache</summary><p>Seit 2018 begleitete mich das MP02 über Jahre hinweg als einziges Telefon. Ich glaubte den Versprechungen des Unternehmens, mich in ein simpleres, bewussteres Leben zu führen und dabei ökologischen und datenschutzrechtlichen Maximen zu entsprechen.</p>
+
+<section id="warum" class="essay"><div class="w">
+  <h2>Warum</h2>
+  <div class="t">
+    <p>Seit 2018 begleitete mich das MP02 über Jahre hinweg als einziges Telefon. Ich glaubte den Versprechungen des Unternehmens, mich in ein simpleres, bewussteres Leben zu führen und dabei ökologischen und datenschutzrechtlichen Maximen zu entsprechen.</p>
     <p>Wie wurde ich enttäuscht. Nach dem ersten Gerät, bei dem sich intern Schrauben lösten, wimmelte mich der Support über Jahre ab, bis ich endlich einen Austausch erhielt. Die Bugfixes, die mich wirklich betrafen, standen Mal für Mal auf der Liste der zu lösenden Fälle, eine Versprechung folgte der nächsten, und schließlich kaufte ich sogar das neue MP02, nur weil es hieß, nun würde alles besser. Wieder wurde ich enttäuscht, und nach Jahren der Treue gab ich auf. Mein iPhone nahm wieder Besitz von mir.</p>
     <p>Das Scheitern von Punkt betrifft nicht nur ihr Telefon, es betrifft fast alle ihre Produkte: das Festnetztelefon mit miserabler Gesprächsqualität und zu schwachen Magneten für die Wandmontage, die USB-Dockingstation mit zu geringer Leistung, der umkippende und steril piepende Wecker. Allein die Verteilerdose leistet gute Dienste – und ist natürlich nicht mehr verfügbar. Alles, was das Unternehmen kann, lässt es fallen und versucht es umzubauen, anstatt es zu durchdringen. So scheitern viele Seitenprojekte, wie Apostrophy, das Portal für Mail und Kalender, dessen erste Version mit dem neuen Modell kam, schnell, und sie verbrennen nötige Energie in der Entwicklung. Die aktuellen Smartphones sind wieder so ein Beispiel einer schlecht umgesetzten guten Idee.</p>
     <p>Nachdem ich über Jahre dachte, man könne auf Besserung für das neue MP02 hoffen, entdeckte ich erst kürzlich, dass die Lösung schon jahrelang vor mir gelegen hatte: das OG MP02. Ein Software-Review legte so viele Schwachstellen offen, dass die BlackBerry-Kooperation wie ein Witz erscheint – fast alle grundlegenden Bugs ließen sich an einem Tag lösen. Die Verschränkung von Android und der eigenen Oberfläche hatte nicht einmal die Touchscreen-Abfrage ausgestellt, deshalb verschluckte das Telefon den ersten Tastendruck. Die Uhr zog jede Sekunde eine Abfrage statt minütlich. Und eine versteckte Funktion, die das Telefon auf stumm stellen sollte, wenn man es umgedreht auf den Tisch legt, sorgte für ein Dauerfeuer interner Sensorabfragen – erwähnt wurde sie nicht einmal in der Anleitung.</p>
     <p>Meine These ist mittlerweile: Das Nachfolgemodell hätte es nie gebraucht. Wir sind einer chaotischen Firma auf den Leim gegangen. Daher habe ich eine alternative Firmware geschrieben, die sämtliche mir bekannten Bugs behebt, einige sinnvolle neue Funktionen hinzufügt und das Telefon das erste Mal zu einem macht, das tatsächlich als Sidephone oder, wie bei mir, als Mainphone taugt.</p>
     <p>Derzeit prüfe ich noch, inwieweit ich Ersatzteile beschaffen kann, um dem Gerät zu einer längeren Lebensdauer zu verhelfen. Euch alle möchte ich ermutigen, ihm eine zweite Chance zu geben. Denn es ist noch immer ein großartiges Telefon – nun endlich mit einer entsprechenden Software.</p>
-    <p class="dim">Moritz</p></details></div></div></section>
-<footer><div class="w g"><div class="inhalt" style="grid-column:4/13">Fehler und Wünsche als <a href="https://github.com/moschle/kuckuck/issues">GitHub-Issue</a>. Spenden helfen bei Ersatzakkus: <a href="https://liberapay.com/moschle">Liberapay</a>, <a href="https://ko-fi.com/moschle">Ko-fi</a>. Kein Angebot von Punkt.</div></div></footer>
-</body></html>
+    <p class="dim">Moritz</p>
+  </div>
+</div></section>
+
+<section id="fehler"><div class="w">
+  <h2>Was ich repariert habe</h2>
+  <p class="t dim" style="margin:0 0 40px">Zuerst die Fehler aus Punkts eigener Software, dann, was neu dazukommt. Alles hier ist gebaut. Was ich noch nicht am eigenen Gerät bestätigen konnte, ist mit „im Test“ markiert.</p>
+  <div class="fx" id="fx"></div>
+</div></section>
+
+<section id="apps"><div class="w">
+  <h2>Apps</h2>
+  <p class="t dim" style="margin:0 0 40px">Was mir im Alltag fehlte, habe ich dazugebaut, im Stil von Punkt und so sparsam wie möglich. Im Hintergrund läuft nur der Abgleich mit iCloud: der Kalender alle vier Stunden, die Kontakte zweimal am Tag, wenn du sie eingeschaltet hast. Podcasts laden, wenn das Telefon ruht.</p>
+  <div class="apps" id="appl"><div><img class="bs" src="bilder/start.png" width="320" height="240" loading="lazy" alt="Bildschirm: Startbildschirm"><h3>Startbildschirm</h3><p>Uhrzeit, Datum und was wartet. Punkt öffnet das Menü, die Ziffern wählen. Kein Sensor im Dauerbetrieb.</p></div><div><img class="bs" src="bilder/menue.png" width="320" height="240" loading="lazy" alt="Bildschirm: Menü"><h3>Menü</h3><p>Alle Apps in einer Liste, die Auswahl groß auf dem Goldenen Schnitt. Reihenfolge und Umfang bestimmst du.</p></div><div><img class="bs" src="bilder/telefon.png" width="320" height="240" loading="lazy" alt="Bildschirm: Telefon"><h3>Telefon</h3><p>Anrufliste und Wählen wie bei Punkt; OK führt in die Auswahl: anrufen, Nachricht, speichern.</p></div><div><img class="bs" src="bilder/gespraech.png" width="320" height="240" loading="lazy" alt="Bildschirm: Im Gespräch"><h3>Im Gespräch</h3><p>Der Name oben, darunter die Handlungen: halten, Lautstärke, Lautsprecher, stumm, zweiter Anruf.</p></div><div><img class="bs" src="bilder/faden.png" width="320" height="240" loading="lazy" alt="Bildschirm: Nachrichten"><h3>Nachrichten</h3><p>SMS als Verlauf mit Blasen, Vorlagen für schnelle Antworten. Die Anruftaste sendet.</p></div><div><img class="bs" src="bilder/kontakte.png" width="320" height="240" loading="lazy" alt="Bildschirm: Kontakte"><h3>Kontakte</h3><p>Suche über die Zifferntasten, Favoriten und Kurzwahl. Auf Wunsch mit iCloud abgeglichen.</p></div><div><img class="bs" src="bilder/kalender.png" width="320" height="240" loading="lazy" alt="Bildschirm: Kalender"><h3>Kalender</h3><p>Termine aus iCloud oder jedem anderen CalDAV-Kalender, mit Erinnerungen und Geburtstagen.</p></div><div><img class="bs" src="bilder/termin.png" width="320" height="240" loading="lazy" alt="Bildschirm: Termin"><h3>Termin</h3><p>Mit Ort und Notiz. # sucht die Verbindung dorthin, 5 zeigt den Ort auf der Karte.</p></div><div><img class="bs" src="bilder/uhr.png" width="320" height="240" loading="lazy" alt="Bildschirm: Uhr"><h3>Uhr</h3><p>Wecker, Weltuhr, Timer, Stoppuhr und Schlafenszeit. Alle Punkt-Töne als Weckton.</p></div><div><img class="bs" src="bilder/morgen.png" width="320" height="240" loading="lazy" alt="Bildschirm: Guten Morgen"><h3>Guten Morgen</h3><p>Nach dem Wecker: Uhr, Gruß und Wetter. Runter zeigt die Termine des Tages.</p></div><div><img class="bs" src="bilder/notizen.png" width="320" height="240" loading="lazy" alt="Bildschirm: Notizen"><h3>Notizen</h3><p>Textnotizen als .txt im Ordner „Notizen“. Die Anruftaste speichert.</p></div><div><img class="bs" src="bilder/wetter.png" width="320" height="240" loading="lazy" alt="Bildschirm: Wetter"><h3>Wetter</h3><p>Temperatur groß, daneben der Tag; darunter, wann es regnet. Runter zeigt die nächsten zehn Tage.</p></div><div><img class="bs" src="bilder/karte.png" width="320" height="240" loading="lazy" alt="Bildschirm: Karte"><h3>Karte</h3><p>Dunkle Karte mit Standort und Ortssuche; zu Fuß oder mit Bus und Bahn.</p></div><div><img class="bs" src="bilder/verbindungen.png" width="320" height="240" loading="lazy" alt="Bildschirm: Verbindungen"><h3>Verbindungen</h3><p>Bus und Bahn mit Echtzeit, die nächsten drei auf einen Blick. Dazu Abfahrtstafeln für jede Haltestelle.</p></div><div><img class="bs" src="bilder/fahrt.png" width="320" height="240" loading="lazy" alt="Bildschirm: Unterwegs"><h3>Unterwegs</h3><p>Der Weg auf der Karte, unten die nächste Anweisung.</p></div><div><img class="bs" src="bilder/tickets.png" width="320" height="240" loading="lazy" alt="Bildschirm: Tickets"><h3>Tickets</h3><p>Fahrkarten, BahnCard, Deutschlandticket und Kundenkarten, auch ohne Netz.</p></div><div><img class="bs" src="bilder/kontrolle.png" width="320" height="240" loading="lazy" alt="Bildschirm: Fahrkartenkontrolle"><h3>Fahrkartenkontrolle</h3><p>* lang auf dem Startbildschirm, und der passende Code steht hell da, auch bei gesperrtem Telefon. <i>nächste Fassung</i></p></div><div><img class="bs" src="bilder/codes.png" width="320" height="240" loading="lazy" alt="Bildschirm: Codes"><h3>Codes</h3><p>Anmeldecodes für die Zwei-Faktor-Anmeldung, ohne Netz.</p></div><div><img class="bs" src="bilder/hoeren.png" width="320" height="240" loading="lazy" alt="Bildschirm: Hören"><h3>Hören</h3><p>Musik, Hörbücher, Podcasts und Radio.</p></div><div><img class="bs" src="bilder/wiedergabe.png" width="320" height="240" loading="lazy" alt="Bildschirm: Wiedergabe"><h3>Wiedergabe</h3><p>Kapitel, Tempo und Schlaf-Timer. Podcasts laden, wenn das Telefon ruht.</p></div><div><img class="bs" src="bilder/farbe_schwarz_bernstein.png" width="320" height="240" loading="lazy" alt="Bildschirm: Diktat"><h3>Diktat</h3><p>Sprachnotizen mit einer Taste, auf Wunsch mit Rauschfilter.</p></div><div><img class="bs" src="bilder/atmen.png" width="320" height="240" loading="lazy" alt="Bildschirm: Fokus"><h3>Fokus</h3><p>Atmen mit einstellbarem Tempo und Vibration, Meditation, Pomodoro und Klangräume zum Einschlafen.</p></div><div><img class="bs" src="bilder/anki_karte.png" width="320" height="240" loading="lazy" alt="Bildschirm: Anki"><h3>Anki</h3><p>Karteikarten über AnkiDroid, abgeglichen mit AnkiWeb. Punkt zeigt die Antwort, 1 bis 4 bewerten.</p></div><div><img class="bs" src="bilder/chat_faden.png" width="320" height="240" loading="lazy" alt="Bildschirm: Chat"><h3>Chat</h3><p>Signal, Telegram und andere über den eigenen Server, mit Sprachnachrichten. Beitrag von remowashere.</p></div><div><img class="bs" src="bilder/einstellungen.png" width="320" height="240" loading="lazy" alt="Bildschirm: Einstellungen"><h3>Einstellungen</h3><p>Aufgebaut wie Punkts Einstellungen, mit Helligkeit, Farben, Ruhemodus und Sprache.</p></div></div>
+  <p class="t dim" style="margin:40px 0 0;font-size:17px">Die Apps folgen der Sprache des Telefons, Deutsch oder Englisch.</p>
+  <h3 style="margin-top:72px">Kommt mit der nächsten Fassung</h3>
+  <p class="dim" style="max-width:40em">Im Quelltext auf GitHub schon fertig, im Paket zum Herunterladen (2.2.1) noch nicht.</p>
+  <div class="apps" style="margin-top:24px"><div><h3>Schnellzugriff</h3><p>* lang zeigt den Code für die Fahrkartenkontrolle, Zurück lang das zuletzt Gehörte. Auf dem MP02 auch bei gesperrtem Telefon.</p></div><div><h3>Kontakte mit iCloud</h3><p>Abgleich um 0 und 12 Uhr. Schreiben nach iCloud ist ab Werk aus und sichert vorher beide Seiten.</p></div><div><h3>Termine anlegen und ändern</h3><p>Neue Termine, Änderungen und Löschen direkt am Telefon, mit Notiz.</p></div><div><h3>Anrufe wie bei Punkt</h3><p>Ablehnen mit Vorlage, später erinnern, Nummer blockieren, nach dem Gespräch der Grund und „Erneut anrufen“.</p></div><div><h3>Nachrichten an mehrere</h3><p>Mehrere Empfänger, und Nummern, Links oder Mailadressen lassen sich direkt aus dem Text nutzen.</p></div><div><h3>Musik vom Startbildschirm</h3><p>Lang 5 hält an, lang 4 und 6 wechseln den Titel.</p></div><div><h3>Anki aufgeräumt</h3><p>Unterstapel stehen auf eigener Seite, „Alle zusammen“ lernt alles darin.</p></div><div><h3>kuckuck für den Mac</h3><p>Die Begleit-App bringt Musik, Hörbücher, Podcasts, Karten und Zugänge per Kabel aufs Telefon.</p></div><div><h3>Tastatur wie im Original</h3><p>TT9 hat jetzt die Tasten von Punkts eigener Tastatur: * für Sonderzeichen, # für groß und klein.</p></div><div><h3>Zuhause melden</h3><p>Sagt Home Assistant auf Wunsch, ob du da bist. Braucht einen eigenen Server, ab Werk aus.</p></div></div>
+  <h3 style="margin-top:48px">Andere Telefone (Vorschau)</h3><p class="dim" style="max-width:40em">Auf anderen Tastentelefonen derselbe Satz: Auswahl auf dem Goldenen Schnitt, oben ein schlichter Statusbalken, der Ruhebildschirm mit Wecker und Wetter.</p>
+  <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:24px;align-items:flex-start"><img src="bilder/andere/de_720x1280_ruhe.png" width="180" height="320" loading="lazy" alt="Ruhebildschirm, 720×1280" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"><img src="bilder/andere/de_720x1280_menue.png" width="180" height="320" loading="lazy" alt="Menü, 720×1280" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"><img src="bilder/andere/de_720x1280_kalender.png" width="180" height="320" loading="lazy" alt="Kalender, 720×1280" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"><img src="bilder/andere/de_720x1280_wetter.png" width="180" height="320" loading="lazy" alt="Wetter, 720×1280" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"></div><div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:24px;align-items:flex-start"><img src="bilder/andere/de_640x960_ruhe.png" width="200" height="300" loading="lazy" alt="Ruhebildschirm, 640×960" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"><img src="bilder/andere/de_640x960_tickets.png" width="200" height="300" loading="lazy" alt="Tickets, 640×960" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"><img src="bilder/andere/de_640x960_karte.png" width="200" height="300" loading="lazy" alt="Karte, 640×960" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"></div><div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:24px;align-items:flex-start"><img src="bilder/andere/de_480x640_ruhe.png" width="240" height="320" loading="lazy" alt="Ruhebildschirm, 480×640" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"><img src="bilder/andere/de_480x640_menue.png" width="240" height="320" loading="lazy" alt="Menü, 480×640" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"><img src="bilder/andere/de_480x640_telefon.png" width="240" height="320" loading="lazy" alt="Anrufliste, 480×640" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"><img src="bilder/andere/de_480x640_wiedergabe.png" width="240" height="320" loading="lazy" alt="Wiedergabe, 480×640" style="border:1px solid #000;max-width:calc(50% - 12px);height:auto"></div>
+  <p class="dim" style="max-width:40em;margin-top:16px">Beispieltelefone (ungetestet außer MP02): Dumber Mini, Qin F21 Pro und Cat S22 Flip (480×640), Qin F22 Pro (640×960). Details im README.</p>
+</div></section>
+
+<section id="farben"><div class="w">
+  <h2>Farben</h2>
+  <p class="t dim" style="margin:0 0 40px">Drei Grundfarben – Punkts Grün, Schwarz oder hell (schwarz auf weiß) – und eine Signalfarbe. Sie zeigt nur an, dass etwas läuft, hier der Punkt vor „Aufnahme“. Alles andere bleibt weiß.</p>
+  <div class="modi"><figure><img class="bs" src="bilder/farbe_gruen_weiss.png" width="320" height="240" loading="lazy" alt="Punkt-Grün, Signal weiß"><figcaption>Punkt-Grün, Signal weiß</figcaption></figure><figure><img class="bs" src="bilder/farbe_schwarz_bernstein.png" width="320" height="240" loading="lazy" alt="Schwarz, Bernstein"><figcaption>Schwarz, Bernstein</figcaption></figure><figure><img class="bs" src="bilder/farbe_schwarz_gruen.png" width="320" height="240" loading="lazy" alt="Schwarz, Grün"><figcaption>Schwarz, Grün</figcaption></figure><figure><img class="bs" src="bilder/farbe_schwarz_blau.png" width="320" height="240" loading="lazy" alt="Schwarz, Blau"><figcaption>Schwarz, Blau</figcaption></figure><figure><img class="bs" src="bilder/menue_gruen_weiss.png" width="320" height="240" loading="lazy" alt="Menü auf Punkt-Grün"><figcaption>Menü auf Punkt-Grün</figcaption></figure><figure><img class="bs" src="bilder/menue_schwarz_bernstein.png" width="320" height="240" loading="lazy" alt="Menü auf Schwarz"><figcaption>Menü auf Schwarz</figcaption></figure><figure><img class="bs" src="bilder/menue_hell.png" width="320" height="240" loading="lazy" alt="Menü hell"><figcaption>Hell, schwarz auf weiß</figcaption></figure><figure><img class="bs" src="bilder/farbe_hell.png" width="320" height="240" loading="lazy" alt="Hell, Signal grün"><figcaption>Hell, Signal grün</figcaption></figure></div>
+  <div class="film"><video src="bilder/rundgang.mp4" controls muted playsinline loop preload="metadata" poster="bilder/start.png"></video><div><h3>Ein Rundgang</h3><p class="dim">Vierzig Sekunden im Simulator, Bild für Bild wie am MP02: Startbildschirm, Menü, Kalender, Anrufliste, Nachrichten, Wetter und die Fahrkarte. Bedient wird nur mit den Tasten.</p></div></div>
+</div></section>
+
+<section id="anleitung"><div class="w">
+  <h2>Anleitung</h2>
+  <p class="t dim" style="margin:0 0 40px">Punkt hat seine Tastenkürzel nie richtig erklärt. Hier stehen die wichtigsten, alte und neue. Fahrkarte, zuletzt Gehörtes und Musik vom Startbildschirm kommen mit der nächsten Fassung.</p>
+  <div class="kb" id="kb"></div>
+</div></section>
+
+<section id="installation"><div class="w">
+  <h2>Installation</h2>
+  <p class="t dim">Du brauchst einen Mac oder Linux-Rechner, ein USB-C-Kabel und eine halbe Stunde. Das Skript führt dich durch, und die Apps lassen sich wieder entfernen. Voraussetzung ist ein entsperrtes Telefon: Punkts Firmware lässt ab Werk keine eigenen Apps zu.</p>
+  <a class="btn p" href="https://github.com/moschle/kuckuck/releases/latest/download/mp02-rebirth.zip">kuckuck herunterladen</a>
+  <ol class="steps">
+    <li><div><h3>Telefon entsperren</h3><p>Punkts Firmware verweigert das Aufspielen eigener Apps (<code>INSTALL_FAILED_NOT_SUPPORT</code>, eine Sperre in <code>services.jar</code>). Vorher also: Bootloader entsperren, lk2nd starten und die Installationssperre aufheben. Den ganzen Weg hat remowashere aufgeschrieben: <a href="https://github.com/remowashere/punkt-mp02-gen1-unlock" rel="noopener">punkt-mp02-gen1-unlock</a> (MIT). Danke! Der Installer prüft die Sperre gleich zu Beginn und hält an, wenn sie noch aktiv ist.</p></div></li>
+    <li><div><h3>Akku laden</h3><p>Mindestens 60 Prozent. Ältere Akkus brechen bei Last ein, deshalb spielt der Installer jede App einzeln mit Pause auf und hört auf, wenn das Telefon neu startet.</p></div></li>
+    <li><div><h3>USB-Debugging einschalten</h3><p>Einstellungen › Info, siebenmal auf „Build-Nummer“ drücken. Dann Einstellungen › System › Entwickleroptionen › USB-Debugging. Telefon anstecken und auf dem Telefon „Zulassen“ wählen.</p></div></li>
+    <li><div><h3>adb installieren</h3><p>Das Programm, über das der Rechner mit dem Telefon spricht.</p><pre><button class="cp" type="button">Kopieren</button><code>brew install android-platform-tools   # Mac
+sudo apt install adb                   # Linux</code></pre></div></li>
+    <li><div><h3>Installer starten</h3><p>Paket entpacken und im Terminal starten.</p><pre><button class="cp" type="button">Kopieren</button><code>cd mp02-rebirth-*/ && bash installer.sh</code></pre></div></li>
+    <li><div><h3>Danach</h3><p>Am Telefon startet die Ersteinrichtung von selbst: Uhrzeit, WLAN, Zuhause, Wetter, Kalender, Kurzwahl, Wecker – alles mit den Tasten, jeder Schritt lässt sich überspringen. Wenn alles läuft, USB-Debugging wieder ausschalten.</p></div></li>
+  </ol>
+  <p class="t dim" style="margin-top:28px">Kein MP02? kuckuck läuft als Vorschau auch auf anderen Tastentelefonen mit Android, etwa Qin F21 Pro, Sidephone SP-01 oder CAT S22 Flip. Der Installer erkennt das Telefon und spielt dort nur die Apps auf: nichts am System, kein Entsperren, alles wieder entfernbar. Geprüft im simulierten Telefon, auf echten Geräten noch nicht – wer es probiert, schreibt bitte ein Issue auf GitHub.</p>
+  <div class="stufen">
+    <div><h3>Stufe 1: Punkt, repariert</h3><p>Punkts Apps bleiben. Behoben werden die Fehler: Tastendienst, Akku, schnellere Menüs, Lautlos mit Vibration, Einstellungen. Dazu auf Wunsch die System-Reparaturen (erster Tastendruck, Tiefschlaf, Sensor, Uhr) – nur mit entsperrtem Bootloader und eigener Sicherung.</p></div>
+    <div><h3>Stufe 2: Apps nach Wahl</h3><p>Dazu die neue Tastatur TT9 und jede kuckuck-App einzeln, auch der Chat. Zugänge für Kalender und Chat gibst du am Rechner ein, nicht auf den Zifferntasten.</p></div>
+    <div><h3>Stufe 3: Extras</h3><p>Dazu Grundfarbe und Signalfarbe und der neue Startbildschirm als Standard. Alles lässt sich mit „Alles rückgängig machen“ wieder entfernen.</p></div>
+  </div>
+</div></section>
+
+<section id="spenden"><div class="w t">
+  <h2>Spenden</h2>
+  <p>Die Firmware ist kostenlos und bleibt es. Wer mag, hilft mit einer Spende, vor allem bei der Suche nach Ersatzteilen und neuen Akkus.</p>
+  <p id="spk"></p>
+  <p class="dim" id="spn">Die Spendenkonten richte ich gerade ein.</p>
+  <p class="dim">Fehler und Wünsche bitte als <a href="https://github.com/moschle/kuckuck/issues" rel="noopener">GitHub-Issue</a>.</p>
+  <script>
+  // Spendenkanaele: Benutzernamen eintragen, dann erscheinen die Knoepfe von selbst. Leer = kein Knopf.
+  { const SPENDEN = { liberapay: 'moschle', kofi: 'moschle', github: '' };
+    const L = { liberapay: ['Liberapay', 'https://liberapay.com/'], kofi: ['Ko-fi', 'https://ko-fi.com/'], github: ['GitHub Sponsors', 'https://github.com/sponsors/'] };
+    const h = Object.keys(L).filter(k => /^[\w.-]+$/.test(SPENDEN[k])).map(k => '<a class="btn" rel="noopener" href="' + L[k][1] + SPENDEN[k] + '">' + L[k][0] + '</a>').join(' ');
+    if (h) { document.getElementById('spk').innerHTML = h; document.getElementById('spn').remove(); } }
+  </script>
+</div></section>
+
+<footer>
+  <div class="w">
+  <p>kuckuck ist ein unabhängiges Projekt ohne Verbindung zu Punkt Tronics oder BlackBerry. „Punkt“ und „MP02“ sind Marken ihrer Inhaber und werden nur zur Beschreibung des Geräts genannt. Die Bildschirme oben sind Aufnahmen aus dem Simulator, die gezeigten Inhalte sind Beispieldaten.</p>
+  <p>Kartendaten in der App: Esri, HERE, Garmin, © OpenStreetMap-Mitwirkende. Benutzung auf eigene Verantwortung.</p>
+  <p>Quelltext: <a href="https://github.com/moschle/kuckuck" rel="noopener">github.com/moschle/kuckuck</a> · <a href="https://github.com/moschle/kuckuck/issues" rel="noopener">Fehler melden</a> · <a href="en/" lang="en" hreflang="en">English</a></p>
+</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Reparaturen. Oben nur Fehler aus Punkts Originalsoftware (BACKLOG.md: F = Forenklagen, C = Funde in Punkts Code),
+   darunter neue Funktionen und Apps. Fehler aus der eigenen Entwicklung gehören nicht hierher.
+   T = gebaut, am Gerät noch nicht bestätigt (BACKLOG.md, VOR_ORT.md) ---------- */
+const T=1,N=2; // N = in main, noch in keinem Paket
+const FX=[
+ ['Punkts Fehler: Bedienung',[
+  ['Der erste Tastendruck zählt','Punkt hatte Android im Touchscreen-Modus gelassen. Deshalb verschluckte das Menü oft den ersten Druck.'],
+  ['Schnellere Menüs','Punkts Übergänge liefen träge. Sie bleiben, brauchen aber nur noch die halbe Zeit.'],
+  ['Helligkeit einstellbar','Punkt bot keinen Regler. Jetzt zehn Stufen, die unterste dunkler, als Punkt es erlaubte.'],
+  ['Automatische Sperre','Punkts Einstellung setzte nur die Bildschirmzeit und zeigte bei unbekannten Werten „Nie“. Die Einstellungen stellen 15 bis 120 Sekunden richtig ein.'],
+  ['Lange SMS bearbeiten','Der Cursor ließ sich nur Zeichen für Zeichen bewegen. Hoch und runter springen jetzt zeilenweise.'],
+  ['Lautlos mit Vibration','Lautlos im Statusmenü nahm die Vibration mit weg. Jetzt vibriert das Telefon weiter.',T],
+  ['Bessere Tastatur','TT9 ersetzt Punkts Eingabe: Tasten wie im Original (Sonderzeichen mit *, groß und klein mit #), Wörterbuch exportierbar. Eigene Fassung im Punkt-Look: Leiste in Grün, Schwarz oder Hell wie das Telefon, ohne Klammern und Trennstriche.',N],
+  ['Uhrzeit nach dem Neustart','Das MP02 vergisst beim Ausschalten die Uhrzeit; der Sperrbildschirm zeigte 0:00 am 1. Januar. Jetzt holt das Telefon die Zeit, sobald WLAN da ist, und der Startbildschirm zeigt bis dahin --:--.'],
+  ['Deutsche Texte','Fehlende und falsche Übersetzungen in Punkts Apps sind ergänzt und berichtigt.'],
+  ['Alle Töne als Wecker','Alle 48 Punkt-Töne lassen sich jetzt als Weckton wählen.'],
+  ['Akkustand in Prozent','Die Statusleiste zeigte nur das Symbol.',T],
+  ['Sperrtöne abschaltbar','Die Töne beim Sperren und Entsperren ließen sich nicht ausstellen.',T],
+  ['Tastenkürzel erklärt','Punkt hat seine Kürzel nie vollständig beschrieben. Sie stehen unten.',T]]],
+ ['Punkts Fehler: Akku',[
+  ['Bewegungssensor schläft','Punkts Startbildschirm hielt ihn für eine versteckte Umdreh-Funktion ständig wach, rund hundert Weckrufe pro Sekunde. Gemessen jetzt: keiner.'],
+  ['Uhr einmal pro Minute','Die Uhr auf dem Sperrbildschirm fragte jede Sekunde Zeit, Netz und Akku ab. Jetzt nur zum Minutenwechsel.'],
+  ['Tiefschlaf an','Punkt hatte Androids Doze ganz abgeschaltet. Jetzt schläft das Telefon, wenn es liegt.'],
+  ['Warnung bei 20 Prozent','Die Akkuwarnung kam erst bei 15 Prozent und damit zu spät. Warnung und Stromsparmodus setzen jetzt bei 20 ein.'],
+  ['Unnötige Dienste aus','GPS-Wachhalter, Update-Dienst, ANT, eMBMS, Kika und BlackBerrys Prüfdienst liefen ohne Nutzen mit.'],
+  ['Updater weckt nicht mehr','Punkts Update-Programm weckte das Telefon etwa alle 67 Minuten. Der Installer schaltet es aus.',N],
+  ['Dienst ohne Bauteil','Ein Qualcomm-Dienst suchte jede Sekunde nach einem Teil, das im MP02 nicht steckt.',T]]],
+ ['Punkts Fehler: Telefonieren',[
+  ['Namen in der Anrufliste','Punkts Anrufliste fragte das Telefonbuch für jeden Eintrag einzeln ab, schloss die Abfragen nie und verglich Nummern nur genau. Jetzt nutzt sie Androids Nummernsuche und räumt auf.',T],
+  ['Lautstärke im Gespräch','Sie war versteckt hinter zweimal hoch. Jetzt genügt einmal hoch, oder du wählst sie aus der Liste.',T],
+  ['USB-C-Headsets im Gespräch','Der Audiotreiber kann es, nur Punkts Audio-Richtlinie meldete USB fürs Telefonieren nicht an.',T],
+  ['Zweites Mikrofon','Die Rauschunterdrückung mit dem hinteren Mikrofon war vorbereitet, aber abgeschaltet. Ein Testabbild schaltet sie ein.',T],
+  ['Bildschirm aus am Ohr','Ohne Annäherungssensor blieb der Bildschirm am Ohr an. Jetzt erkennt der Bewegungssensor im Gespräch die Haltung und sperrt Bildschirm und Tasten.',T],
+  ['Zurück legt nicht mehr auf','Zurück verlässt nur den Gesprächsbildschirm, beim Klingeln stellt es den Ton ab.',N],
+  ['Mit Lautsprecher annehmen','Der Lautsprecher ließ sich erst nach dem Annehmen einschalten. Annehmen lang erledigt beides.',T]]],
+ ['Neue Funktionen',[
+  ['Warmes Licht','Androids Nachtlicht war da, nur versteckt. Jetzt immer oder abends, in zehn Stufen.'],
+  ['Helligkeit nach Tageszeit','Ohne Lichtsensor rechnet das Telefon mit dem Sonnenstand oder mit festen Zeiten: tags hell, nachts dunkel.'],
+  ['Farben','Punkt-Grün, Schwarz oder hell, dazu eine Signalfarbe.',T],
+  ['Schnellzugriff','Fahrkarte und zuletzt Gehörtes mit einem langen Tastendruck, auch bei gesperrtem Telefon.',N],
+  ['Kontakte mit iCloud','Zweimal am Tag, auf Wunsch in beide Richtungen.',N],
+  ['Ruhemodus','Ein Schalter nimmt Daten, WLAN und Bluetooth weg. Anrufe und SMS kommen durch, auf Wunsch nur von Favoriten.',T],
+  ['Ladehinweis bei 80 Prozent','Das Telefon vibriert und erinnert ans Abstecken.',T],
+  ['Hochheben nimmt an','Auf Wunsch reicht es, das klingelnde Telefon ans Ohr zu nehmen.',T],
+  ['Einen Wecker auslassen','Der nächste Wecker fällt aus, die Wiederholung bleibt.',T],
+  ['Sanft wecken und Schlafenszeit','Leiser Vorwecker, anschwellender Ton und abends Ruhe mit dunklem, warmem Bildschirm.',T],
+  ['Termine schreiben','Anlegen, ändern und löschen direkt am Telefon.',N],
+  ['Kalender erinnert','Der Kalender zeigt wiederkehrende Termine vollständig und erinnert zur eingestellten Zeit.',T],
+  ['SMS sichern','Alle SMS als Tabelle im Download-Ordner.',T],
+  ['Standort ohne GPS','Ortung über WLAN-Netze und Funkzelle, einmal auf Knopfdruck.',T],
+  ['Einstellungen an einem Ort','In Punkts Reihenfolge, die neuen Einstellungen eingereiht. Mehrstufige Werte als Auswahlliste statt Durchschalten; Punkts eigene Seiten wie die Zeitzonen-Weltkarte direkt erreichbar.'],
+  ['Systemsprache wählbar','Deutsch oder Englisch für das ganze Telefon, auch für Punkts Apps.',T],
+  ['Zugang am Rechner eingeben','Apple-ID und App-Passwort für den Kalender am Mac tippen statt auf den Zifferntasten.',T]]],
+ ['Neue Apps',[
+  ['Wetter, Diktat','Am Gerät geprüft. Vorhersage mit 24-Stunden-Kurve und Sprachnotizen mit einer Taste.'],
+  ['Karte, Abfahrten, Hören','Karte mit Fußwegen, Abfahrtstafeln und Verbindungen, Musik, Hörbücher, Podcasts und Radio.',T],
+  ['Kalender, Tickets, Codes','Termine über CalDAV, Tickets offline und Codes für die Zwei-Faktor-Anmeldung.',T],
+  ['Fokus, Anki, Listen','Klangräume, Atmen und Pomodoro, Karteikarten über AnkiDroid und Listen.',T],
+  ['Chat (eigener Server)','Signal, Telegram und Co. über den eigenen Matrix-Server; die Verschlüsselung bleibt auf dem Server. Beitrag von remowashere.',T],
+  ['Start, Telefon, Kontakte','Aufgebaut wie Punkts eigene, mit denselben Abläufen, ohne deren Fehler.',T],
+  ['Nachrichten, Wecker, Notizen','SMS als Verlauf mit Vorlagen, Wecker mit Timer und Stoppuhr, Notizen als einfache Dateien.',T]]]
+];
+document.getElementById('fx').innerHTML=FX.map(([g,a])=>'<div><h3>'+g+'</h3><ul>'+a.map(([t,d,x])=>'<li><b>'+esc(t)+(x?'&nbsp;<i>'+(x===N?'nächste Fassung':'im Test')+'</i>':'')+'</b><span>'+esc(d)+'</span></li>').join('')+'</ul></div>').join('');
+
+const KB=[
+ ['Startbildschirm',[['Ziffer','wählen'],['0 lang','+ für Ausland'],['1 lang','Mailbox'],['2–9 lang','Kurzwahl'],['Annehmen','Anrufliste'],['# lang','lautlos'],['* lang','Fahrkarte zeigen'],['Zurück lang','zuletzt Gehörtes'],['4 / 6 lang','Titel wechseln (Musik läuft)'],['5 lang','Pause (Musik läuft)']]],
+ ['Telefonieren',[['Annehmen kurz','annehmen'],['Annehmen lang','auf Lautsprecher'],['Zurück','Klingeln aus'],['hoch, runter','Handlung wählen'],['hoch auf dem Namen','Lautstärke'],['* lang','stumm'],['ans Ohr','Bildschirm aus']]],
+ ['SMS',[['hoch, runter','Zeile im Text'],['halten','weiter in Zeilen'],['Annehmen','senden'],['Punkt','Menü: senden, Entwurf']]],
+ ['Karten',[['Pfeile','verschieben'],['1 / 3','kleiner, größer'],['#','Ort oder Haltestelle suchen'],['2','Haltestellen, Abfahrten'],['0','nach Hause'],['7','zu Fuß / Bus und Bahn'],['4 / 6','frühere, spätere Verbindung'],['5','Rückfahrt']]],
+ ['Hören',[['Punkt, 5','Start, Pause'],['4 / 6','Titel oder Kapitel'],['1 / 3','30 s zurück, vor'],['7 / 9','Tempo'],['8','Schlaf-Timer']]],
+ ['Kalender',[['hoch, runter','Tag'],['2 / 8','Woche'],['1 / 3','Monat'],['0','heute'],['#','Weg zum Termin'],['5','Ort auf der Karte'],['*','abgleichen']]],
+ ['Wetter',[['runter','Woche'],['1 / 3','Ort wechseln'],['0','Wetter hier'],['*','neu laden']]],
+ ['Diktat',[['Punkt','aufnehmen, abspielen'],['5','Pause'],['4 / 6','10 s zurück, vor'],['0 zweimal','löschen']]],
+ ['Tickets',[['Punkt','Fahrkarte, dann BahnCard'],['runter','Züge, Gleise, Plätze'],['0 zweimal','entfernen']]],
+ ['Anki',[['Punkt','lernen, Antwort zeigen'],['1–4','nochmal bis leicht'],['*','abgleichen']]],
+ ['Fokus',[['Punkt','Start, Pause'],['4 / 6','Tempo oder Zeit'],['0 zweimal','beenden']]],
+ ['Chat',[['#','schreiben'],['1 lang','Sprachnachricht'],['Punkt','Menü: antworten, abspielen']]]
+];
+document.getElementById('kb').innerHTML=KB.map(([t,r])=>'<div><h3>'+esc(t)+'</h3><dl>'+r.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl></div>').join('');
+
+for(const b of document.querySelectorAll('.cp'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(b.parentElement.querySelector('code').textContent);b.textContent='Kopiert'}catch(e){b.textContent='Bitte markieren'}setTimeout(()=>b.textContent='Kopieren',1800)});
+
+/* ---------- Startbild (gleichlautend mit extern/boot/kuckuck.py): Eule und Schriftzug, der Ruf beginnt mit dem ersten Bild ---------- */
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const PI=Math.PI,sin=Math.sin,cos=Math.cos;
+const weich=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+// Fluegelstellung: Abschlag bis 0.58 (lang, gestreckt), Aufschlag kurz mit geknickter Hand; g = Gleiten
+function pose(phase,g){
+  const p=((phase%1)+1)%1,AB=.58;let arm,hand,lang,hub;
+  if(p<AB){const u=p/AB,e=(1-cos(PI*u))/2;arm=74-126*e;hand=arm+16*sin(PI*u);lang=1;hub=-1.6*sin(PI*u)}
+  else{const u=(p-AB)/(1-AB),e=(1-cos(PI*u))/2;arm=-52+126*e;hand=arm-32*Math.pow(sin(PI*u),.8);lang=1-.3*sin(PI*u);hub=1.2*sin(PI*u)}
+  return [arm+(52-arm)*g,hand+(40-hand)*g,lang+(1-lang)*g,hub*(1-g)]}
+function fluegel(c,sx,sy,arm,hand,lang,k,vor){
+  const ra=arm*PI/180,rh=hand*PI/180,LA=23*k,LH=42*k*lang,n=.34-vor,
+    ax=LA*(n*sin(ra)-.3*cos(ra)),ay=-LA*(sin(ra)-.25*cos(ra)),
+    hx=LH*((n+.22)*sin(rh)-.3*cos(rh)),hy=-LH*(sin(rh)-.25*cos(rh)),
+    wx=sx+ax,wy=sy+ay,d=hy<0?1:-1,q=Math.min(1,Math.abs(hy)/(.45*Math.hypot(hx,hy)+.01)),rx=sx+25*k,ry=sy+4*k;
+  let ex=0,ey=0;
+  c.beginPath();c.moveTo(sx-2*k,sy+2*k);c.quadraticCurveTo(sx+ax*.5-4*k,sy+ay*.5,wx-2*k,wy);
+  for(let i=0;i<7;i++){
+    const a=d*q*(i*10.5-4)*PI/180,f=1-.02*i-.014*i*i,tx=wx+f*(hx*cos(a)-hy*sin(a)),ty=wy+f*(hx*sin(a)+hy*cos(a)),
+      a2=d*q*(i*10.5+3)*PI/180,f2=f*.86;
+    ex=wx+f2*(hx*cos(a2)-hy*sin(a2));ey=wy+f2*(hx*sin(a2)+hy*cos(a2));
+    if(i===0)c.quadraticCurveTo(wx+hx*.5-3.2*k*q,wy+hy*.5,tx-k*q,ty);else c.lineTo(tx-k*q,ty);
+    c.quadraticCurveTo(tx+1.8*k*q,ty-d*1.6*k*q,ex+2.4*k*q,ey);c.lineTo(ex,ey)}
+  const hk=wx+19*k,hl=wy+3*k;
+  c.quadraticCurveTo((ex+hk)/2+2*k,(ey+hl)/2-d*2*k*q,hk,hl);
+  for(let i=1;i<4;i++){const x0=hk+(rx-hk)*(i-1)/3,y0=hl+(ry-hl)*(i-1)/3,x1=hk+(rx-hk)*i/3,y1=hl+(ry-hl)*i/3;
+    c.quadraticCurveTo((x0+x1)/2+3*k,(y0+y1)/2+.8*k,x1,y1)}
+  c.lineTo(sx+10*k,sy+8*k);c.closePath();c.fill()}
+function taube(c,x,y,s,phase,g,bg){
+  const [arm,hand,lang,hub]=pose(phase,g),[arm2,hand2,lang2]=pose(phase-.04,g);
+  c.save();c.translate(x,y+hub*s);c.scale(s,s);c.rotate((-4+2*hub)*PI/180);c.fillStyle='#fff';
+  fluegel(c,-4,-9,arm2*.9,hand2*.9,lang2,.9,.42);
+  const sp=1+.08*hub;c.beginPath();c.moveTo(17,-5);
+  for(let i=0;i<6;i++){const a=(-15+i*7.2*sp)*PI/180,L=28-.9*Math.abs(i-2.5),tx=18+L*cos(a),ty=L*sin(a),a2=a+3.6*sp*PI/180;
+    c.lineTo(tx-1.6,ty-1.5);c.quadraticCurveTo(tx+1.2,ty,tx-.8,ty+1.8);if(i<5)c.lineTo(18+(L-3.2)*cos(a2),(L-3.2)*sin(a2))}
+  c.lineTo(17,6);c.closePath();c.fill();
+  c.beginPath();c.moveTo(-23,-13);c.bezierCurveTo(-14,-17,0,-15,10,-11);c.bezierCurveTo(16,-8.5,20,-6.5,24,-5);c.lineTo(24,5.5);
+  c.bezierCurveTo(17,9,8,12.3,-3,12.3);c.bezierCurveTo(-14,12.3,-24,9.5,-26,1);c.bezierCurveTo(-27.5,-4,-27,-9,-23,-13);c.closePath();c.fill();
+  c.beginPath();c.arc(-27.6,-11.6,5.8,0,2*PI);c.fill();
+  c.beginPath();c.moveTo(-31.6,-14.6);c.bezierCurveTo(-34.4,-13.6,-37,-12,-38.8,-9.8);c.bezierCurveTo(-36.8,-9.5,-34.6,-8.8,-32.6,-7.8);c.closePath();c.fill();
+  c.fillStyle=bg;c.beginPath();c.arc(-29.8,-12.7,1.05,0,2*PI);c.fill();c.fillStyle='#fff';
+  fluegel(c,-6,-7,arm,hand,lang,1,0);
+  c.restore();
+}
+function passen(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return [w,h]}
+const W=320,H=240,FPS=30,N0=120,N1=90,N2=10,LANG=N0+2*N1+N2;
+const RUF=[[.06,.16,1],[.34,.2,1],[1.56,.16,.85],[1.84,.2,.85]],KOPF0=Math.atan2(-15.58/34,32/36);
+// Eule: das Zeichen von kuckuck (wie kuckuck.svg). fl Fluegel 0..1, blick -1..1, zr/zl Auge zu 0..1
+function eule(c,fl,blick,zr,zl){
+  c.save();c.translate(90.4,34.6);c.scale(.58,.58);c.lineWidth=3;c.lineCap=c.lineJoin='round';c.strokeStyle='#fff';
+  const fs=()=>{c.fillStyle='#000';c.fill();c.stroke()};
+  c.beginPath();c.moveTo(52,196);c.lineTo(188,196);c.moveTo(108,186);c.lineTo(108,196);c.moveTo(132,186);c.lineTo(132,196);c.stroke();
+  c.beginPath();c.ellipse(120,138,42,50,0,0,2*PI);fs();
+  for(const [v,ox] of [[1,82],[-1,158]]){c.save();c.translate(ox,116);c.rotate(v*fl*42*PI/180);
+    c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-20*v,22,-22*v,48,-8*v,66);c.bezierCurveTo(2*v,46,6*v,26,0,0);c.closePath();c.restore();fs()}
+  c.beginPath();c.moveTo(88,66);c.lineTo(96,44);c.lineTo(110,56);c.lineTo(130,56);c.lineTo(144,44);c.lineTo(152,66);
+  c.ellipse(120,81.58,36,34,0,KOPF0,PI-KOPF0);c.closePath();fs();
+  const dx=blick*(blick>0?7:11);
+  for(const [ex,zu] of [[105,zl],[135,zr]]){const q=1-.92*zu;
+    c.beginPath();c.ellipse(ex+dx,80,10,10*q,0,0,2*PI);c.stroke();
+    c.beginPath();c.ellipse(ex+dx,80,3.2,3.2*q,0,0,2*PI);c.fillStyle='#fff';c.fill()}
+  c.beginPath();c.moveTo(115+dx,93);c.lineTo(120+dx,101);c.lineTo(125+dx,93);c.stroke();
+  c.restore()}
+// Schriftzug "kuckuck": eigene Strichbuchstaben, kleingeschrieben
+function wort(c){
+  const X=10.53,A=X*1.55,luft=X*.42,y=185.4,br={k:X*.62,u:X*.72,c:X/2*(1+cos(48*PI/180))},text='kuckuck';
+  let x=W/2-([...text].reduce((s,b)=>s+br[b],0)+luft*(text.length-1))/2;
+  c.beginPath();
+  for(const b of text){const w=br[b];
+    if(b==='k'){c.moveTo(x,y-A);c.lineTo(x,y);c.moveTo(x+w,y-X);c.lineTo(x,y-.36*X);c.moveTo(x+.36*w,y-.59*X);c.lineTo(x+w,y)}
+    else if(b==='u'){const r=w/2;c.moveTo(x,y-X);c.lineTo(x,y-r);c.arc(x+r,y-r,r,PI,0,true);c.lineTo(x+w,y-X)}
+    else{const a=48*PI/180;c.moveTo(x+X/2+X/2*cos(a),y-X/2+X/2*sin(a));c.arc(x+X/2,y-X/2,X/2,a,2*PI-a)}
+    x+=w+luft}
+  c.lineWidth=1.7;c.lineCap=c.lineJoin='round';c.strokeStyle='#fff';c.stroke()}
+const schlag=t=>Math.max(...RUF.map(([a,d,k])=>k*weich((t-a)/.08)*(1-weich((t-a-d)/.14))));
+const blick=t=>-weich((t-2.4)/.25)*(1-weich((t-2.85)/.2))+weich((t-3)/.2)*(1-weich((t-3.35)/.2));
+function bild(c,f){ // f: Bildnummer bei 30 Bildern pro Sekunde; part0 (Ruf, Umsehen, Zwinkern), Schleife, Ausblenden
+  const schwarz=al=>{c.globalAlpha=al;c.fillStyle='#000';c.fillRect(0,0,W,H);c.globalAlpha=1};
+  schwarz(1);
+  if(f<N0){const t=f/FPS;eule(c,schlag(t),blick(t),t>3.6&&t<3.8?sin(PI*(t-3.6)/.2):0,0);wort(c);return}
+  f-=N0;
+  if(f<2*N1){const i=f%N1,z=i>=60&&i<66?sin(PI*(i-60)/6):0;eule(c,0,0,z,z);wort(c);return}
+  f-=2*N1;eule(c,0,0,0,0);wort(c);schwarz(weich((f+1)/N2));
+}
+const boot=document.getElementById('boot'),bc=boot.getContext('2d');
+let t0=null,sicht=true,laeuft=false;
+function zeichne(f){const [w]=passen(boot);bc.setTransform(w/W,0,0,w/W,0,0);bild(bc,f)}
+function schritt(ts){
+  if(!sicht||still.matches||document.hidden){laeuft=false;t0=null;return}
+  if(t0===null)t0=ts;
+  zeichne(((ts-t0)/1000*30)%LANG);requestAnimationFrame(schritt)}
+function los(){if(still.matches){zeichne(N0+10);return}if(!laeuft&&sicht&&!document.hidden){laeuft=true;requestAnimationFrame(schritt)}}
+new IntersectionObserver(e=>{sicht=e[0].isIntersecting;los()}).observe(boot);
+document.addEventListener('visibilitychange',los);still.addEventListener('change',los);
+addEventListener('resize',()=>{if(still.matches)zeichne(N0+10)});
+los();
+
+
+}
+</script>
+</body>
+</html>
