@@ -158,6 +158,49 @@ final class Kapitel {
         return r;
     }
 
+    // ---------- AAC-Kopf ----------
+
+    static final int KERN = 2; // dependsOnCoreCoder im zweiten Byte
+
+    /** Stelle des Bytes, in dem dependsOnCoreCoder gesetzt ist, obwohl die Angabe dazu fehlt (siehe Quelle); -1 = alles in Ordnung. */
+    static long falschesBit(RandomAccessFile f) throws IOException {
+        long[] moov = finde(f, 0, f.length(), "moov");
+        if (moov == null) return -1;
+        for (long[] t : alle(f, moov, "trak")) {
+            long[] b = pfad(f, t, "mdia", "minf", "stbl", "stsd");
+            long[] ton = b == null ? null : finde(f, b[0] + 8, b[1], "mp4a");
+            if (ton == null) continue;
+            f.seek(ton[0] + 8);
+            if (f.readUnsignedShort() != 0) continue; // andere Fassung von QuickTime, dort steht esds woanders
+            long[] e = finde(f, ton[0] + 28, ton[1], "esds");
+            if (e == null) continue;
+            byte[] d = new byte[(int) Math.min(e[1] - e[0], 200)];
+            f.seek(e[0]);
+            f.readFully(d);
+            int[] p = {4, 0}; // Stelle (hinter Fassung und Schaltern) und Laenge
+            if (kennung(d, p) != 3) continue;
+            int schalter = d[p[0] + 2];
+            p[0] += 3;
+            if ((schalter & 0x80) != 0) p[0] += 2;
+            if ((schalter & 0x40) != 0) p[0] += 1 + (d[p[0]] & 255);
+            if ((schalter & 0x20) != 0) p[0] += 2;
+            if (kennung(d, p) != 4) continue;
+            p[0] += 13;
+            int n = kennung(d, p) == 5 ? p[1] : 0, i = p[0];
+            // Zwei Byte: 5 Bit Art (2 = AAC LC), 4 Bit Abtastrate (15 = steht einzeln da), 4 Bit Kanaele, dann 3 Schalter
+            if (n == 2 && (d[i] & 255) >> 3 == 2 && ((d[i] & 7) << 1 | (d[i + 1] & 128) >> 7) != 15 && (d[i + 1] & KERN) != 0) return e[0] + i + 1;
+        }
+        return -1;
+    }
+
+    /** Liest Kennung und Laenge (1 bis 4 Byte) an p[0]; danach steht p[0] am Inhalt, p[1] ist seine Laenge. */
+    private static int kennung(byte[] d, int[] p) {
+        int art = d[p[0]++], n = 0, b;
+        do { b = d[p[0]++]; n = n << 7 | b & 127; } while ((b & 128) != 0);
+        p[1] = n;
+        return art;
+    }
+
     // ---------- Kaesten ----------
 
     private static String art(int i) { return "" + (char) (i >>> 24) + (char) (i >> 16 & 255) + (char) (i >> 8 & 255) + (char) (i & 255); }
