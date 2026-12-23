@@ -52,7 +52,6 @@
     <string name="transfers">%1$d× change</string>
     <string name="cancelled">cancelled</string>
     <string name="now">now</string>
-    <string name="as_of">As of %1$s</string>
     <string name="no_departures">No departures</string>
     <string name="no_connection_old_data">No connection – old data</string>
     <string name="nearby">Nearby</string>

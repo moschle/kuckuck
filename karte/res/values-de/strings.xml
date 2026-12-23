@@ -52,7 +52,6 @@
     <string name="transfers">%1$d× um</string>
     <string name="cancelled">fällt aus</string>
     <string name="now">jetzt</string>
-    <string name="as_of">Stand %1$s</string>
     <string name="no_departures">Keine Abfahrten</string>
     <string name="no_connection_old_data">Keine Verbindung – alte Daten</string>
     <string name="nearby">In der Nähe</string>

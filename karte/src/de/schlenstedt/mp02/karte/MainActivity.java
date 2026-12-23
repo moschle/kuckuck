@@ -64,7 +64,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Karte, Fusswege, Bus und Bahn, Abfahrtstafeln im Punkt-Stil (frueher zwei Apps: Karte und Abfahrten).
+ * Karte, Fusswege, Bus und Bahn, Abfahrten im Punkt-Stil (frueher zwei Apps: Karte und Abfahrten).
  * Dunkle Karte (Esri Dark Gray Canvas), eigener Standort als weisser Punkt; Fusswege gepunktet (OSRM, auf Android vor 10
  * Transitous), Fahrten mit Bus und Bahn durchgezogen (Transitous), Ein- und Ausstieg als Ring, Zwischenhalte als Punkte.
  * Mit Ziel steht unter der Karte ein Feld mit zwei Zeilen: gross das Naechste (Entfernung, Abfahrt, Halte), darunter wohin.
@@ -126,8 +126,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     boolean loeschenFav, ladeTafel;
     Ort tafelHalt;
     final List<Dep> deps = new ArrayList<>();
-    long tafelStand, tafelVersuch;
-    String tafelStatus = "";
+    long tafelVersuch;
 
     SharedPreferences prefs;
     LocationManager lm;
@@ -151,7 +150,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     final ThreadPoolExecutor kachelPool = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, warte);
     File kacheln;
 
-    Karte karte; Tafel tafel; Punkt.Liste liste; Eingabe eingabe; LinearLayout suchBox;
+    Karte karte; Punkt.Liste liste; Eingabe eingabe; LinearLayout suchBox;
 
     /** Takt, nur solange die App sichtbar ist: Tafel alle 60 s neu (jeder Abruf weckt das Funkmodul), Minuten alle 15 s. */
     final Runnable tick = new Runnable() {
@@ -159,7 +158,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             if (zu) return;
             if (modus == TAFEL) {
                 if (!ladeTafel && System.currentTimeMillis() - tafelVersuch > 60000) ladeTafel();
-                tafel.invalidate();
+                liste.auffrischen(tafelZeilen());   // Minuten zaehlen herunter, Abgefahrenes faellt heraus
             } else if (modus == KARTE && fahrt != null) { fuehreFahrt(); karte.invalidate(); }
             else if (modus == FAHRTEN && !trips.isEmpty() && !ladePlan) liste.auffrischen(fahrtenZeilen()); // „in 4 min“ zaehlt herunter
             h.postDelayed(this, 15000);
@@ -213,7 +212,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);
 
         karte = new Karte(this);
-        tafel = new Tafel(this);
         liste = new Punkt.Liste(this);
         eingabe = new Eingabe(this, getString(R.string.search_hint));
         eingabe.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -228,7 +226,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         FrameLayout root = new FrameLayout(this);
         root.addView(karte);
         root.addView(liste);
-        root.addView(tafel);
         root.addView(suchBox);
         setContentView(root);
         zeige(KARTE);
@@ -258,7 +255,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     @Override protected void onResume() {
         super.onResume();
         Punkt.fenster(this);
-        karte.invalidate(); liste.invalidate(); tafel.invalidate();
+        karte.invalidate(); liste.invalidate();
         kachelnAb = android.os.SystemClock.uptimeMillis() + 1000;
         if (gpsMeldung) { meldung = ""; gpsMeldung = false; }
         try {
@@ -402,8 +399,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         modus = m;
         suchBox.setVisibility(m == SUCHE ? View.VISIBLE : View.GONE);
         karte.setVisibility(m == KARTE ? View.VISIBLE : View.GONE);
-        tafel.setVisibility(m == TAFEL ? View.VISIBLE : View.GONE);
-        liste.setVisibility(m == KARTE || m == TAFEL ? View.GONE : View.VISIBLE);
+        liste.setVisibility(m == KARTE ? View.GONE : View.VISIBLE);
         liste.hint = ""; liste.status("");
         loeschen = false; loeschenFav = false;
         if (m == SUCHE) {
@@ -411,10 +407,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             eingabe.requestFocus();
         } else {
             eingabe.hideKeyboard();
-            (m == KARTE ? karte : m == TAFEL ? tafel : liste).requestFocus();
+            (m == KARTE ? karte : liste).requestFocus();
             fuelle();
         }
-        karte.invalidate(); tafel.invalidate();
+        karte.invalidate();
     }
 
     /** Liste der aktuellen Ansicht neu fuellen; die Items tragen ihr Objekt (bleibt gueltig, wenn Daten neu kommen). */
@@ -422,7 +418,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         List<Punkt.Item> it = new ArrayList<>();
         int sel;
         String hint = "";
+        liste.leer = null;
         switch (modus) {
+            case TAFEL:
+                it.addAll(tafelZeilen());
+                sel = scroll;
+                break;
             case TREFFER:
                 for (Ort o : treffer) it.add(new Punkt.Item(o.name, o.sub, o));
                 sel = selTreffer; hint = getString(R.string.hint_results);
@@ -1243,11 +1244,34 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         schreibeFavs();
     }
 
+    /**
+     * Abfahrten einer Haltestelle, gesetzt wie die Abschnitte einer Verbindung: gross, wann und womit („5 min S2“), weiss
+     * darueber die Haltestelle, darunter wohin, dann Verspaetung und Gleis; die uebrigen Zeilen Linie und Richtung, rechts die Minuten.
+     */
+    List<Punkt.Item> tafelZeilen() {
+        List<Punkt.Item> it = new ArrayList<>();
+        long now = System.currentTimeMillis();
+        for (Dep d : deps) {
+            if (d.when <= now - 30000) continue;
+            long min = Math.round((d.when - now) / 60000.0);
+            String wann = min <= 0 ? getString(R.string.now) : min < 60 ? min + " min" : hm(d.when);
+            long late = d.plan > 0 ? Math.round((d.when - d.plan) / 60000.0) : 0;
+            String zwei = d.cancelled ? getString(R.string.cancelled) : (late >= 1 ? "+" + late : "")
+                + (d.track.isEmpty() ? "" : (late >= 1 ? " · " : "") + getString(R.string.track, d.track));
+            Punkt.Item x = new Punkt.Item(wann + " " + d.line, zwei.isEmpty() ? d.dir : d.dir + "\n" + zwei, d);
+            x.ueber = tafelHalt == null ? "" : tafelHalt.name;
+            x.ruhe = d.line + " " + d.dir;
+            x.rechts = d.cancelled ? getString(R.string.cancelled) : wann;
+            it.add(x);
+        }
+        return it;
+    }
+
     void oeffneTafel(Ort o, int zurueck) {
         if (o.halt == null) return;
         merkeHalt(o);
         tafelHalt = o; tafelZurueck = zurueck;
-        deps.clear(); scroll = 0; tafelStand = 0; tafelVersuch = 0; tafelStatus = "";
+        deps.clear(); scroll = 0; tafelVersuch = 0;
         zeige(TAFEL);
         ladeTafel();
     }
@@ -1256,8 +1280,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         if (tafelHalt == null || tafelHalt.halt == null || ladeTafel || zu) return;
         ladeTafel = true;
         tafelVersuch = System.currentTimeMillis();
-        if (deps.isEmpty()) tafelStatus = getString(R.string.loading);
-        tafel.invalidate();
+        if (deps.isEmpty()) liste.status(getString(R.string.loading));   // endet auf „…“: nur der Puls
         final String id = tafelHalt.halt, sprache = Locale.getDefault().getLanguage();
         final String alt = getString(R.string.no_connection_old_data);
         pool.execute(() -> {
@@ -1283,9 +1306,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             h.post(() -> {
                 ladeTafel = false;
                 if (zu || tafelHalt == null || !id.equals(tafelHalt.halt)) return;
-                if (m.isEmpty()) { deps.clear(); deps.addAll(r); tafelStand = System.currentTimeMillis(); }
-                tafelStatus = m;
-                tafel.invalidate();
+                if (m.isEmpty()) { deps.clear(); deps.addAll(r); }
+                if (modus != TAFEL) return;
+                liste.leer = getString(R.string.no_departures);
+                liste.auffrischen(tafelZeilen());
+                liste.status(m);
             });
         });
     }
@@ -1401,8 +1426,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         }
         if (modus == TAFEL) {
             switch (c) {
-                case KeyEvent.KEYCODE_DPAD_UP: scroll = Math.max(0, scroll - 1); tafel.invalidate(); return true;
-                case KeyEvent.KEYCODE_DPAD_DOWN: scroll = Math.min(Math.max(0, deps.size() - 1), scroll + 1); tafel.invalidate(); return true;
+                case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); scroll = liste.selected(); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); scroll = liste.selected(); return true;
                 case KeyEvent.KEYCODE_STAR: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: ladeTafel(); return true;
                 case KeyEvent.KEYCODE_BACK: zeige(tafelZurueck); return true;
             }
@@ -1570,20 +1595,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
 
     // ---------- Zeichnen ----------
-
-    /** Linie als umrandetes Kaestchen (Tafel und Karte); gibt die Breite zurueck. x = linker Rand, y = Grundlinie. */
-    static float kaestchen(Canvas c, Paint p, RectF r, String line, float x, float y, float size, float k, boolean aus, boolean fuellen) {
-        p.setTextSize(size * k);
-        if (line.length() > 6) line = line.substring(0, 6);
-        float lw = Math.max(size * 2.2f * k, p.measureText(line) + 10);
-        r.set(x, y - size * 1.05f * k, x + lw, y + size * 0.35f * k);
-        if (fuellen) { p.setStyle(Paint.Style.FILL); p.setColor(Punkt.BG); c.drawRoundRect(r, 4, 4, p); }
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(aus ? BLASS : Punkt.FG);
-        c.drawRoundRect(r, 4, 4, p);
-        p.setStyle(Paint.Style.FILL);
-        c.drawText(line, x + (lw - p.measureText(line)) / 2, y, p);
-        return lw;
-    }
 
     /**
      * Die Karte. Ohne Ziel fuellt sie den Bildschirm. Mit Ziel steht darunter ein Feld auf dem Grund der Listen, gesetzt wie
@@ -1847,59 +1858,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     c.drawCircle(x, y, 6 * kk, p);
                 }
             }
-        }
-    }
-
-    /** Abfahrtstafel einer Haltestelle (wie frueher in Abfahrten): Linie, Richtung, Gleis, Minuten, Verspaetung. */
-    final class Tafel extends View {
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final RectF r = new RectF();
-        final float k;
-        final Typeface font = Punkt.FONT, bold = Typeface.create(Punkt.FONT, Typeface.BOLD);
-
-        Tafel(Context c) { super(c); k = Punkt.scale(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); }
-
-        void text(Canvas c, String s, float x, float y, float size, int col, Typeface t, float maxW) {
-            p.setTypeface(t); p.setTextSize(size * k); p.setColor(col); p.setStyle(Paint.Style.FILL);
-            c.drawText(Punkt.fit(p, s, maxW), x, y, p);
-        }
-
-        float textW(String s, float size, Typeface t) { p.setTypeface(t); p.setTextSize(size * k); return p.measureText(s); }
-
-        @Override protected void onDraw(Canvas c) {
-            c.drawColor(Punkt.BG);
-            if (tafelHalt == null) return;
-            float w = getWidth();
-            text(c, tafelHalt.name, 44, 28 * k, 21, Punkt.FG, font, w - 56);
-            long now = System.currentTimeMillis();
-            String head = tafelStatus.isEmpty() ? (tafelStand > 0 ? getString(R.string.as_of, hm(tafelStand)) : "") : tafelStatus;
-            text(c, head, 44, 46 * k, 13, Punkt.DIM, font, w - 56);
-            int rowH = (int) (32 * k);
-            float top = 56 * k;
-            int vis = Math.max(1, (int) ((getHeight() - top) / rowH));
-            List<Dep> live = new ArrayList<>();
-            for (Dep d : deps) if (d.when > now - 30000) live.add(d);
-            int first = Math.min(scroll, Math.max(0, live.size() - vis));
-            for (int i = first; i < live.size() && i < first + vis; i++) {
-                Dep d = live.get(i);
-                float y = top + (i - first) * rowH + 22 * k;
-                p.setTypeface(bold);
-                float lw = kaestchen(c, p, r, d.line, 10, y, 15, k, d.cancelled, false);
-                long min = Math.round((d.when - now) / 60000.0);
-                String t = d.cancelled ? getString(R.string.cancelled) : min <= 0 ? getString(R.string.now) : min < 60 ? min + " min" : hm(d.when);
-                float tw = textW(t, 17, font);
-                text(c, t, w - 10 - tw, y, 17, d.cancelled ? Punkt.DIM : Punkt.FG, font, tw + 1);
-                long late = d.plan > 0 ? Math.round((d.when - d.plan) / 60000.0) : 0;
-                float lateW = 0;
-                if (!d.cancelled && late >= 1) {
-                    String l = "+" + late;
-                    lateW = textW(l, 13, bold) + 6;
-                    text(c, l, w - 10 - tw - lateW, y, 13, Punkt.FG, bold, lateW);
-                }
-                String dir = d.dir + (d.track.isEmpty() ? "" : " · " + getString(R.string.track, d.track));
-                text(c, dir, 18 + lw, y, 16, d.cancelled ? BLASS : Punkt.DIM, font, w - 28 - lw - tw - lateW - 8);
-            }
-            if (live.isEmpty() && !ladeTafel && tafelStatus.isEmpty()) text(c, getString(R.string.no_departures), 44, 90 * k, 18, Punkt.DIM, font, w - 56);
         }
     }
 }
