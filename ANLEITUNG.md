@@ -47,6 +47,16 @@ Bei gesperrtem Telefon und eingeschaltetem Bildschirm gelten Zurück, Zurück la
 - **Menü:** je App *Oben*, *In Anwendungen* oder *Ausgeblendet*. *Verschieben* ändert die Reihenfolge der Apps oben: hoch/runter verschiebt, Punkt beendet. Neu installierte Apps erscheinen in *Anwendungen*.
 - **Benachrichtigungen:** je App an oder aus. Selbst installierte Apps sind anfangs an, vorinstallierte aus. Den Zugriff erteilt die Einrichtung; auf dem MP02 gilt er ab dem nächsten Neustart.
 
+## WLAN mit Anmeldeseite (Zug, Bibliothek, Hotel)
+Mit dem WLAN verbinden wie immer. Verlangt es eine Anmeldung, steht am Ruhebildschirm „WLAN: Anmeldung nötig“: runter, dann Punkt auf **Anmelden** (auch im Statusmenü oder Menü › Anwendungen › **WLAN-Anmeldung**).
+- Knöpfe, Haken und Felder der Seite stehen als Liste da, darunter **Text lesen** und die Links. Punkt drückt den Knopf, setzt den Haken oder öffnet das Feld; im Feld speichert Punkt.
+- Nimmst du mit einem Knopf Nutzungsbedingungen an, fragt das Telefon vorher nach. Von selbst wird nichts angenommen oder ausgefüllt, und nichts wird gespeichert.
+- „Internet geht“: fertig, die App schließt sich.
+- Geht es so nicht: **Seite zeigen**. Hoch/runter springt von Knopf zu Knopf, 2 4 6 8 schieben den Zeiger, Punkt tippt.
+- „Unsicher. Trotzdem öffnen?“: Das Zertifikat der Seite stimmt nicht. Dann kein Passwort eingeben.
+- Läuft die Anmeldung später ab, merkt es das Telefon beim Einschalten des Bildschirms (höchstens alle 3 min).
+- Den Hinweis am Ruhebildschirm gibt es nur, wenn Android nach Anmeldeseiten sucht. Ab Werk ist das am MP02 aus; dann die App von Hand öffnen, sie prüft selbst. Einschalten am Rechner: `adb shell settings put global captive_portal_mode 1` (zurück: `0`), danach das WLAN aus und an. Das Telefon fragt dann bei jeder Netzverbindung kurz bei Google nach. Andere Adresse: `captive_portal_http_url` setzen (sie muss mit 204 antworten), dazu `captive_portal_use_https 0`.
+
 ## Telefon (Anrufliste und Wählfeld)
 Punkt öffnet den Eintrag, nochmals Punkt zeigt die einzelnen Anrufzeiten; runter: Anrufen, Nachricht senden, Nummer speichern (neuer oder vorhandener Kontakt) bzw. Kontakt anzeigen, Löschen · Annehmen-Taste sofort anrufen · Ziffer öffnet das Wählfeld · über der Liste: Alles löschen, Verpasste Anrufe
 **Wählfeld:** runter Auswahl (Anrufen, Nachricht senden, Speichern, Ländercode; bei passenden Ziffern auch Wecker oder Timer stellen) · hoch/runter in der Nummer bewegen zuerst die Schreibmarke · Zurück letzte Ziffer löschen, lang = alles · 0 lang + · * lang Pause (,) · # lang Warten (;) · 2–9 lang bei leerem Feld Kurzwahl · Annehmen-Taste bei leerem Feld holt die zuletzt gewählte Nummer

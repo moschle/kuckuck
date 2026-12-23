@@ -26,6 +26,9 @@
     <string name="airplane_off">Flugzeugmodus ist aus</string>
     <string name="bluetooth_on">Bluetooth ist an</string>
     <string name="bluetooth_off">Bluetooth ist aus</string>
+    <string name="wifi_sign_in">WLAN: Anmeldung nötig</string>
+    <string name="wifi_no_internet">WLAN ohne Internet</string>
+    <string name="sign_in">Anmelden</string>
     <string name="wifi_on">Wi-Fi ist an</string>
     <string name="wifi_off">Wi-Fi ist aus</string>
     <string name="helper">Einstellungen</string>

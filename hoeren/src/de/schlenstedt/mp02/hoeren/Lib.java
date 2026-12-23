@@ -372,7 +372,8 @@ final class Lib {
     static String interpret(String datei, boolean buch) {
         android.media.MediaMetadataRetriever m = new android.media.MediaMetadataRetriever();
         try {
-            m.setDataSource(datei);
+            Quelle q = Quelle.fuer(datei);
+            if (q != null) m.setDataSource(q); else m.setDataSource(datei);
             int kuenstler = android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST, album = android.media.MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST;
             // Hoerbuch: der Autor steht im Album-Interpreten; „Interpret“ ist dort oft, wer vorliest
             int[] felder = buch ? new int[]{android.media.MediaMetadataRetriever.METADATA_KEY_AUTHOR, album, kuenstler} : new int[]{kuenstler, album};
