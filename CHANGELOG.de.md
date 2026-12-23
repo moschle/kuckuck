@@ -46,6 +46,8 @@
 - **Neu (MP02, Systemabbild):** `sys/auflegen.sh` behebt, dass Punkts System beim Auflegen auch den Startbildschirm von kuckuck beendet.
 - **Behoben – andere Telefone:** Der Atemkreis in Fokus ist auf hohen Bildschirmen nicht mehr abgeschnitten; „Guten Morgen“ zeigt auch Termine mit langem Titel, nicht nur deren Uhrzeit.
 - **Doku:** README und Website überarbeitet: aktuelle Bildschirmfotos für das MP02 und für 480×640, 640×960 und 720×1280, deutsch und englisch, alle Apps und Funktionen beschrieben.
+- **Neu – Akkuprotokoll:** Einstellungen › Anzeige › Akkuprotokoll (ab Werk aus) schreibt eine Zeile je Prozent und beim An- und Abstecken: Stand, Strom, Temperatur, Schirmzeit, Gespräche, Daten und benutzte Apps. Es weckt das Telefon nie, und die Datei bleibt auf dem Telefon (`Android/data/de.schlenstedt.mp02.helfer/files/akku.csv`).
+- **Vorbereitet (MP02), noch nicht nutzbar:** Schonendes Laden mit Halt bei 80 %. Die Seite der Apps ist da, bleibt aber unsichtbar: Sie braucht einen kleinen Dienst im Systemabbild, der nicht zu kuckuck gehört und auf keinem Telefon getestet ist. Am Laden ändert sich nichts.
 
 ## 2.2.1 – 22.12.2026
 - **Behoben (MP02, wichtig):** `zurueck.sh` löschte cache nur. Das MP02 legt cache nicht selbst an, der Start blieb danach beim ersten Punkt-Bild stehen. Jetzt wird cache als ext4 neu angelegt und zurückgelesen.

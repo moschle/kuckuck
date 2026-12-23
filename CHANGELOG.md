@@ -46,6 +46,8 @@
 - **New (MP02, system image):** `sys/auflegen.sh` stops Punkt's system from closing the kuckuck home screen along with the apps when you press the hang-up key.
 - **Fixed – other phones:** the breathing circle in Focus is no longer cut off on tall screens; "Good morning" also shows events with long titles, not only their time.
 - **Docs:** README and website redone: current screenshots for the MP02 and for 480×640, 640×960 and 720×1280, in German and English, all apps and features described.
+- **New – Battery log:** Settings › Display › Battery log (off by default) writes one line per percent and whenever the cable goes in or out: level, current, temperature, screen time, calls, data and the apps used. It never wakes the phone, and the file stays on the phone (`Android/data/de.schlenstedt.mp02.helfer/files/akku.csv`).
+- **Prepared (MP02), not usable yet:** gentle charging that stops at 80 %. The app side is in place but stays hidden: it needs a small service in the system image that is not part of kuckuck and has not been tested on any phone. Charging is unchanged.
 
 ## 2.2.1 – 22 Dec 2026
 - **Fixed (MP02, important):** `zurueck.sh` only erased cache. The MP02 does not create cache itself, so the start then stayed on the first Punkt picture. cache is now recreated as ext4 and read back.
