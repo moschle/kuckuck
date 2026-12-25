@@ -119,6 +119,7 @@ What still needs checking on a device is in [TESTING.md](TESTING.md) (German).
 | `nachrichten/` | Messages | default SMS app: bubbles, drafts, templates, several recipients; MMS are only announced |
 | `wecker/` | Alarms | alarms (fade in, pre-alarm, snooze), timer, stopwatch, world clock, bedtime, "Good morning" with weather and events |
 | `notizen/` | Notes | plain .txt files in `/sdcard/Notizen`, with reminders and "Send as SMS" |
+| `aktualisieren/` | Update | new versions of the apps over Wi-Fi, only when you ask |
 | `anmeldung/` | Wi-Fi sign-in | sign-in pages of Wi-Fi networks (train, library, hotel) as a list, used with the keys |
 | `rechner/` | Calculator | keys-only calculator (for other phones; the MP02 keeps Punkt's own) |
 | `kalender/` | Calendar | iCloud or another CalDAV calendar: view, create, change, delete; reminders, birthdays; in an event `#` = connection there, `5` = place on the map |

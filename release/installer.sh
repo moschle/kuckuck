@@ -208,13 +208,15 @@ done
 dateien=""
 if [ "$STUFE" = 1 ]; then
   [ -f apps/helfer.apk ] && dateien="apps/helfer.apk"     # Stufe 1: nur der Helfer (Tastendienst, Akku, Einstellungen)
+  [ -f apps/aktualisieren.apk ] && dateien="$dateien apps/aktualisieren.apk"   # und spaetere Updates ohne Rechner
 else
   # Opt-in: Tastatur und jede App einzeln; Helfer kommt immer mit (Einstellungen, Tastendienst)
   [ -f apps/0_tt9.apk ] && frage "$(tx "Neue Tastatur TT9 (Punkt-Look, deutsches Woerterbuch)?" "New keyboard TT9 (Punkt look, dictionaries)?")" && dateien="apps/0_tt9.apk"
   [ -f apps/helfer.apk ] && dateien="$dateien apps/helfer.apk"
+  [ -f apps/aktualisieren.apk ] && dateien="$dateien apps/aktualisieren.apk"
   tx "  Welche kuckuck-Apps? (j = aufspielen)" "  Which kuckuck apps? (y = install)"
   for a in $(namen); do
-    [ "$a" = helfer ] && continue
+    case "$a" in helfer|aktualisieren) continue ;; esac
     [ -f "apps/$a.apk" ] || continue
     if ! ist_mp02 && v=$(vorhandene_app "$a") && [ -n "$v" ]; then   # Dopplung: das Telefon hat schon eine eigene App dafuer
       v=$(app_name "$v"); tx "  $a: auf dem Telefon gibt es schon $v." "  $a: the phone already has $v."
@@ -368,14 +370,14 @@ echo; if [ -n "$fehlt" ]; then echo "$C_Y  $(tx "Fertig, bis auf:$fehlt" "Done, 
 if [ "$MP02_SPRACHE" = de ]; then cat <<'TXT'
   Jetzt am Telefon: Die Ersteinrichtung folgt automatisch (Uhrzeit, WLAN, Zuhause,
   Kalender, Kurzwahl …). Spaeter jederzeit: Menue › Ersteinrichtung.
-  Neue Versionen meldet das Telefon im Statusmenue (Taste hoch).
+  Neue Versionen meldet das Telefon im Statusmenue (Taste hoch) und holt sie dort ueber WLAN.
   Sicherheit: Wenn alles laeuft, USB-Debugging wieder ausschalten.
   Rueckgaengig: deinstallieren.sh
 TXT
 else cat <<'TXT'
   Now on the phone: first-time setup follows automatically (time, Wi-Fi, home,
   calendar, speed dial …). Later any time: menu › First-time setup.
-  The phone shows new versions in the status menu (up key).
+  The phone shows new versions in the status menu (up key) and gets them there over Wi-Fi.
   Security: once everything works, turn USB debugging off again.
   Undo: deinstallieren.sh
 TXT

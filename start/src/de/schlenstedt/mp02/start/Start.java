@@ -67,7 +67,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
     static final int RUHE = 0, MENUE = 1, STATUS = 2, MELDUNGEN = 3;
     static final String TELEFON = "de.schlenstedt.mp02.telefon", NACHRICHTEN = "de.schlenstedt.mp02.nachrichten",
         KONTAKTE = "de.schlenstedt.mp02.kontakte", WECKER = "de.schlenstedt.mp02.wecker",
-        NOTIZEN = "de.schlenstedt.mp02.notizen", HELFER = "de.schlenstedt.mp02.helfer", SETTINGS = "com.android.settings";
+        NOTIZEN = "de.schlenstedt.mp02.notizen", HELFER = "de.schlenstedt.mp02.helfer", AKTUALISIEREN = "de.schlenstedt.mp02.aktualisieren", SETTINGS = "com.android.settings";
 
     int ansicht = RUHE;
     Uhr uhr; Kopf kopf; Punkt.Liste liste;
@@ -307,7 +307,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         final String AN = getString(R.string.turn_on), AUS = getString(R.string.turn_off);
         List<Punkt.Item> it = new ArrayList<>();
         String neu = Neu.version(this);
-        if (neu != null) it.add(new Punkt.Item(getString(R.string.new_version, neu), getString(R.string.new_version_how), "neu"));
+        if (neu != null) it.add(new Punkt.Item(getString(R.string.new_version, neu), getString(start(AKTUALISIEREN) != null ? R.string.new_version_get : R.string.new_version_how), "neu"));
         Neu.pruefe(this);
         if (usb) it.add(new Punkt.Item(getString(R.string.usb_connection), getString(usbSync() ? R.string.sync_mode : R.string.charge_only), "usb"));
         if (tetheringErlaubt()) {
@@ -405,6 +405,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             case "tether": return oeffne(komp(SETTINGS, "com.android.settings.Settings$TetheringSettingsActivity"),
                 komp(SETTINGS, "com.android.settings.TetherSettings"), new Intent(Settings.ACTION_WIRELESS_SETTINGS));
             case "usb": return oeffne(komp(SETTINGS, "com.android.settings.OptionUsbDiffActivity").putExtra("other", usbSync() ? "Sync mode" : "Charging"));
+            case "neu": return oeffne(start(AKTUALISIEREN));
             case "helfer": return oeffne(start(HELFER));
             case "startseite": startActivity(new Intent(this, Einstellungen.class)); return true;
         }
