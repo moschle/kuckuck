@@ -163,6 +163,20 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
         bash wlancall.sh system.img aus >/dev/null 2>&1 || true
       fi
     fi
+    ohnebide=""   # BlackBerrys BIDE-App entfernen (experimentell, sys/ohnebide.sh): sonst verklemmt sich der Start oft
+    if [ -f ohnebide.sh ]; then
+      tx "  BIDE (BlackBerry-Pruefdienst) verklemmt oft den Start: das Telefon schlaeft dann nie (gemessen: 1,8 % Akku pro Stunde bei dunklem Bildschirm)." \
+         "  BIDE (BlackBerry check service) often jams the start: the phone then never sleeps (measured: 1.8 % battery per hour with the screen off)."
+      tx "  Entfernt wird nur die App; von Hand an einem MP02 erprobt, dieser Schritt selbst ist noch ungetestet. Rueckweg (alle Daten bleiben): system.img.mitbide." \
+         "  Only the app is removed; tried by hand on one MP02, this step itself is still untested. Way back (all data stays): system.img.mitbide."
+      if frage "$(tx "BIDE aus dem System entfernen? (experimentell)" "Remove BIDE from the system? (experimental)")"; then
+        bash ohnebide.sh system.img | sed 's/^/  /'; case ${PIPESTATUS[0]} in
+          0) [ -f system.img.mitbide ] && ohnebide=1 ;;
+          2) tx "  BIDE bleibt: debugfs fehlt (Mac: brew install e2fsprogs)" "  BIDE stays: debugfs is missing (Mac: brew install e2fsprogs)" ;;
+          *) stopp "$(tx "BIDE liess sich nicht sauber entfernen (Meldung oben). Nichts aufgespielt." "Could not remove BIDE cleanly (message above). Nothing was flashed.")" ;;
+        esac
+      fi
+    fi
     adb reboot bootloader </dev/null; fastboot_warten
     bootloader_vorbereiten
     kasten "$C_R" "$(tx "Jetzt wird system aufgespielt (etwa 1 Minute)." "system is flashed now (about 1 minute).")" \
@@ -175,7 +189,8 @@ elif [ -f system.img ] && [ -f lk2nd.img ]; then
     ok "system aufgespielt" "system flashed"
     erklaer "Der erste Start kann bis zu 10 Minuten dauern. Nichts druecken." "The first start can take up to 10 minutes. Do not press anything."
     fastboot reboot
-    android_neustart
+    if [ -z "$ohnebide" ]; then android_neustart
+    else ohnebide_pruefen system.img.mitbide; fi   # ohne BIDE: mit Zeitgrenze, bei Problemen zurueck zum Abbild mit BIDE
     ok "Android laeuft" "Android is running"
   else
     tx "  Uebersprungen, das System bleibt, wie es ist." "  Skipped, the system stays as it is."
@@ -273,6 +288,7 @@ for f in $dateien; do
 done
 
 schritt "6/8  $(tx "Berechtigungen" "Permissions")"
+haenger_pruefen   # MP02: BIDE-Startverklemmung loesen, sonst gingen die Berechtigungen beim naechsten Start verloren
 laeuft "$(tx "Vergebe Berechtigungen, das kann einige Minuten dauern" "Granting permissions, this can take a few minutes")" rechte_vergeben; cat "$LAUF_LOG"
 ok "Berechtigungen vergeben" "Permissions granted"
 

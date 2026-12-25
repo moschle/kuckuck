@@ -164,6 +164,160 @@ einstellungen_setzen() {
   adb shell setprop persist.log.tag I </dev/null >/dev/null 2>&1
 }
 
+# Startverklemmung durch BlackBerrys BIDE (nur MP02, Firmware EU.02.01.0091 gemessen am 22.12.2026)
+# Beim Start nimmt Punkts BlackBerry-App BIDE (com.blackberry.bide) einen Schnappschuss (~13 s). Prozesse, die in dieser
+# Zeit starten, bleiben stehen, Android beendet sie nach 10 s. Trifft das KeyChain (gestartet vom Thread „android.bg“
+# des system_server), wartet android.bg in KeyChain.bindAsUser fuer immer: Android 8.1 hat dort keine Zeitgrenze.
+# Alles andere auf android.bg steht damit auch:
+#   - GnssLocationProvider haelt eine Wachsperre, die nur android.bg wieder freigibt: das Telefon schlaeft nie mehr
+#     (gemessen: CPU 100 % wach, 1,8 %/h mit dunklem Bildschirm und Ortung aus; danach 0,9 % wach);
+#   - der Abgleich (SyncManager) nimmt Auftraege an, fuehrt sie aber nie aus;
+#   - Berechtigungen, die danach vergeben werden, sind nach dem naechsten Start wieder weg.
+# Abhilfe: „am hang --allow-restart“ haelt system_server an, sein Waechter beendet ihn nach ~60 s, zygote startet ihn
+# neu (Bildschirm ~1,5 min eingefroren). Der Kern laeuft weiter und BIDE macht den Schnappschuss nur einmal je Kernstart:
+# danach bindet KeyChain normal, bis zum naechsten Einschalten. Dauerhaft: die BIDE-App entfernen (sys/ohnebide.sh).
+# Nie BIDE bei laufendem Android abschalten (pm disable): das warf ein MP02 in Qualcomms Absturzmodus (Ein-Taste ~15 s).
+_h() { adb shell "$@" </dev/null 2>/dev/null | tr -d '\r'; }
+# android.bg des system_server: "<wchan> <freiwillige Kontextwechsel>" – die Schleife laeuft auf dem Telefon (dort kein awk)
+_h_bg() {
+  case "$1" in ''|*[!0-9]*) return ;; esac
+  printf '%s\n' "for t in /proc/$1/task/*; do [ \"\$(cat \$t/comm)\" = android.bg ] || continue
+    echo \"\$(cat \$t/wchan) \$(sed -n 's/^voluntary_ctxt_switches:[[:space:]]*//p' \$t/status)\"; break; done" \
+    | adb shell sh 2>/dev/null | tr -d '\r'
+}
+# haenger_da: 0, wenn android.bg haengt. Zeichen: KeyChain-Bindung tot oder beim Start abgelaufen (nur Eintraege des
+# laufenden system_server), oder android.bg wartet auf eine Sperre ohne einen einzigen Kontextwechsel in 5 s
+# (untaetig wartet er in epoll). grep ohne -q: unter pipefail wuerde ein frueher Abbruch als Fehler zaehlen.
+haenger_da() {
+  local ss a b
+  ss=$(_h pidof system_server); [ -n "$ss" ] || return 1
+  _h dumpsys activity services com.android.keychain | grep >/dev/null "CR DEAD" && return 0
+  adb logcat -b events -d </dev/null 2>/dev/null | tr -d '\r' \
+    | awk -v ss="$ss" '$3 == ss && /am_process_start_timeout: \[[0-9]*,[0-9]*,[0-9]*,com\.android\.keychain\]/' \
+    | grep >/dev/null . && return 0
+  a=$(_h_bg "$ss"); sleep 5; b=$(_h_bg "$ss")
+  case "$a" in futex_wait*) [ "$a" = "$b" ] && return 0 ;; esac
+  return 1
+}
+# Androids Oberflaeche (system_server) neu starten, nicht das Telefon. 0, sobald der neue fertig gestartet ist.
+_h_neustart() {
+  local alt neu p _
+  alt=$(_h pidof system_server)
+  tx "  Starte Androids Oberflaeche neu (der Bildschirm steht dabei etwa 1,5 Minuten still) …" \
+     "  Restarting Android's UI (the screen freezes for about 1.5 minutes) …"
+  adb shell am hang --allow-restart </dev/null >/dev/null 2>&1 &
+  p=$!
+  for _ in $(seq 1 120); do
+    sleep 2
+    neu=$(_h pidof system_server)
+    [ -n "$neu" ] && [ "$neu" != "$alt" ] && [ "$(_h getprop sys.boot_completed)" = 1 ] && break
+  done
+  kill "$p" 2>/dev/null; wait "$p" 2>/dev/null
+  [ -n "$neu" ] && [ "$neu" != "$alt" ] || return 1
+  sleep 20   # zur Ruhe kommen lassen, dann erst wieder pruefen
+}
+# Berechtigungen im Speicher festschreiben: pm grant + pm revoke einer Laufzeit-Berechtigung, die eine App anfordert,
+# aber nicht hat, schreibt runtime-permissions.xml sofort mit allem, was im Speicher steht. Unterm Strich aendert sich nichts.
+_h_rechte_sichern() {
+  local pkg info p perm
+  for pkg in $(_h pm list packages -3 | sed 's/^package://'); do
+    info=$(_h dumpsys package "$pkg")
+    for p in READ_CONTACTS WRITE_CONTACTS READ_CALENDAR WRITE_CALENDAR ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION \
+             READ_PHONE_STATE CALL_PHONE READ_CALL_LOG READ_SMS RECEIVE_SMS SEND_SMS RECORD_AUDIO CAMERA READ_EXTERNAL_STORAGE; do
+      perm=android.permission.$p
+      printf '%s\n' "$info" | grep >/dev/null "^ *$perm\$" || continue          # nicht angefordert
+      printf '%s\n' "$info" | grep >/dev/null "$perm: granted=true" && continue  # vergeben: nicht anfassen
+      _h pm grant "$pkg" "$perm" >/dev/null || continue
+      _h pm revoke "$pkg" "$perm" >/dev/null
+      tx "  ok: Berechtigungen festgeschrieben. Nach dem naechsten Einschalten den Assistenten erneut laufen lassen." \
+         "  ok: permissions written to disk. After the next power-on run the assistant again."
+      return 0
+    done
+  done
+  return 1
+}
+# haenger_pruefen: Startverklemmung finden und nach Rueckfrage loesen (vor dem Vergeben der Berechtigungen aufrufen).
+# 0 = alles laeuft.
+haenger_pruefen() {
+  ist_mp02 || return 0
+  if ! haenger_da; then
+    tx "  ok: keine Startverklemmung (Schlaf, Abgleich und Berechtigungen gehen)" "  ok: no boot hang (sleep, sync and permissions work)"
+    return 0
+  fi
+  tx "  Startverklemmung gefunden (BlackBerry-Schnappschuss beim Start → KeyChain): das Telefon kann so nicht schlafen," \
+     "  Boot hang found (BlackBerry snapshot at start → KeyChain): like this the phone cannot sleep,"
+  tx "  und Berechtigungen, die jetzt vergeben werden, waeren nach dem naechsten Start weg." \
+     "  and permissions granted now would be gone after the next start."
+  tx "  Abhilfe: Androids Oberflaeche einmal neu starten. Der Bildschirm friert dabei etwa 1,5 Minuten ein;" \
+     "  Remedy: restart Android's UI once. The screen freezes for about 1.5 minutes;"
+  tx "  das Telefon selbst startet nicht neu, offene Apps werden geschlossen." \
+     "  the phone itself does not restart, open apps are closed."
+  # Nur mit Ja: ohne Terminal (z. B. umgeleitete Eingabe) wird nichts neu gestartet
+  local x=""
+  [ -t 0 ] && read -r -p "  $(tx "Oberflaeche jetzt neu starten? [j/n]" "Restart the UI now? [y/n]") " x
+  case "$x" in
+    j|J|y|Y)
+      if _h_neustart && ! haenger_da; then
+        tx "  ok: behoben bis zum naechsten Einschalten. Dauerhaft: BlackBerry-Pruefdienst entfernen (Schritt 4, ANLEITUNG-SYSTEM.md)." \
+           "  ok: fixed until the next power-on. For good: remove the BlackBerry check service (step 4, SYSTEM-GUIDE.md)."
+        return 0
+      fi
+      tx "  Weiter verklemmt." "  Still stuck." ;;
+    *) tx "  Nicht neu gestartet: das Telefon schlaeft bis zum naechsten Einschalten nicht." \
+          "  Not restarted: the phone will not sleep until the next power-on." ;;
+  esac
+  tx "  Schreibe wenigstens die Berechtigungen fest …" "  Writing the permissions to disk at least …"
+  _h_rechte_sichern
+  return 1
+}
+
+# Nach dem Aufspielen ohne BIDE (Assistent Schritt 4, braucht frage, stopp und sicher.sh): startet Android in 10 Minuten,
+# bleibt system_server 3 Minuten derselbe, laeuft BIDEs HAL weiter? Sonst das Abbild mit BIDE zurueck (alle Daten bleiben).
+# ohnebide_pruefen <Abbild mit BIDE>
+ohnebide_pruefen() {
+  local alt=$1 ss neu i
+  tx "  Warte auf Android (hoechstens 10 Minuten) …" "  Waiting for Android (at most 10 minutes) …"
+  for i in $(seq 1 200); do [ "$(_h getprop sys.boot_completed)" = 1 ] && break; sleep 3; done
+  [ "$(_h getprop sys.boot_completed)" = 1 ] || _ohnebide_zurueck "$alt" "$(tx "Android ist in 10 Minuten nicht gestartet." "Android has not started in 10 minutes.")"
+  ss=$(_h pidof system_server)
+  tx "  Android laeuft. Beobachte es 3 Minuten …" "  Android is running. Watching it for 3 minutes …"
+  for i in $(seq 1 18); do
+    sleep 10; neu=$(_h pidof system_server)
+    [ -n "$neu" ] && [ "$neu" = "$ss" ] && continue
+    _ohnebide_zurueck "$alt" "$(tx "Androids Oberflaeche ist nach $((i * 10)) s neu gestartet: nicht stabil." "Android's UI restarted after $((i * 10)) s: not stable.")"
+  done
+  _h pm path com.blackberry.bide | grep >/dev/null '^package:' \
+    && tx "  ! BIDE ist weiter installiert (anderes Abbild aufgespielt?)" "  ! BIDE is still installed (a different image flashed?)"
+  [ "$(_h getprop init.svc.bide-hal-1-0)" = running ] \
+    || tx "  ! BIDEs Systemdienst (HAL) laeuft nicht – bitte melden. Rueckweg: $alt" "  ! BIDE's system service (HAL) is not running – please report. Way back: $alt"
+  tx "  ok: Android stabil ohne BIDE. Rueckweg jederzeit (Daten bleiben): $alt in Schritt 4 als system.img aufspielen." \
+     "  ok: Android stable without BIDE. Way back at any time (data stays): flash $alt as system.img in step 4."
+}
+# _ohnebide_zurueck <Abbild mit BIDE> <Grund>: spielt das Abbild mit BIDE per lk2nd auf (behaelt alle Daten). Kehrt nicht zurueck.
+_ohnebide_zurueck() {
+  local i
+  tx "  ✕ $2" "  ✕ $2"
+  tx "  Rueckweg: $1 (dasselbe System mit BIDE; alle Daten bleiben)." "  Way back: $1 (the same system with BIDE; all data stays)."
+  frage "$(tx "Jetzt zurueck aufspielen?" "Flash it back now?")" \
+    || stopp "$(tx "Nicht zurueckgespielt. Spaeter: $1 als system.img neben den Assistenten legen, Schritt 4." "Not flashed back. Later: put $1 next to the assistant as system.img, step 4.")"
+  if adb get-state </dev/null 2>/dev/null | grep >/dev/null '^device'; then adb reboot bootloader </dev/null; fi
+  if [ -z "$(fastboot devices 2>/dev/null)" ]; then
+    for i in $(seq 1 30); do [ -n "$(fastboot devices 2>/dev/null)" ] && break; sleep 1; done
+  fi
+  if [ -z "$(fastboot devices 2>/dev/null)" ]; then
+    fastboot_tasten
+    tx "  Warte auf das Telefon im Bootloader (bis zu 10 Minuten) …" "  Waiting for the phone in the bootloader (up to 10 minutes) …"
+  fi
+  for i in $(seq 1 600); do [ -n "$(fastboot devices 2>/dev/null)" ] && break; sleep 1; done
+  fastboot_warten
+  bootloader_vorbereiten
+  fastboot flash system "$1" || stopp "$(tx "Aufspielen fehlgeschlagen. Kabel stecken lassen, NICHT neu starten: fastboot flash system $1 && fastboot reboot" \
+                                            "Flashing failed. Keep the cable in, do NOT restart: fastboot flash system $1 && fastboot reboot")"
+  fastboot reboot >/dev/null 2>&1
+  stopp "$(tx "System mit BIDE ist zurueck (keine Daten verloren). Nach dem Start den Assistenten erneut starten, Schritt 4 ueberspringen." \
+              "The system with BIDE is back (no data lost). After it has started, run the assistant again and skip step 4.")"
+}
+
 # WLAN-Call (Telefonieren ueber WLAN, nur MP02). Voraussetzung sind drei Zeilen in der build.prop des Systemabbilds
 # (wlancall.sh, Schritt 4); „adb shell“ darf sie auf Punkts Firmware nicht setzen. Hier nur der Schalter in den Einstellungen.
 # Android 8.1 fuehrt ihn je SIM (Schluessel mit angehaengter Nummer der SIM-Karte in der Liste) und einmal ohne Nummer.

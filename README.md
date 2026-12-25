@@ -91,6 +91,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Battery | Battery warning only at 15 % | 20 % – confirmed |
 | Battery | GPS keep-alive, update, ANT, eMBMS, Kika, BlackBerry check service running for nothing | off – confirmed |
 | Battery | Punkt's updater SystemFota woke the phone about every 67 minutes | off – measured on one MP02, in `main` |
+| Battery | BlackBerry snapshot at power-on blocks KeyChain: the phone never sleeps again (CPU 100 % awake, 1.8 %/h with the screen off) | the assistant detects and clears it; removing BIDE (step 4, opt-in, *untested*) stops it – measured: 0.9 % awake |
 | Calls | Call log: phone book queried per entry, queries never closed | Android number lookup – *testing* |
 | Calls | Call volume hidden behind pressing up twice | up/down directly – *testing* |
 | Calls | USB-C headsets not registered for calls | audio policy – *testing* |
@@ -203,4 +204,4 @@ It erases all data. For emergencies there is `release/retten.sh` (fastboot key c
 - `services.jar`: install gate removed (1 byte).
 - Vendor image: translation overlays (`overlay/vendor_build.sh`).
 - System image, opt-in: Wi-Fi calling (`sys/wlancall.sh`). The MP02's modem and carrier profile can place calls over Wi-Fi; Punkt had switched it off in Android. Three lines in `build.prop` (`persist.data.iwlan.enable`, `persist.dbg.wfc_avail_ovr`, `persist.dbg.volte_avail_ovr`) plus the Wi-Fi calling setting turn it on. Nothing is written to the modem. What is shown: one first-generation MP02 with a Deutsche Telekom SIM registered over Wi-Fi and made and received calls, also after a restart; the Wi-Fi has to arrive at about −73 dBm or better. Not tested: other carriers, emergency calls over Wi-Fi, a fresh install from the image (on the test phone the values were set by hand). `adb shell` cannot set these values on Punkt's firmware, so there is no way without the system image.
-- System image: BlackBerry check service removed (`patch/system_nobide.sh`).
+- System image: BlackBerry check service (BIDE app) removed – in the assistant's step 4 on request (`sys/ohnebide.sh`, experimental, way back `system.img.mitbide`).

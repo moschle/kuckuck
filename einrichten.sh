@@ -2,6 +2,7 @@
 # Richtet das MP02 nach dem Aufspielen in einem Durchgang ein (Telefon per USB, USB-Debugging an).
 # Installiert alle eigenen Apps aus apps.txt, vergibt Berechtigungen, schaltet den Helfer ein und setzt Akku-Einstellungen.
 # Dasselbe wie der Einrichtungsassistent (release/installer.sh), nur ohne Rueckfragen und mit Listen/Claude (eigener Server).
+# Einzige Ausnahme: bei einer BIDE-Startverklemmung fragt haenger_pruefen, bevor es Androids Oberflaeche neu startet.
 #   STANDARD=1 bash einrichten.sh   macht zusaetzlich Start, Telefon und Nachrichten zu den Standard-Apps
 #                                   und blendet Punkts ersetzte Apps aus (rueckgaengig: release/deinstallieren.sh)
 set -uo pipefail
@@ -27,6 +28,7 @@ for a in $(namen); do
 done
 
 echo "== Berechtigungen"
+haenger_pruefen || true   # MP02: BIDE-Startverklemmung loesen, sonst gingen die Berechtigungen beim naechsten Start verloren
 rechte_vergeben
 
 echo "== Zugang zur eigenen Schnittstelle (Listen, Claude, Tickets)"
