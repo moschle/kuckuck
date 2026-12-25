@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **New – Update:** New versions of the apps and the keyboard arrive over Wi-Fi, without a computer. Status menu (up key) › “kuckuck … is out”, or the app “Update”. It downloads only when you ask, only on Wi-Fi, from 50 % battery, and only what has changed; every file is checked, and Android asks for each app. If something stops, the old version stays and the next run carries on there. This version still has to go on from the computer once. The system itself stays on the computer. **So far only run in the emulator (Android 8.1 and 11).**
 - **Fixed – airplane mode (MP02):** The entry in the status menu only opened Punkt's connectivity page. Now it switches: Helper operates Punkt's own page and covers it meanwhile. For this, Helper may now read screen content; it does so only during those seconds and only on Punkt's settings page. Without Helper, during a call and on other phones the page still opens.
 - **Fixed – home screen:** If a network was selected by hand and is not available, Android beeps again and again. We did not show the message, so you only heard the sound. It is now among the notifications and opens the network selection.
 - **New – home screen:** If the SIM PIN is still missing, it says so. The home screen also notices when the card is swapped while the phone is on.

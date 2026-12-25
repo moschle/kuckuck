@@ -13,6 +13,7 @@
 #
 # Reihenfolge = Reihenfolge beim Aufspielen: erst der Helfer (Rechte, Tasten), dann die Apps, die Punkts Apps ersetzen.
 helfer       de.schlenstedt.mp02.helfer       -     helfer.apk         release
+aktualisieren de.schlenstedt.mp02.aktualisieren -   aktualisieren.apk  release
 start        de.schlenstedt.mp02.start        -     start.apk          release
 telefon      de.schlenstedt.mp02.telefon      -     telefon.apk        release
 kontakte     de.schlenstedt.mp02.kontakte     -     kontakte.apk       release

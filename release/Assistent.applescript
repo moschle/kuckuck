@@ -244,13 +244,13 @@ on appsAufspielen()
 		if (contents of z) is not "" then set end of apks to (contents of z)
 	end repeat
 	-- Auswahl nach Stufe. Stufe 1: nur der Helfer. Ab Stufe 2: Tastatur und jede App einzeln (Opt-in, nichts vorgewählt);
-	-- der Helfer kommt immer mit, AnkiDroid nur mit Karten.
+	-- Helfer und Aktualisieren kommen immer mit, AnkiDroid nur mit Karten.
 	if (count of apks) > 0 then
 		set wahlbar to {}
 		set auswahl to {}
 		repeat with a in apks
 			set d to contents of a
-			if d is "helfer.apk" then
+			if d is "helfer.apk" or d is "aktualisieren.apk" then
 				set end of auswahl to d
 			else if d does not start with "0_" then
 				set end of wahlbar to my anzeigeName(d)
@@ -268,7 +268,7 @@ on appsAufspielen()
 			if gewaehlt is false then error number -128
 			repeat with a in apks
 				set d to contents of a
-				if d does not start with "0_" and d is not "helfer.apk" and gewaehlt contains my anzeigeName(d) then set end of auswahl to d
+				if d does not start with "0_" and d is not "helfer.apk" and d is not "aktualisieren.apk" and gewaehlt contains my anzeigeName(d) then set end of auswahl to d
 			end repeat
 			if (auswahl contains "karten.apk") and (apks contains "0_ankidroid.apk") then set beginning of auswahl to "0_ankidroid.apk"
 		end if
@@ -718,6 +718,7 @@ on anzeigeName(datei)
 	if datei is "karten.apk" then return "Anki"
 	if datei is "karte.apk" then return my tx("Karten", "Maps")
 	if datei is "helfer.apk" then return my tx("Einstellungen", "Settings")
+	if datei is "aktualisieren.apk" then return my tx("Aktualisieren", "Update")
 	if datei is "hoeren.apk" then return my tx("Hören", "Listen")
 	if datei is "frage.apk" then return "Claude"
 	if datei is "anmeldung.apk" then return my tx("WLAN-Anmeldung", "Wi-Fi sign-in")
