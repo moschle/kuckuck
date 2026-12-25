@@ -123,9 +123,13 @@ public class Geraet extends de.schlenstedt.mp02.ui.Seite {
                 it.add(new Punkt.Item(t("Alle Einstellungen des Telefons", "All phone settings"), null, "i:" + Settings.ACTION_SETTINGS));
             }
         }
-        liste.set(punktWerte(it), Math.max(0, Math.min(sel, it.size() - 1)));
+        sel = Math.max(0, Math.min(sel, it.size() - 1));
+        if (seite.equals(gezeigt)) liste.auffrischen(punktWerte(it), sel); else liste.set(punktWerte(it), sel);
+        gezeigt = seite;
         liste.invalidate();
     }
+
+    String gezeigt;   // Seite, die gerade steht: neue Werte frischen sie nur auf
 
     void toeneLaden(int art) {
         toene = new ArrayList<>();
@@ -135,6 +139,14 @@ public class Geraet extends de.schlenstedt.mp02.ui.Seite {
             Cursor c = m.getCursor();
             while (c.moveToNext()) toene.add(new String[]{c.getString(RingtoneManager.TITLE_COLUMN_INDEX), m.getRingtoneUri(c.getPosition()).toString()});
         } catch (Exception ignored) { }
+    }
+
+    /** Zeile des Tons, der gerade gilt. */
+    int gilt() {
+        Uri u = null;
+        try { u = RingtoneManager.getActualDefaultRingtoneUri(this, tonArt); } catch (Exception ignored) { }
+        for (int i = 0; u != null && i < toene.size(); i++) if (u.toString().equals(toene.get(i)[1])) return i;
+        return 0;
     }
 
     void anhoeren() {
@@ -173,7 +185,7 @@ public class Geraet extends de.schlenstedt.mp02.ui.Seite {
                     else if (k.equals("zone")) { try { startActivity(new android.content.Intent().setClassName("de.schlenstedt.mp02.wecker", "de.schlenstedt.mp02.wecker.Welt").putExtra("zone", true)); } catch (Exception x) { try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_DATE_SETTINGS)); } catch (Exception ignored) { } } }
                     else if (k.startsWith("g:")) { String g = k.substring(2); Settings.Global.putInt(getContentResolver(), g, global(g) == 1 ? 0 : 1); }
                     else if (k.equals("24")) Settings.System.putString(getContentResolver(), Settings.System.TIME_12_24, android.text.format.DateFormat.is24HourFormat(this) ? "12" : "24");
-                    else if (k.startsWith("t")) { tonArt = Integer.parseInt(k.substring(1)); merk = liste.selected(); toeneLaden(tonArt); seite = "tonwahl"; fill(0); return true; }
+                    else if (k.startsWith("t")) { tonArt = Integer.parseInt(k.substring(1)); merk = liste.selected(); toeneLaden(tonArt); seite = "tonwahl"; fill(gilt()); return true; }
                     else if (k.startsWith("w")) {
                         still();
                         RingtoneManager.setActualDefaultRingtoneUri(this, tonArt, Uri.parse(toene.get(Integer.parseInt(k.substring(1)))[1]));

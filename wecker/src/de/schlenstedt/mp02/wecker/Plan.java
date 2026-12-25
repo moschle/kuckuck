@@ -186,6 +186,13 @@ public class Plan extends BroadcastReceiver {
         sp.edit().remove("schlummer").putInt("schlummerZahl", 0).apply();
     }
 
+    /** Wann dieser Wecker nach dem Schlummern wieder klingelt; 0 = er schlummert nicht. */
+    static long schlummert(Context c, int id) {
+        SharedPreferences sp = sp(c);
+        long s = sp.getLong("schlummer", 0);
+        return s > System.currentTimeMillis() && sp.getInt("schlummerId", -1) == id && "wecker".equals(sp.getString("schlummerArt", "wecker")) ? s : 0;
+    }
+
     /** Uhr plausibel? Nach Stromausfall steht sie auf 2018, bis das Netz die Zeit liefert (dann kommt TIME_SET). */
     static boolean uhrOk() { return System.currentTimeMillis() > 1_700_000_000_000L; }
 
@@ -208,6 +215,7 @@ public class Plan extends BroadcastReceiver {
         long sch = sp.getLong("schlummer", 0);
         if (sch > jetzt && sch < best) { best = sch; id = sp.getInt("schlummerId", -1); art = sp.getString("schlummerArt", "wecker"); vor = false; }
         String ton = wirksam(c, id).ton;
+        sp.edit().putLong("naechster", best == Long.MAX_VALUE ? 0 : best).apply();
         PendingIntent zeigen = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0);
         PendingIntent w = klingeln(c, 1, art, id, ton);
         if (best == Long.MAX_VALUE) am.cancel(w);

@@ -27,4 +27,6 @@
     <string name="add_reminder">Add reminder</string>
     <string name="no_clock_app">No clock app</string>
     <string name="all_deleted">All deleted</string>
+    <string name="no_notes">No notes</string>
+    <string name="discard_changes">Discard changes?</string>
 </resources>

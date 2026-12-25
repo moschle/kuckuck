@@ -30,6 +30,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
     int ansicht = UEBERSICHT;
     Punkt.Liste liste;
     String app;   // Paket in App und Schieben
+    boolean weiter;   // Rueckkehr nach dunklem Bildschirm: Auswahl bleibt
     int uebersichtSel, appsSel, meldenSel;
 
     @Override protected void onCreate(Bundle b) {
@@ -43,7 +44,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
     @Override protected void onResume() {
         super.onResume();
         Punkt.fenster(this);
-        zeige(ansicht);   // auch nach der Rueckkehr aus Androids Zugriffs-Einstellung
+        weiter = liste.size() > 0; zeige(ansicht); weiter = false;   // auch nach der Rueckkehr aus Androids Zugriffs-Einstellung
         liste.requestFocus();
     }
 
@@ -52,7 +53,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
         switch (a) {
             case UEBERSICHT: uebersicht(); break;
             case APPS: apps(app); break;
-            case APP: einzeln(0); break;
+            case APP: einzeln(weiter ? liste.selected() : -1); break;
             case SCHIEBEN: apps(app); break;
             case MELDEN: melden(); break;
         }
@@ -122,6 +123,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
         it.add(wahl(R.string.in_applications, Wahl.ORDNER, z));
         it.add(wahl(R.string.hidden, Wahl.AUS, z));
         if (Wahl.OBEN.equals(z) && Wahl.oben(this, da).size() > 1) it.add(new Punkt.Item(getString(R.string.move), null, VERSCHIEBEN));
+        if (sel < 0) for (int i = 0; i < 3; i++) if (it.get(i).tag.equals(z)) sel = i;   // beginnt auf dem, was gilt
         liste.set(it, sel);
         liste.ueberschrift = name;
     }
@@ -215,7 +217,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
                 einzeln(liste.selected());
                 break;
             case SCHIEBEN:
-                ansicht = APPS; apps(app);
+                ansicht = APPS; apps(app); app = null;
                 break;
             case MELDEN:
                 if (t.equals(ZUGRIFF)) { zugriffErlauben(); break; }
@@ -229,7 +231,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
         switch (ansicht) {
             case UEBERSICHT: finish(); break;
             case APPS: case MELDEN: zeige(UEBERSICHT); break;
-            case APP: case SCHIEBEN: ansicht = APPS; apps(app); break;
+            case APP: case SCHIEBEN: ansicht = APPS; apps(app); app = null; break;
         }
     }
 }

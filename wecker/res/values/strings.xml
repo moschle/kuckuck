@@ -87,7 +87,7 @@
     <string name="unit_min">Min</string>
     <string name="unit_s">Sec</string>
     <string name="reset">Reset</string>
-    <string name="cancel">Cancel</string>
+    <string name="cancel">End timer</string>
     <string name="stop">Stop</string>
     <string name="snooze">Snooze</string>
     <string name="once_more">Once more</string>
@@ -113,4 +113,6 @@
     <string name="from_to">%1$s to %2$s°</string>
     <string name="ringing_page">Ringing</string>
     <string name="morning_day_short">up to %1$s, %2$s</string>
+    <string name="snoozing">snoozing</string>
+    <string name="paused">Paused</string>
 </resources>

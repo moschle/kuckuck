@@ -64,13 +64,18 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(antwort);
         root.addView(box, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        erlaubnis(false, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE);
         antwort.set(store.getString("q", ""), store.getString("a", ""));
         if (store.getString("a", "").isEmpty()) eingabe.requestFocus(); else { box.setVisibility(View.GONE); antwort.requestFocus(); }
     }
 
-    @Override protected void onResume() { super.onResume(); Punkt.fenster(this); antwort.invalidate(); }
+    @Override protected void onResume() {
+        super.onResume(); Punkt.fenster(this); antwort.invalidate();
+        if (laufend != null && !busy) { busy = true; box.setVisibility(View.GONE); antwort.requestFocus(); antwort.set(laufend, ""); }
+        if (busy) h.post(warten); else entwurf();
+    }
+
+    @Override protected void onPause() { super.onPause(); h.removeCallbacks(warten); }
 
     void senden() {
         final String q = eingabe.getText().toString().trim();
@@ -81,21 +86,47 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         box.setVisibility(View.GONE);
         antwort.requestFocus();
         antwort.set(q, "");
+        laufend = q;
+        final android.content.Context app = getApplicationContext();
         new Thread(() -> {
-            String a;
-            try { a = new JSONObject(Netz.call(this, null, "a", "frage", "q", q)).optString("antwort", getString(R.string.no_answer)); }
-            catch (Exception e) { a = getString(e.getMessage() != null && e.getMessage().startsWith(getString(R.string.common_no_access)) ? R.string.no_connection_no_access : R.string.common_no_connection); }
-            final String r = a;
-            store.edit().putString("q", q).putString("a", r).apply();
-            runOnUiThread(() -> { busy = false; antwort.set(q, r); });
+            SharedPreferences.Editor ed = app.getSharedPreferences("frage", MODE_PRIVATE).edit();
+            try { ed.putString("q", q).putString("a", new JSONObject(Netz.call(app, null, "a", "frage", "q", q)).optString("antwort", app.getString(R.string.no_answer))); }
+            catch (Exception e) { // die Frage bleibt im Feld stehen und laesst sich noch einmal senden
+                ed.putString("entwurf", q).putString("fehler", app.getString(e.getMessage() != null && e.getMessage().startsWith(app.getString(R.string.common_no_access)) ? R.string.no_connection_no_access : R.string.common_no_connection));
+            }
+            ed.commit();
+            laufend = null;
         }).start();
+        h.post(warten);
+    }
+
+    /** Frage, auf deren Antwort noch gewartet wird: gilt auch, wenn man die App inzwischen verlassen hat. */
+    static volatile String laufend;
+    final android.os.Handler h = new android.os.Handler();
+    final Runnable warten = new Runnable() { @Override public void run() { if (laufend != null) h.postDelayed(this, 300); else if (busy) fertig(); } };
+
+    void fertig() {
+        busy = false;
+        antwort.set(store.getString("q", ""), store.getString("a", ""));
+        entwurf();
+    }
+
+    /** Nicht gesendet: die Frage steht wieder im Feld. */
+    void entwurf() {
+        String t = store.getString("entwurf", "");
+        if (t.isEmpty()) return;
+        store.edit().remove("entwurf").apply();
+        box.setVisibility(View.VISIBLE);
+        eingabe.setText(t); eingabe.setSelection(t.length());
+        eingabe.requestFocus();
+        Punkt.toast(this, store.getString("fehler", getString(R.string.common_no_connection)));
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
         if (box.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int k = e.getKeyCode();
-            if (k == KeyEvent.KEYCODE_DPAD_CENTER) { senden(); return true; }
+            if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER) { senden(); return true; }   // die Tastatur schickt OK als Eingabetaste weiter
             if (k == KeyEvent.KEYCODE_BACK && !antwort.empty()) { eingabe.hideKeyboard(); box.setVisibility(View.GONE); antwort.requestFocus(); return true; }
         }
         return super.dispatchKeyEvent(e);
@@ -106,6 +137,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             case KeyEvent.KEYCODE_DPAD_UP: antwort.scroll(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: antwort.scroll(1); return true;
             case KeyEvent.KEYCODE_POUND: case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                if (busy) return true;   // erst die Antwort, dann die naechste Frage
                 box.setVisibility(View.VISIBLE);
                 eingabe.requestFocus();
                 return true;

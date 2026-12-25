@@ -31,12 +31,16 @@
     <string name="own_time_sub">%1$d min · 4/6</string>
     <string name="playing_name">läuft: %1$s</string>
     <string name="soundscapes_sub">Regen, Wald, Meer … zum Einschlafen</string>
-    <string name="still_running">Läuft noch · Zurück zeigt es</string>
+    <string name="still_running">Läuft weiter</string>
     <string name="meditation">Meditation</string>
-    <string name="n_minutes">%1$d Minuten</string>
+    <plurals name="n_minutes">
+        <item quantity="one">%1$d Minute</item>
+        <item quantity="other">%1$d Minuten</item>
+    </plurals>
     <string name="fading_out">Wird ausgeblendet</string>
-    <string name="again_0_end">Nochmal 0 = beenden</string>
     <string name="running">Läuft</string>
     <string name="breathe_in">Einatmen</string>
     <string name="breathe_out">Ausatmen</string>
+    <string name="replace_q">Laufendes beenden?</string>
+    <string name="end_q">Beenden?</string>
 </resources>

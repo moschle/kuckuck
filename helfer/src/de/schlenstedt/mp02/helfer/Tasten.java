@@ -24,7 +24,7 @@ public class Tasten extends AccessibilityService {
     private static final long HOLD_MS = 500;
     private static final int LIMIT = 80;
     private long downAt;
-    private boolean done, told;
+    private boolean done, told, ganz;
     /** Seit wann das Ladekabel ab ist (Zeit seit Systemstart), 0 = steckt. Kurze Unterbrechungen sind kein neuer Ladevorgang. */
     private long abSeit;
     private AkkuBuch buch;
@@ -42,18 +42,20 @@ public class Tasten extends AccessibilityService {
             long jetzt = android.os.SystemClock.elapsedRealtime();
             // told bleibt bei einem kurzen Abbruch stehen: ein Wackelkontakt liess den Hinweis sonst bei jedem Kontakt neu vibrieren
             if (!plugged) { if (abSeit == 0) { abSeit = jetzt; if (told) nm.cancel(2); } return; }
-            if (abSeit != 0 && jetzt - abSeit > NEUER_VORGANG_MS) told = false;
+            if (abSeit != 0 && jetzt - abSeit > NEUER_VORGANG_MS) told = ganz = false;
             abSeit = 0;
             if (!Einstellungen.get(c, Einstellungen.LADEN) || dienst) return; // der Dienst haelt selbst an
-            if (level >= LIMIT && !told) {
-                told = true;
+            if (level >= LIMIT && (!told || level >= 100 && !ganz)) {
+                boolean neu = !told;
+                told = true; ganz = level >= 100;   // bei 100 % steht nicht mehr „80 % geladen“ da
                 if (nm.getNotificationChannel("laden") == null)
                     nm.createNotificationChannel(new NotificationChannel("laden", c.getString(R.string.channel_charging), NotificationManager.IMPORTANCE_DEFAULT));
                 nm.notify(2, new Notification.Builder(c, "laden")
                     .setSmallIcon(android.R.drawable.stat_sys_warning)
-                    .setContentTitle(c.getString(R.string.charged_percent, LIMIT))
+                    .setContentTitle(c.getString(R.string.charged_percent, ganz ? 100 : LIMIT))
                     .setContentText(c.getString(R.string.unplug_now))
-                    .setAutoCancel(true).build());
+                    .setOnlyAlertOnce(true).setAutoCancel(true).build());
+                if (!neu) return;
                 android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am == null || am.getRingerMode() != android.media.AudioManager.RINGER_MODE_SILENT) Ruhe.buzz(c, new long[]{0, 120, 120, 120});
             }

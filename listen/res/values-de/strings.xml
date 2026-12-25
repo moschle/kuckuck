@@ -20,5 +20,6 @@
     <string name="list_is_empty">%1$s ist leer</string>
     <string name="hash_new_entry"># neuer Eintrag</string>
     <string name="cleaning_up">Räumt auf …</string>
-    <string name="again_0_remove_done">Nochmal 0: Erledigtes entfernen</string>
+    <string name="remove_done_q">Erledigtes entfernen?</string>
+    <string name="nothing_done">Nichts erledigt</string>
 </resources>

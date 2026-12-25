@@ -460,6 +460,26 @@ public final class Punkt {
         }
         public String status() { return meldung; }
 
+        // Die Meldung, die gerade den Bildschirm zudeckt (Liste und die Ansicht, die sie zeichnet)
+        private static java.lang.ref.WeakReference<Liste> deckt;
+        private static java.lang.ref.WeakReference<View> decktAuf;
+        /** Steht in a gerade eine Meldung allein auf dem Bildschirm? Dann verschwindet sie, und der Tastendruck ist verbraucht. */
+        static boolean meldungWeg(android.app.Activity a) {
+            Liste l = deckt == null ? null : deckt.get(); View v = decktAuf == null ? null : decktAuf.get();
+            deckt = null; decktAuf = null;
+            if (l == null || v == null || l.getContext() != a || !v.isShown() || l.meldung.isEmpty() || l.meldung.endsWith("…")
+                || android.os.SystemClock.uptimeMillis() - l.meldungSeit >= HINWEIS_MS) return false;
+            l.status(""); v.invalidate();
+            return true;
+        }
+
+        // Letzter Druck, der zu einem anderen Bildschirm fuehren kann. Aendert sich eine Liste ohne ihn, ist sie nur aufgefrischt.
+        private static long druckSeit; private static boolean druckZurueck;
+        private static final long WECHSEL_MS = 600;
+        /** Eine Auswahl ist getroffen und fuehrt eine Seite zurueck: die Liste, die gleich kommt, schiebt sich von dort herein. */
+        public static void zurueck() { gedrueckt(true); }
+        static void gedrueckt(boolean zurueck) { druckSeit = android.os.SystemClock.uptimeMillis(); druckZurueck = zurueck; }
+
         public Liste(Context c) {
             super(c);
             k = scale(c);
@@ -499,6 +519,11 @@ public final class Punkt {
             if (!verlauf.isEmpty() && verlauf.get(verlauf.size() - 1).equals(z)) return;   // dieselbe Liste: nur aufgefrischt
             int i = verlauf.indexOf(z);
             boolean zurueck = i >= 0;
+            if (getContext() instanceof Seite && !verlauf.isEmpty()) {
+                // Neue Werte, Suchtreffer, Nachgeladenes: dieselbe Seite, sie bleibt ruhig stehen
+                if (android.os.SystemClock.uptimeMillis() - druckSeit > WECHSEL_MS) { if (!zurueck) { verlauf.set(verlauf.size() - 1, z); return; } }
+                else if (druckZurueck && !zurueck) { verlauf.remove(verlauf.size() - 1); i = verlauf.size(); verlauf.add(z); zurueck = true; }
+            }
             if (zurueck) while (verlauf.size() > i + 1) verlauf.remove(verlauf.size() - 1); else verlauf.add(z);
             if (verlauf.size() == 1 || getWidth() == 0 || !isShown()) return;
             animate().cancel();
@@ -518,10 +543,13 @@ public final class Punkt {
         }
 
         /** Dieselbe Liste mit neuen Werten: kein Bildschirmwechsel, Auswahl und Lage bleiben (Formulare). */
-        public void auffrischen(List<Item> list) {
+        public void auffrischen(List<Item> list) { auffrischen(list, sel); }
+
+        /** Ebenso, die Auswahl steht danach auf select (sie wandert mit ihrem Eintrag, oder eine Suche beginnt oben). */
+        public void auffrischen(List<Item> list, int select) {
             items.clear();
             items.addAll(list);
-            sel = Math.max(0, Math.min(sel, items.size() - 1));
+            sel = Math.max(0, Math.min(select, items.size() - 1));
             if (!verlauf.isEmpty()) verlauf.set(verlauf.size() - 1, zeichen(list));
             invalidate();
         }
@@ -581,6 +609,7 @@ public final class Punkt {
                 long jetzt = android.os.SystemClock.uptimeMillis();
                 if (meldung.endsWith("…")) return meldung;
                 if (jetzt - meldungSeit < HINWEIS_MS) {
+                    deckt = new java.lang.ref.WeakReference<>(this); decktAuf = new java.lang.ref.WeakReference<>(v);
                     if (v != this) { andere = v; v.removeCallbacks(wegAndere); v.postDelayed(wegAndere, HINWEIS_MS + 20 - (jetzt - meldungSeit)); }
                     return meldung;
                 }
@@ -597,34 +626,14 @@ public final class Punkt {
         private float laufX;
         private int laufRunden;
         private long laufSeit;
-        private static final float LAUF_PX_S = 28f, LAUF_LUECKE = 40f;
-        private static final long LAUF_PAUSE = 1500, LAUF_TAKT = 50;
+        private static final float LAUF_PX_S = Lauftext.PX_S, LAUF_LUECKE = Lauftext.LUECKE;
+        private static final long LAUF_PAUSE = Lauftext.PAUSE, LAUF_TAKT = Lauftext.TAKT;
         private final Runnable lauf = this::invalidate;
 
-        private void laufNeu() { laufText = null; laufX = 0; laufRunden = 0; titelText = null; removeCallbacks(lauf); }
+        private void laufNeu() { laufText = null; laufX = 0; laufRunden = 0; titelLauf.neu(); removeCallbacks(lauf); }
 
-        // Ausgewaehlte Zeile zu breit: wie bei Punkt (marquee) laeuft sie nach einer Pause zweimal durch, dann steht sie gekuerzt
-        private String titelText;
-        private float titelX;
-        private int titelRunden;
-        private long titelSeit;
-
-        private void titel(Canvas c, String s, float x, float y, float b) {
-            if (p.measureText(s) <= b) { c.drawText(s, x, y, p); return; }
-            long jetzt = android.os.SystemClock.uptimeMillis();
-            if (!s.equals(titelText)) { titelText = s; titelX = 0; titelRunden = 0; titelSeit = jetzt + LAUF_PAUSE; }
-            boolean laeuft = titelRunden < 2 && wach();
-            if (!laeuft || jetzt < titelSeit) { c.drawText(fit(p, s, b), x, y, p); if (laeuft) postDelayed(lauf, titelSeit - jetzt); return; }
-            float tw = p.measureText(s), luecke = LAUF_LUECKE * k;
-            titelX += LAUF_PX_S * k * Math.min(200, jetzt - titelSeit) / 1000f;
-            titelSeit = jetzt;
-            if (titelX >= tw + luecke) { titelX = 0; titelRunden++; titelSeit = jetzt + LAUF_PAUSE; }
-            c.save(); c.clipRect(x, y - FOCUS_T * k * 1.2f, x + b, y + FOCUS_T * k * 0.4f);
-            c.drawText(s, x - titelX, y, p);
-            if (titelX > 0) c.drawText(s, x - titelX + tw + luecke, y, p);
-            c.restore();
-            postDelayed(lauf, LAUF_TAKT);
-        }
+        private final Lauftext titelLauf = new Lauftext();
+        private void titel(Canvas c, String s, float x, float y, float b) { titelLauf.zeichne(c, p, s, x, y, b, k, wach(), this, lauf); }
 
         /** Punkt mit Radius r in einer eigenen Farbe, 8 hinter dem Textende x. */
         private void farbpunkt(Canvas c, float x, float mitte, float r, int farbe) {
@@ -841,6 +850,9 @@ public final class Punkt {
             android.widget.Toast t = new android.widget.Toast(c.getApplicationContext());
             t.setView(v); t.setDuration(android.widget.Toast.LENGTH_SHORT);
             t.setGravity(android.view.Gravity.FILL, 0, 0);
+            try {   // sonst bleibt oben ein Streifen in Hoehe der Statusleiste frei, in dem die Seite darunter durchscheint
+                ((android.view.WindowManager.LayoutParams) android.widget.Toast.class.getMethod("getWindowParams").invoke(t)).flags |= android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN;
+            } catch (Exception ignored) { }
             t.show();
         } catch (Exception ignored) { }
     }

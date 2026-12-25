@@ -38,7 +38,7 @@
     <string name="key_n_name">Taste %1$d: %2$s</string>
     <string name="free">frei</string>
     <string name="hint_set">Punkt oder Ziffer = festlegen</string>
-    <string name="speed_dial_header">Im Telefon: Taste 2–9 halten</string>
+    <string name="speed_dial_header">Taste 2–9 halten wählt</string>
     <string name="hint_remove">Punkt = entfernen</string>
     <string name="not_on_sim">auf der SIM nicht hinterlegt</string>
     <string name="saved">Gespeichert</string>
@@ -53,7 +53,9 @@
     <string name="speed_dial_set">Kurzwahl %1$d festgelegt</string>
     <string name="only_here">\u0020(nur hier)</string>
     <string name="no_mail_app">Keine Mail-App</string>
-    <string name="remove_speed_dial_n">Kurzwahl %1$d entfernen</string>
+    <string name="remove_speed_dial_n">Kurzwahl %1$d entfernen?</string>
+    <string name="delete_number">Nummer löschen?</string>
+    <string name="number_deleted">Nummer gelöscht</string>
     <string name="delete_name">Kontakt löschen?</string>
     <string name="name_deleted">%1$s gelöscht</string>
     <string name="delete_not_allowed">Löschen nicht erlaubt</string>
@@ -63,7 +65,7 @@
     <string name="discard_changes">Änderungen verwerfen?</string>
     <string name="share_sms">Via SMS teilen</string>
     <string name="copy_sim">Auf Telefon/SIM kopieren</string>
-    <string name="sim_not_possible">Auf die SIM schreiben kann auf diesem Telefon nur die eingebaute Kontakte-App</string>
+    <string name="sim_not_possible">Nur die eingebaute Kontakte-App schreibt auf die SIM</string>
     <string name="sync_off">Kein Abgleich</string>
     <string name="sync_turn_on">Einschalten</string>
     <string name="sync_turn_off">Ausschalten</string>
@@ -96,4 +98,6 @@
     <string name="sync_is_off">Aus</string>
     <string name="sync_merge">Zusammenführung unvollständig</string>
     <string name="sync_check">%1$d prüfen</string>
+    <string name="sync_busy">Gleicht noch ab, gleich noch einmal</string>
+    <string name="name_missing">Name fehlt</string>
 </resources>

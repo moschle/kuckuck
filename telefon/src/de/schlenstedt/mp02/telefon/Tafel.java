@@ -68,10 +68,13 @@ final class Tafel extends View {
         return p.measureText(s);
     }
 
-    /** Grosse Zeile: 40, bei Platzmangel kleiner; lange Nummern vorne gekuerzt, das Ende bleibt sichtbar. */
+    private final de.schlenstedt.mp02.ui.Lauftext lang = new de.schlenstedt.mp02.ui.Lauftext();
+
+    /** Grosse Zeile in 40: Namen und Handlungen laufen durch, wenn sie zu lang sind. Nur Nummern werden kleiner und vorn gekuerzt, das Ende bleibt sichtbar. */
     private void grosseZeile(Canvas c, String s, float y, int farbe, boolean nummer) {
         float g = Punkt.FOCUS_T * k, platz = getWidth() - 2 * Punkt.FOCUS_X;
         p.setTextSize(g);
+        if (!nummer) { p.setColor(farbe); lang.zeichne(c, p, s, Punkt.FOCUS_X, y, platz, k, isShown() && getWindowVisibility() == VISIBLE, this, neuZeichnen); return; }
         while (g > 28 * k && p.measureText(s) > platz) { g -= 2; p.setTextSize(g); }
         if (nummer && p.measureText(s) > platz) {
             while (s.length() > 1 && p.measureText("…" + s) > platz) s = s.substring(1);
@@ -86,6 +89,8 @@ final class Tafel extends View {
             postInvalidateDelayed(500);
         }
     }
+
+    private final Runnable neuZeichnen = this::invalidate;
 
     private void zeile(Canvas c, String s, float y) {
         if (y - Punkt.ROW_T * k > getHeight() || y < 0) return;

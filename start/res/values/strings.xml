@@ -34,6 +34,7 @@
     <string name="helper">Settings</string>
     <string name="helper_sub">Light, quiet mode, colors</string>
     <string name="not_available">Not available</string>
+    <string name="timer_until">Timer until %1$s</string>
     <string name="alarm_at">Alarm at %1$s</string>
     <plurals name="missed_calls">
         <item quantity="one">%1$d missed call</item>
@@ -76,4 +77,6 @@
     <string name="allow_access">Allow access</string>
     <string name="allow_access_sub">Needed to show notifications from apps</string>
     <string name="access_on_computer">Allow it on the computer once, see the guide</string>
+    <string name="in_call">In call</string>
+    <string name="incoming_call">Incoming call</string>
 </resources>

@@ -69,6 +69,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     int ersteWahl;   // im Menue: 1, wenn der Notiztext als stille Zeile darueber steht
     int modus = LISTE, selListe = -1;
     File offen; // gelesene bzw. bearbeitete Notiz; null = neue
+    boolean schreibt;   // im Feld steht Text, auch waehrend das Menue darueber liegt
+    boolean ueberZurueck;     // Speichern kam von der Zurueck-Taste
+    boolean nichtGesichert;   // Speichern schlug gerade fehl
     Wahl wahl;
     Runnable menueZurueck, menueHoch;
     float k;
@@ -122,8 +125,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(haken);
         setContentView(root);
         toast.setVisibility(View.GONE);
-        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        erlaubnis(true, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE);
         zeige(LISTE);
     }
 
@@ -140,7 +142,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override protected void onPause() {
         super.onPause();
-        if (modus == SCHREIBEN) speichern(false); // nichts verlieren, wenn ein Anruf kommt
+        if (modus == LISTE && liste.size() > 0) selListe = liste.selected();
+        if (schreibt) speichern(false); // nichts verlieren, wenn ein Anruf kommt
     }
 
     @Override protected void onDestroy() { bg.shutdown(); super.onDestroy(); }
@@ -229,12 +232,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         });
     }
 
-    void zurListe() { offen = null; zeige(LISTE); fuellen(selListe); }
+    void zurListe() { offen = null; schreibt = false; zeige(LISTE); fuellen(selListe); }
 
     // ---------- Lesen (NotePreviewActivity) ----------
 
     void oeffnen(File f, boolean amEnde) {
-        offen = f;
+        offen = f; schreibt = false;
         List<String> b = new ArrayList<>();
         List<Integer> a = new ArrayList<>();
         b.add(lesen(f)); a.add(0);
@@ -243,25 +246,27 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         zeige(LESEN);
     }
 
-    void leseMenue() {
+    void leseMenue() { leseMenue(0); }
+
+    void leseMenue(int auswahl) {
         final File f = offen;
         final String bearbeiten = getString(R.string.edit), alsSms = getString(R.string.send_as_sms), erinnerung = getString(R.string.add_reminder);
-        menue(null, titel(f), Arrays.asList(bearbeiten, erinnerung, alsSms, getString(R.string.delete)), 0, e -> {
+        menue(null, titel(f), Arrays.asList(bearbeiten, erinnerung, alsSms, getString(R.string.delete)), auswahl, e -> {
             if (e.equals(bearbeiten)) schreiben(f);
             else if (e.equals(erinnerung)) {   // wie Punkt: Erinnerung zur Notiz, gestellt in der Uhr (klingelt mit dem Notiztitel)
                 String t = lesen(f).trim(); int nl = t.indexOf('\n'); if (nl > 0) t = t.substring(0, nl); if (t.length() > 40) t = t.substring(0, 40);
                 if (!Apps.starte(this, new Intent(android.provider.AlarmClock.ACTION_SET_ALARM).putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, t), Apps.WECKER)) melde(getString(R.string.no_clock_app));
             }
             else if (e.equals(alsSms)) {
-                oeffnen(f, true);
+                zeige(LESEN);
                 if (!Apps.starte(this, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).putExtra("sms_body", lesen(f)), Apps.NACHRICHTEN)) melde(getString(R.string.no_messages_app));
-            } else loeschenFragen(f, this::leseMenue);
-        }, () -> oeffnen(f, true), () -> oeffnen(f, true));
+            } else loeschenFragen(f, () -> leseMenue(3));
+        }, () -> zeige(LESEN), () -> zeige(LESEN));   // dieselbe Lesestelle wie vorher
     }
 
     void loeschenFragen(final File f, final Runnable nein) {
         final String ja = getString(R.string.yes);
-        menue(getString(R.string.delete_note_q), null, Arrays.asList(ja, getString(R.string.no)), 0, e -> { // wie bei Punkt: „Notiz löschen?“ mit Ja vorn
+        menue(getString(R.string.delete_note_q), null, Arrays.asList(getString(R.string.no), ja), 0, e -> {   // Nein vorn, wie in allen Apps, wenn Ja etwas loescht
             if (!e.equals(ja)) { nein.run(); return; }
             boolean weg = f == null || f.delete();
             if (f != null && weg) scan(f);
@@ -274,19 +279,21 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     // ---------- Schreiben (NoteEditActivity) ----------
 
     void schreiben(File f) {
-        offen = f;
+        offen = f; schreibt = true; nichtGesichert = false;
         feld.setText(f == null ? "" : lesen(f));
         zeige(SCHREIBEN);
         feld.setSelection(feld.getText().length());
     }
 
-    void schreibMenue() {
+    void schreibMenue() { schreibMenue(0); }
+
+    void schreibMenue(int auswahl) {
         final String t = feld.getText().toString();
         final String sichern = getString(R.string.save);
-        menue(null, t.trim().split("\n")[0], Arrays.asList(sichern, getString(R.string.delete)), 0, e -> {
+        menue(null, t.trim().split("\n")[0], Arrays.asList(sichern, getString(R.string.delete)), auswahl, e -> {
             if (e.equals(sichern)) speichern(true);
             else if (offen == null) zurListe();   // noch nichts gespeichert: wie bei Punkt ohne Rueckfrage
-            else loeschenFragen(offen, this::schreibMenue);
+            else loeschenFragen(offen, () -> schreibMenue(1));
         }, () -> zeige(SCHREIBEN), () -> zeige(SCHREIBEN));
     }
 
@@ -297,15 +304,31 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (schliessen) { if (offen != null) oeffnen(offen, false); else zurListe(); }
             return;
         }
-        if (!DIR.exists() && !DIR.mkdirs()) { melde(getString(R.string.storage_unreachable)); return; }
-        if (offen == null) offen = new File(DIR, new SimpleDateFormat(ZEIT, Locale.ROOT).format(new Date()) + ".txt");
+        if (!DIR.exists() && !DIR.mkdirs()) { nichtGesichert(schliessen, R.string.storage_unreachable); return; }
+        File ziel = offen != null ? offen : new File(DIR, new SimpleDateFormat(ZEIT, Locale.ROOT).format(new Date()) + ".txt");
+        File neu = new File(DIR, ziel.getName() + ".neu");   // erst ganz schreiben, dann ersetzen: der alte Text bleibt, wenn es scheitert
         boolean ok;
-        try (OutputStream o = new FileOutputStream(offen)) { o.write(t.getBytes(StandardCharsets.UTF_8)); ok = true; }
+        try (OutputStream o = new FileOutputStream(neu)) { o.write(t.getBytes(StandardCharsets.UTF_8)); ok = true; }
         catch (IOException e) { ok = false; }
+        ok = ok && neu.renameTo(ziel);
+        if (!ok) { neu.delete(); nichtGesichert(schliessen, R.string.save_failed); return; }
+        offen = ziel;
         scan(offen);
         if (!schliessen) return;
-        if (ok) { waehle = offen; zurListe(); haken.zeige(getString(R.string.saved)); }   // wie Punkt: zurueck zur Liste, „Notiz gespeichert“
-        else { zurListe(); melde(getString(R.string.save_failed)); }
+        waehle = offen; zurListe(); haken.zeige(getString(R.string.saved));   // wie Punkt: zurueck zur Liste, „Notiz gespeichert“
+    }
+
+    /** Der Text bleibt im Feld stehen; ein zweites Zurueck fragt, ob er verworfen werden soll. */
+    void nichtGesichert(boolean schliessen, int meldung) {
+        if (!schliessen) return;
+        if (nichtGesichert && ueberZurueck) {
+            final String ja = getString(R.string.yes);
+            menue(getString(R.string.discard_changes), null, Arrays.asList(getString(R.string.no), ja), 0, e -> { if (e.equals(ja)) zurListe(); else zeige(SCHREIBEN); }, () -> zeige(SCHREIBEN), null);
+            return;
+        }
+        nichtGesichert = true;
+        zeige(SCHREIBEN);
+        melde(getString(meldung));
     }
 
     int zeile(boolean letzte) {
@@ -318,11 +341,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
+        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && (!e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) { h.removeCallbacks(toastWeg); toastWeg.run(); return true; }   // der Druck nimmt nur die Meldung weg
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             boolean leer = feld.getText().toString().trim().isEmpty();   // leeres Blatt: kein Menue, wie bei Punkt
             if (c == KeyEvent.KEYCODE_DPAD_CENTER) { if (!leer) schreibMenue(); return true; }
-            if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_CALL) { speichern(true); return true; }   // Anruftaste speichert wie bei Punkt
+            if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_CALL) { ueberZurueck = c == KeyEvent.KEYCODE_BACK; speichern(true); ueberZurueck = false; return true; }   // Anruftaste speichert wie bei Punkt
             if (c == KeyEvent.KEYCODE_DPAD_DOWN && zeile(false) >= zeile(true)) { if (!leer) schreibMenue(); return true; }
         }
         return super.dispatchKeyEvent(e);
@@ -364,6 +388,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 selListe = liste.selected();
                 if ("neu".equals(it.tag)) schreiben(null);
                 else if ("alle".equals(it.tag)) {
+                    if (dateien().length == 0) { melde(getString(R.string.no_notes)); return true; }
                     final String ja = getString(R.string.yes);
                     menue(getString(R.string.delete_all_q), null, Arrays.asList(getString(R.string.no), ja), 0, x -> {
                         if (x.equals(ja)) for (File f : dateien()) if (f.delete()) scan(f);
@@ -371,7 +396,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                         zurListe();
                         if (x.equals(ja)) haken.zeige(getString(R.string.all_deleted));
                     }, this::zurListe, null);
-                } else oeffnen((File) it.tag, false);
+                } else if (it.tag instanceof File) oeffnen((File) it.tag, false);   // sonst laedt die Liste noch
                 return true;
             default: return super.onKeyDown(c, e);
         }

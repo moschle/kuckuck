@@ -100,7 +100,7 @@ public class Welt extends de.schlenstedt.mp02.ui.Seite {
 
     final android.os.Handler uhr = new android.os.Handler();
     final Runnable takt = new Runnable() { public void run() {
-        if (modus == LISTE) zeige(LISTE);
+        if (modus == LISTE) { List<Punkt.Item> it = orte(); liste.auffrischen(it); }   // nur die Uhrzeiten, die Auswahl bleibt
         uhr.postDelayed(this, 60000 - System.currentTimeMillis() % 60000 + 50);
     } };
     @Override protected void onResume() { super.onResume(); Punkt.fenster(this); uhr.removeCallbacks(takt); uhr.postDelayed(takt, 60000 - System.currentTimeMillis() % 60000 + 50); }
@@ -119,6 +119,17 @@ public class Welt extends de.schlenstedt.mp02.ui.Seite {
     }
     void speichern(List<Integer> l) { StringBuilder b = new StringBuilder(); for (int i : l) b.append(b.length() > 0 ? "," : "").append(i); sp.edit().putString("orte", b.toString()).apply(); }
 
+    List<Punkt.Item> orte() {
+        List<Punkt.Item> it = new ArrayList<>();
+        it.add(new Punkt.Item(Punkt.t("Alles löschen", "Delete all"), null, "alle"));
+        it.add(new Punkt.Item(Punkt.t("Standort hinzufügen", "Add location"), null, "neu"));
+        for (int i : gewaehlt()) it.add(new Punkt.Item(name(i) + " " + zeit(i), null, i));
+        return it;
+    }
+
+    int einer = -1;      // dieser Ort soll weg; -1 = alle
+    int ausListe = -1;   // Zeile, aus der die Karte geoeffnet wurde: Zurueck fuehrt dorthin
+
     void zeige(int m) {
         modus = m;
         boolean bild = m == KARTE || m == ZONE;
@@ -126,10 +137,8 @@ public class Welt extends de.schlenstedt.mp02.ui.Seite {
         liste.setVisibility(bild ? View.GONE : View.VISIBLE);
         List<Punkt.Item> it = new ArrayList<>();
         if (m == LISTE) {
-            it.add(new Punkt.Item(Punkt.t("Alles löschen", "Delete all"), null, "alle"));
-            it.add(new Punkt.Item(Punkt.t("Standort hinzufügen", "Add location"), null, "neu"));
-            for (int i : gewaehlt()) it.add(new Punkt.Item(name(i) + " " + zeit(i), null, i));
-            liste.set(it, 1);
+            liste.set(orte(), ausListe >= 0 ? ausListe : 1);
+            ausListe = -1;
             liste.trenner = 2;
         } else if (m == WAHL) {
             it.add(new Punkt.Item(Punkt.t("Auf der Karte auswählen", "Select on map"), null, "karte"));
@@ -144,7 +153,7 @@ public class Welt extends de.schlenstedt.mp02.ui.Seite {
             it.add(new Punkt.Item(Punkt.t("Nein", "No"), null, "nein"));
             it.add(new Punkt.Item(Punkt.t("Ja", "Yes"), null, "ja"));
             liste.set(it, 0);
-            liste.frage = Punkt.t("Alle Standorte löschen?", "Delete all locations?");
+            liste.frage = einer >= 0 ? Punkt.t(name(einer) + " löschen?", "Delete " + name(einer) + "?") : Punkt.t("Alle Standorte löschen?", "Delete all locations?");
         } else karte.invalidate();
         (bild ? karte : liste).requestFocus();
     }
@@ -157,7 +166,7 @@ public class Welt extends de.schlenstedt.mp02.ui.Seite {
         if (c == KeyEvent.KEYCODE_BACK) {
             if (modus == LISTE || (modus == ZONE && getIntent().getBooleanExtra("zone", false))) finish();
             else if (modus == ALLE && such.length() > 0) { such.setLength(e.getRepeatCount() > 0 ? 0 : such.length() - 1); zeige(ALLE); }
-            else zeige(modus == KARTE || modus == ALLE ? WAHL : LISTE);
+            else zeige(modus == KARTE && ausListe >= 0 ? LISTE : modus == KARTE || modus == ALLE ? WAHL : LISTE);
             return true;
         }
         if (modus == KARTE || modus == ZONE) {
@@ -172,19 +181,20 @@ public class Welt extends de.schlenstedt.mp02.ui.Seite {
         }
         if (modus == ALLE && c >= KeyEvent.KEYCODE_2 && c <= KeyEvent.KEYCODE_9) { such.append((char) ('0' + c - KeyEvent.KEYCODE_0)); zeige(ALLE); return true; }
         if (modus == ALLE && c == KeyEvent.KEYCODE_DEL && such.length() > 0) { such.setLength(such.length() - 1); zeige(ALLE); return true; }
+        if (modus == LISTE && c == KeyEvent.KEYCODE_0 && liste.current() != null && liste.current().tag instanceof Integer) { einer = (Integer) liste.current().tag; ausListe = liste.selected(); zeige(FRAGE); return true; }   // 0 loescht, wie in den anderen Apps
         if (hoch) { liste.move(-1); return true; }
         if (runter) { liste.move(1); return true; }
         if (!ok) return super.onKeyDown(c, e);
         Punkt.Item x = liste.current(); Object t = x == null ? null : x.tag;
-        if ("alle".equals(t)) zeige(FRAGE);
+        if ("alle".equals(t)) { if (!gewaehlt().isEmpty()) { einer = -1; zeige(FRAGE); } }
         else if ("neu".equals(t)) zeige(WAHL);
         else if ("karte".equals(t)) zeige(KARTE);
         else if ("liste".equals(t)) { such.setLength(0); zeige(ALLE); }
         else if ("such".equals(t)) { }
-        else if ("ja".equals(t)) { speichern(new ArrayList<>()); zeige(LISTE); }
+        else if ("ja".equals(t)) { List<Integer> l = new ArrayList<>(); if (einer >= 0) { l = gewaehlt(); l.remove((Integer) einer); } speichern(l); zeige(LISTE); }
         else if ("nein".equals(t)) zeige(LISTE);
         else if (t instanceof Integer && modus == ALLE) hinzu((Integer) t);
-        else if (t instanceof Integer) { ort = (Integer) t; zeige(KARTE); }
+        else if (t instanceof Integer) { ort = (Integer) t; ausListe = liste.selected(); zeige(KARTE); }
         return true;
     }
 

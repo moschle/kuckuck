@@ -115,7 +115,6 @@
     <string name="no_connection_old_data">Keine Verbindung – alte Daten</string>
     <string name="here">Hier</string>
     <string name="as_of">Stand %1$s</string>
-    <string name="outdated">veraltet, %1$s</string>
     <string name="today">Heute</string>
     <string name="tomorrow">Morgen</string>
     <string name="rain_percent">Regen %1$d %%</string>
@@ -134,4 +133,6 @@
     <string name="delete_all_locations_q">Alle Standorte löschen?</string>
     <string name="no">Nein</string>
     <string name="yes">Ja</string>
+    <string name="place_not_found">%1$s nicht gefunden</string>
+    <string name="delete_place_q">%1$s löschen?</string>
 </resources>

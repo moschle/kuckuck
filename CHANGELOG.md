@@ -20,6 +20,21 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **Fixed – navigation, all apps:** A held key only goes one level further and no longer answers a question by itself. Back goes one level up, to the entry you came from, also between two apps. The selection stays put when a list reloads. A message disappears with the next key press. Lists, Codes, Tickets, Voice notes and Focus ask once with No and Yes before deleting or ending, instead of requiring a second 0.
+- **Changed – confirmations, all apps:** Where “Yes” deletes or discards something, “No” now always comes first. Punkt does this differently from app to app.
+- **Changed – home screen:** While a call is in progress it says “In call”; Back takes you there. A timer reads “Timer until 15:47” and appears next to the alarm.
+- **Changed – Calculator:** After a result, a digit starts over and an operator carries on. 200+10% gives 220. German shows a decimal comma.
+- **New – Contacts:** A number can be edited and deleted. A contact you had started is still there after hanging up.
+- **New – Weather, world clock:** 0 deletes the selected place, after asking.
+- **Changed – Alarm:** Changing the time of an alarm that is off turns it on. A paused timer says “Paused”.
+- **Changed – Dictation, Chat:** Music pauses for recording and playback. In Chat the call key sends, in an empty field it calls.
+- **Fixed – Calendar:** After saving an event the centre key did nothing. In December, “05.01” means next January. The next day the calendar opens on today.
+- **Fixed – Notes, Contacts:** If saving fails, what you typed stays.
+- **Fixed:** “80% charged” stayed on screen at 100%. Long actions during a call scroll instead of shrinking. Tickets names the file that had no code. Short messages cover the whole screen.
+- **Fixed – permissions:** If you decline a request, Android no longer asks again every time you open the app; in Dictation the request came back endlessly. If an app needs the access, it asks itself with No and Yes. Phone, Contacts and Messages show "Allow access" without permission instead of an empty list.
+- **Fixed – Messages, Chat:** A text message that was not sent shows as a notification on the home screen. A voice recording in Chat is never sent by itself and survives an interruption.
+- **Fixed – Alarms:** A snoozing alarm is visible in the list and can be turned off there.
+- **Fixed – Calendar, Music, Ask:** When signing in to the calendar, OK skipped the password. Radio without a network says "No connection" at once. A question asked without a network stays in the field.
 - **New – Emojis:** 81 newer emojis (🙂 🤣 🤔 🥰 🤷 🤝 🧡 …), drawn in one colour in the manner of Punkt's emojis, in all kuckuck apps and in the keyboard's table. Skin tones are left out. In other apps on the MP02 they are still missing.
 - **Changed – Maps:** Below the map there is a field with two lines instead of the ticker: large what comes next (distance with a direction arrow, departure and line, stops until you get off), below it where to. Connections read like a timetable: every line starts with the time, above the selected one stands where it leaves, below it direction and exit. In the list of connections the minutes until departure stand above the times. Walking steps carry arrows, the street is set large. On the map walks are dotted, rides solid, boarding and exit a ring.
 - **Changed – Maps:** The departures of a stop are a list like all others, with two type sizes: large when and what, above it the stop, below it direction, delay and platform; the other lines show line and direction, the minutes at the right end.

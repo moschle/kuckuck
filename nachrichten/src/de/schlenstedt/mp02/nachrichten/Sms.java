@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Gemeinsames fuer Liste, Empfang und Antwortdienst. Alles hier laeuft im Hintergrund (Datenbank). */
 final class Sms {
     static final String CH = "sms";
-    static final int MELDUNG = 1;
+    static final int MELDUNG = 1, FEHLER = 2;
     static final ConcurrentHashMap<String, String> NAMEN = new ConcurrentHashMap<>();
     /** Gerade offener Faden im Vordergrund (dann keine Mitteilung), sonst -1. */
     static volatile long offen = -1;
@@ -132,7 +132,16 @@ final class Sms {
             sm.sendMultipartTextMessage(an, null, teile, pis, null);
         } catch (Exception e) {
             typ(c, u, Telephony.Sms.MESSAGE_TYPE_FAILED);
+            nichtGesendet(c, u);
         }
+    }
+
+    /** Versand gescheitert: Mitteilung, sonst saehe es nur, wer die Konversation wieder oeffnet. Ist sie offen, steht es dort. */
+    static void nichtGesendet(Context c, Uri u) {
+        if (u == null) return;
+        try (Cursor q = c.getContentResolver().query(u, new String[]{Telephony.Sms.THREAD_ID, Telephony.Sms.ADDRESS}, null, null, null)) {
+            if (q != null && q.moveToFirst() && q.getLong(0) != offen) melden(c, FEHLER, q.getLong(0), name(c, q.getString(1)), c.getString(R.string.not_sent));
+        } catch (Exception ignored) { }
     }
 
     static void typ(Context c, Uri u, int typ) {
@@ -143,13 +152,15 @@ final class Sms {
     }
 
     /** Eine Mitteilung (immer dieselbe Nummer: nie zwei Toene fuer eine Nachricht). */
-    static void melden(Context c, long faden, String wer, String text) {
+    static void melden(Context c, long faden, String wer, String text) { melden(c, MELDUNG, faden, wer, text); }
+
+    static void melden(Context c, int nummer, long faden, String wer, String text) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm.getNotificationChannel(CH) == null)
             nm.createNotificationChannel(new NotificationChannel(CH, c.getString(R.string.channel_messages), NotificationManager.IMPORTANCE_HIGH));
         Intent i = new Intent(c, MainActivity.class).putExtra("faden", faden)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        nm.notify(MELDUNG, new Notification.Builder(c, CH)
+        nm.notify(nummer, new Notification.Builder(c, CH)
             .setSmallIcon(android.R.drawable.sym_action_chat)
             .setContentTitle(wer)
             .setContentText(text)
@@ -157,9 +168,9 @@ final class Sms {
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setWhen(System.currentTimeMillis())
             .setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT))
+            .setContentIntent(PendingIntent.getActivity(c, nummer, i, PendingIntent.FLAG_UPDATE_CURRENT))
             .build());
     }
 
-    static void leise(Context c) { c.getSystemService(NotificationManager.class).cancel(MELDUNG); }
+    static void leise(Context c) { c.getSystemService(NotificationManager.class).cancel(MELDUNG); c.getSystemService(NotificationManager.class).cancel(FEHLER); }
 }

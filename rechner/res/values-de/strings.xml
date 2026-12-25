@@ -4,7 +4,7 @@
     <string name="clear">Löschen</string>
     <string name="help">Hilfe</string>
     <string name="quit">Beenden</string>
-    <string name="help_tips">* drücken für + - x ÷\n# drücken für . ( ) %</string>
+    <string name="help_tips">* drücken für + - x ÷\n# drücken für , ( ) %</string>
     <string name="common_no_access">Kein Zugang</string>
     <string name="common_no_gps">Kein GPS</string>
     <string name="common_no_wifi_no_cell">Kein WLAN und kein Netz in Reichweite</string>
@@ -12,4 +12,5 @@
     <string name="common_locating_unreachable">Ortung nicht erreichbar</string>
     <string name="common_no_connection">Keine Verbindung</string>
     <string name="common_home">Zuhause</string>
+    <string name="divide_by_zero">Durch 0 geht nicht</string>
 </resources>

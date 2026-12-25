@@ -17,13 +17,13 @@
     <string name="play">Abspielen</string>
     <string name="view_photo">Foto ansehen</string>
     <string name="reply">Antworten</string>
-    <string name="record_voice">Sprachnachricht aufnehmen (1 gedrückt halten)</string>
+    <string name="record_voice">Aufnehmen</string>
     <string name="refresh">Aktualisieren</string>
     <string name="refreshing">Aktualisiert…</string>
     <string name="please_enter_message">Bitte Nachricht eingeben</string>
     <string name="sending">Wird gesendet…</string>
-    <string name="voice_not_sent">Nicht gesendet. Punkt: erneut senden</string>
-    <string name="resend_voice">Sprachnachricht erneut senden</string>
+    <string name="voice_not_sent">Nicht gesendet, Aufnahme bleibt</string>
+    <string name="resend_voice">Aufnahme senden</string>
     <string name="not_sent">Nicht gesendet, Entwurf bleibt</string>
     <string name="mic_unavailable">Mikrofon nicht verfügbar</string>
     <string name="too_short">Zu kurz, nicht gesendet</string>
@@ -47,4 +47,8 @@
     <string name="common_home">Zuhause</string>
     <string name="call">Anrufen</string>
     <string name="no_number">Keine Nummer zu diesem Chat</string>
+    <string name="discard_voice">Aufnahme verwerfen</string>
+    <string name="access_file_rejected">%1$s ist unvollständig</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
 </resources>

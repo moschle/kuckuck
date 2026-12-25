@@ -64,7 +64,25 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
         liste = new Punkt.Liste(this);
         liste.grund = Punkt.SCHWARZ;   // Punkts Einstellungen: rein schwarz (am MP02 gemessen)
         setContentView(liste);
+        if (b != null && b.containsKey("seite")) {   // z. B. nach dem Wechsel der Sprache: dieselbe Seite, dieselbe Zeile
+            seite = b.getInt("seite");
+            int[] w = b.getIntArray("weg");
+            for (int i = 0; w != null && i + 1 < w.length; i += 2) weg.addLast(new int[]{w[i], w[i + 1]});
+            fill(b.getInt("zeile"));
+        }
     }
+
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        List<int[]> w = new ArrayList<>(weg);   // oben zuerst
+        int s = seite, z = liste.selected();
+        if ((s == AUSWAHL || s == FRAGE) && !w.isEmpty()) { s = w.get(0)[0]; z = w.get(0)[1]; w.remove(0); }   // offene Auswahl: die Seite darunter
+        int[] f = new int[w.size() * 2];
+        for (int i = 0; i < w.size(); i++) { f[2 * i] = w.get(i)[0]; f[2 * i + 1] = w.get(i)[1]; }
+        b.putInt("seite", s); b.putInt("zeile", z); b.putIntArray("weg", f);
+    }
+
+    int gezeigt = -1;   // Seite, die gerade steht: ein neuer Wert frischt sie auf, statt sie hereinzuschieben
 
     @Override protected void onResume() {
         super.onResume();
@@ -92,7 +110,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
     String an(boolean b) { return getString(b ? R.string.on : R.string.off); }
 
     void fill(int sel) {
-        if (seite == FRAGE) { liste.fragen(getString(R.string.backup_sms_question), getString(R.string.no), getString(R.string.yes)); return; }
+        if (seite == FRAGE) { gezeigt = seite; liste.fragen(getString(R.string.backup_sms_question), getString(R.string.no), getString(R.string.yes)); return; }
         List<Punkt.Item> it = new ArrayList<>();
         if (seite == HAUPT) {
             // Aufbau wie Punkts Einstellungen; eigene Seiten dazwischen, Punkts Seiten oeffnen direkt
@@ -158,7 +176,7 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
             android.app.AlarmManager.AlarmClockInfo next = ((android.app.AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock();
             boolean punktUhr = next != null && next.getShowIntent() != null && "com.android.deskclock".equals(next.getShowIntent().getCreatorPackage());
             if (punktUhr && next.getTriggerTime() - System.currentTimeMillis() < 24 * 3600000L)
-                it.add(wert(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat("EEEE, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
+                it.add(wert(getString(R.string.skip_next_alarm), new java.text.SimpleDateFormat(Punkt.stunden(this, "EEEE, HH:mm"), java.util.Locale.getDefault()).format(new java.util.Date(next.getTriggerTime())), "wecker"));
         } else if (seite == EINGABE) {
             it.add(new Punkt.Item(getString(Punkt.MP02 ? R.string.og_preferences : R.string.og_phone_settings), null, "og:Settings$PreferencesDashboardActivity"));
             it.add(wert(getString(R.string.language), getResources().getStringArray(R.array.sprachen)[Sprache.aktuell()], "sprache"));
@@ -189,7 +207,9 @@ public class Einstellungen extends de.schlenstedt.mp02.ui.Seite {
         }
         // Farbauswahl zeigt die Farben, die sie waehlt (Punkt-Gruen sonst nicht zu sehen); sonst schwarz wie bei Punkt
         liste.grund = seite == AUSWAHL && "farbe".equals(wahlKey) ? 0 : Punkt.SCHWARZ;
-        liste.set(it, Math.max(0, Math.min(sel, it.size() - 1)));
+        sel = Math.max(0, Math.min(sel, it.size() - 1));
+        if (seite == gezeigt) liste.auffrischen(it, sel); else liste.set(it, sel);
+        gezeigt = seite;
         if (seite == AUSWAHL) liste.ueberschrift = wahlName;   // Menuetitel ueber der Auswahl
         liste.invalidate();
     }

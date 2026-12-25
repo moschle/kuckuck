@@ -23,6 +23,7 @@ import java.math.RoundingMode;
 public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String OPS = "+−×÷", ZEICHEN = ".()%";
     String formel = "";       // laufende Rechnung
+    boolean ergebnis;         // in der Rechnung steht gerade ein Ergebnis
     String letzte = "";       // Rechnung vor dem letzten „=“
     char zuletztTaste;        // '*' oder '#', solange dieselbe Taste weiter durchwechselt
     int zeile;                // 0 = Rechnung, 1 = Loeschen, 2 = Hilfe, 3 = Beenden
@@ -43,13 +44,21 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         if (hilfe) { hilfe = false; anzeige.invalidate(); return true; }
+        boolean fertig = ergebnis;
+        if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_POUND || zeile == 0 && (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_DEL)) ergebnis = false;
         char vorher = zuletztTaste; zuletztTaste = 0;
         if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9) {
-            zeile = 0; formel += (char) ('0' + code - KeyEvent.KEYCODE_0);
+            zeile = 0;
+            if (fertig) { formel = ""; letzte = ""; }   // wie Punkt: nach „=“ beginnt eine Ziffer neu, ein Rechenzeichen rechnet weiter
+            formel += (char) ('0' + code - KeyEvent.KEYCODE_0);
         } else if (code == KeyEvent.KEYCODE_STAR) {
             zeile = 0; wechsle(OPS, vorher == '*'); zuletztTaste = '*';
         } else if (code == KeyEvent.KEYCODE_POUND) {
-            zeile = 0; wechsle(ZEICHEN, vorher == '#'); zuletztTaste = '#';
+            zeile = 0;
+            if (fertig) { davor = formel; formel = ""; }   // wie Punkt: Komma und Klammer beginnen neu, nur % rechnet mit dem Ergebnis weiter
+            else if (vorher != '#') davor = "";
+            wechsle(ZEICHEN, vorher == '#'); zuletztTaste = '#';
+            if (!davor.isEmpty()) formel = formel.endsWith("%") ? davor + "%" : formel.substring(formel.length() - 1);
         } else if (code == KeyEvent.KEYCODE_DPAD_DOWN) {
             if (zeile < 3) zeile++;
         } else if (code == KeyEvent.KEYCODE_DPAD_UP) {
@@ -79,19 +88,23 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void gleich() {
         String e = ergebnis(formel);
+        if (durchNull) { Punkt.toast(this, getString(R.string.divide_by_zero)); return; }
         if (e == null || !hatRechnung(formel)) return;
-        letzte = formel; formel = e;
+        letzte = formel; formel = e; ergebnis = true;
     }
 
     static boolean hatRechnung(String f) {
-        for (int i = 1; i < f.length(); i++) if (OPS.indexOf(f.charAt(i)) >= 0 || f.charAt(i) == '%' || f.charAt(i) == '(') return true;
+        for (int i = 1; i < f.length(); i++) if (OPS.indexOf(f.charAt(i)) >= 0 && f.charAt(i - 1) != 'E' || f.charAt(i) == '%' || f.charAt(i) == '(') return true;
         return f.startsWith("(");
     }
 
     // ---------- Rechnen: Punkt vor Strich, Klammern, Prozent ----------
+    String davor = "";   // das Ergebnis, solange # nach „=“ noch durchwechselt
     String s; int pos;
+    boolean durchNull;
 
     String ergebnis(String f) {
+        durchNull = false;
         if (f.isEmpty()) return null;
         try {
             s = f; pos = 0;
@@ -99,7 +112,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (pos < s.length()) return null;
             v = v.round(new MathContext(12, RoundingMode.HALF_UP)).stripTrailingZeros();
             String t = v.toPlainString();
-            return t.length() > 16 ? v.toString() : t;
+            if (t.length() > 16) t = v.toString().replace("E+", "E");
+            return t.replace('-', '−');   // dasselbe Minus wie auf der Taste, damit man weiterrechnen kann
         } catch (Exception e) { return null; }
     }
 
@@ -107,7 +121,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         BigDecimal v = produkt();
         while (pos < s.length() && (s.charAt(pos) == '+' || s.charAt(pos) == '−')) {
             char o = s.charAt(pos++);
+            int a = pos;
             BigDecimal r = produkt();
+            // wie Punkt: „200+10%“ ist 220
+            if (s.charAt(pos - 1) == '%' && s.substring(a, pos - 1).matches("[0-9.]+") && (pos == s.length() || "+−)".indexOf(s.charAt(pos)) >= 0)) r = v.multiply(r);
             v = o == '+' ? v.add(r) : v.subtract(r);
         }
         return v;
@@ -119,6 +136,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             char o = s.charAt(pos);
             if (o != '(') pos++;
             BigDecimal r = teil();
+            if (o == '÷' && r.signum() == 0) { durchNull = true; throw new ArithmeticException(); }
             v = o == '÷' ? v.divide(r, 20, RoundingMode.HALF_UP) : v.multiply(r);
         }
         return v;
@@ -133,7 +151,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         } else {
             int a = pos;
             while (pos < s.length() && (Character.isDigit(s.charAt(pos)) || s.charAt(pos) == '.')) pos++;
-            v = new BigDecimal(s.substring(a, pos));
+            if (pos > a && pos < s.length() && s.charAt(pos) == 'E') {   // sehr grosse und kleine Ergebnisse: 1E17
+                pos++;
+                if (pos < s.length() && s.charAt(pos) == '−') pos++;
+                while (pos < s.length() && Character.isDigit(s.charAt(pos))) pos++;
+            }
+            v = new BigDecimal(s.substring(a, pos).replace('−', '-'));
         }
         while (pos < s.length() && s.charAt(pos) == '%') { pos++; v = v.movePointLeft(2); }
         return v;
@@ -149,6 +172,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             try { duenn = Typeface.createFromAsset(c.getAssets(), "noto_sans_display_light.ttf"); } catch (Exception ignored) { } setFocusable(true); setFocusableInTouchMode(true); setDefaultFocusHighlightEnabled(false); }
 
         void rechts(Canvas c, String t, float rand, float y, float groesse, int farbe) {
+            if (Punkt.de()) t = t.replace('.', ',');   // gerechnet wird mit Punkt, gezeigt wird das Komma
             p.setTextSize(groesse * k); p.setTypeface(duenn);
             float w = getWidth(), platz = w - rand * k - Punkt.FOCUS_X;
             while (t.length() > 1 && p.measureText(t) > platz) t = t.substring(1);   // zu lang: das Ende bleibt sichtbar

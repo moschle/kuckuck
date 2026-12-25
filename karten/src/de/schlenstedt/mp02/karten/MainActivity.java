@@ -54,6 +54,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     boolean gefragt; // Zugriff auf AnkiDroid nur einmal erfragen: sonst kaeme der Dialog nach jedem Nein sofort wieder
     // Alle Aufrufe an AnkiDroid (anderer Prozess, startet notfalls kalt) laufen nacheinander in einem Hintergrund-Thread
     final ExecutorService anki = Executors.newSingleThreadExecutor();
+    int lauf; // zaehlt hoch, wenn man das Lernen verlaesst: eine Karte, die noch unterwegs ist, springt dann nicht mehr auf
     volatile boolean laeuft; // Antwort/Karte wird gerade geholt: Zifferntasten ignorieren
 
     /** Naechste Karte, im Hintergrund gelesen. */
@@ -89,7 +90,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             info(getString(R.string.ankidroid_missing), getString(R.string.install_once)); return false;
         }
         if (checkSelfPermission(PERM) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            if (!gefragt) { gefragt = true; requestPermissions(new String[]{PERM}, 1); }
+            if (!gefragt) { gefragt = true; erlaubnis(false, PERM); }
             info(getString(R.string.anki_access), getString(R.string.please_allow)); return false;
         }
         return true;
@@ -172,6 +173,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     /** Punkt auf einem Stapel: Oberstapel oeffnen, sonst lernen. */
     void waehlen() {
         Punkt.Item it = liste.current();
+        if (!stapelDa && it != null) { // Hinweis statt Stapel: OK fuehrt weiter, statt nichts zu tun
+            if (getString(R.string.open_ankidroid).equals(it.text)) {
+                Intent i = getPackageManager().getLaunchIntentForPackage("com.ichi2.anki");
+                if (i != null) startActivity(i);
+            } else if (getString(R.string.anki_access).equals(it.text)) erbitten(1, PERM);
+            return;
+        }
         if (laeuft || !stapelDa || it == null) return;
         merken();
         Stapel s = Stapel.mit(stapel, wahl);
@@ -212,14 +220,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void start(final long id) {
         if (laeuft) return;
         deck = id;
+        final int l = ++lauf;
         done = 0; // „n Karten gelernt“ zaehlt je Stapel
         laeuft = true;
         hinten(() -> {
             try { ContentValues v = new ContentValues(); v.put("deck_id", id); getContentResolver().update(SELECTED, v, null, null); } catch (Exception ignored) { }
             final Naechste n = holen(id);
-            runOnUiThread(() -> zeigen(n));
+            runOnUiThread(() -> { if (l == lauf) zeigen(n); });
         });
     }
+
+    void abbrechen() { lauf++; laeuft = false; }
 
     /** Im Hintergrund: naechste faellige Karte des Stapels lesen. */
     Naechste holen(long deck) {
@@ -292,12 +303,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         v.put("answer_ease", ease(key));
         v.put("time_taken", Math.min(60000, SystemClock.elapsedRealtime() - seit));
         final long d = deck;
+        final int l = lauf;
         hinten(() -> {
             boolean ok;
             try { getContentResolver().update(SCHED, v, null, null); ok = true; } catch (Exception ignored) { ok = false; }
             final boolean fok = ok;
             final Naechste n = holen(d);
-            runOnUiThread(() -> { if (fok) done++; zeigen(n); });
+            runOnUiThread(() -> { if (l != lauf) { if (karte.getVisibility() != View.VISIBLE) showDecks(); return; } if (fok) done++; zeigen(n); });   // verlassen: die Zahlen am Stapel auffrischen
         });
     }
 
@@ -313,7 +325,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 }
                 case KeyEvent.KEYCODE_DPAD_DOWN: karte.scroll(1); return true;
                 case KeyEvent.KEYCODE_DPAD_UP: karte.scroll(-1); return true;
-                case KeyEvent.KEYCODE_BACK: showDecks(); return true;
+                case KeyEvent.KEYCODE_BACK: abbrechen(); showDecks(); return true;
                 default: return super.onKeyDown(c, e);
             }
         }
@@ -321,7 +333,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: waehlen(); return true;
-            case KeyEvent.KEYCODE_BACK: return hoeher() || super.onKeyDown(c, e);
+            case KeyEvent.KEYCODE_BACK:
+                if (laeuft) { abbrechen(); return true; }   // Karte wird noch geholt: hier bleiben
+                return hoeher() || super.onKeyDown(c, e);
             case KeyEvent.KEYCODE_STAR: case KeyEvent.KEYCODE_POUND: sync(); return true;
             default: return super.onKeyDown(c, e);
         }

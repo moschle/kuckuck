@@ -89,8 +89,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(player);
         setContentView(root);
         laut = de.schlenstedt.mp02.ui.Lautstaerke.ueber(this);
-        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        erlaubnis(true, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE);
         Laden.plan(this);
         go(HOME);
         if (b == null) ankommen(getIntent());
@@ -258,7 +257,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (last != null && (s == null || !s.aktiv())) r.add(new Punkt.Item(getString(R.string.resume), last, "weiter"));
                 r.add(new Punkt.Item(getString(R.string.music), null, "musik"));
                 r.add(new Punkt.Item(getString(R.string.audiobooks), books.isEmpty() ? null : getString(R.string.n_titles, books.size()), "books"));
-                r.add(new Punkt.Item(getString(R.string.podcasts), feeds.isEmpty() ? null : getString(R.string.n_shows, feeds.size()), "feeds"));
+                r.add(new Punkt.Item(getString(R.string.podcasts), feeds.isEmpty() ? null : getResources().getQuantityString(R.plurals.n_shows, feeds.size(), feeds.size()), "feeds"));
                 r.add(new Punkt.Item(getString(R.string.radio), null, "radio"));
                 break;
             }
@@ -272,13 +271,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             }
             case RADIO:
                 for (Lib.Track t : radio) r.add(new Punkt.Item(t.title, getString(R.string.radio_live), t));
+                if (r.isEmpty()) r.add(new Punkt.Item(getString(geladen ? R.string.no_stations : R.string.loading), null, null));
                 break;
             case BOOKS:
                 for (Lib.Track t : books) r.add(new Punkt.Item(t.title, state(t.key, t.uris.length), t));
                 if (r.isEmpty()) r.add(new Punkt.Item(getString(geladen ? R.string.no_audiobooks : R.string.loading), geladen ? getString(R.string.fill_audiobooks) : null, null));
                 break;
             case FEEDS:
-                for (Lib.Feed f : feeds) r.add(new Punkt.Item(f.title, f.eps.isEmpty() ? null : getString(R.string.n_episodes, f.eps.size()), f));
+                for (Lib.Feed f : feeds) r.add(new Punkt.Item(f.title, f.eps.isEmpty() ? null : getResources().getQuantityString(R.plurals.n_episodes, f.eps.size(), f.eps.size()), f));
                 if (r.isEmpty()) r.add(new Punkt.Item(getString(R.string.no_podcasts), getString(R.string.star_loads_feeds), null));
                 break;
             case EPS: {
@@ -291,6 +291,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     if (st != null) sub.append(" · ").append(st);
                     r.add(new Punkt.Item(e.title, sub.toString(), e));
                 }
+                if (r.isEmpty()) r.add(new Punkt.Item(getString(R.string.no_episodes), null, null));
                 break;
             }
         }
@@ -308,9 +309,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         } catch (Exception e) { return null; }
     }
 
+    final String[] selWas = new String[7]; // je Liste der gewaehlte Eintrag: Zeilen kommen dazu und fallen weg, die Auswahl bleibt auf ihm
+
+    static String kennung(Punkt.Item i) {
+        Object t = i == null ? null : i.tag;
+        return t instanceof Lib.Track ? ((Lib.Track) t).key : t instanceof Lib.Ep ? ((Lib.Ep) t).key() : t instanceof Lib.Feed ? ((Lib.Feed) t).url : t instanceof String ? (String) t : null;
+    }
+
     void go(int s) {
         if (gesperrt && s != PLAYER) { weg(); return; }
-        if (screen != PLAYER && liste.size() > 0) sel[screen] = liste.selected() - laufend;
+        if (screen != PLAYER && liste.size() > 0) { sel[screen] = liste.selected() - laufend; selWas[screen] = kennung(liste.current()); }
         if (s == PLAYER && screen != PLAYER) { zurueck = screen; draussen = false; }
         screen = s;
         if (s == BOOKS || s == MUSIK) nachladen(); // Ordner geaendert? (billige Pruefung im Hintergrund)
@@ -321,7 +329,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             List<Punkt.Item> r = rows();
             gezeigt = stand();
             laufend = gezeigt.isEmpty() ? 0 : 1;
-            liste.set(r, sel[s] + laufend);
+            int wo = sel[s] + laufend;
+            for (int i = 0; selWas[s] != null && i < r.size(); i++) if (selWas[s].equals(kennung(r.get(i)))) wo = i;
+            liste.set(r, wo);
             if (laufend == 1) liste.trenner = 1;
             liste.hint = s == FEEDS || s == EPS ? (busy ? getString(R.string.loading) : getString(s == EPS ? R.string.hint_reload_episode : R.string.hint_reload)) : ""; // Tastenhinweis
         }
@@ -330,11 +340,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void say(String m) { liste.status(m); } // Meldung: immer sichtbar
 
+    final java.util.ArrayDeque<Runnable> warte = new java.util.ArrayDeque<>(); // Folgen, die nach der laufenden Arbeit geladen werden
+
     void work(String msg, Runnable job) {
         if (busy) return;
         busy = true;
         say(msg);
-        new Thread(() -> { try { job.run(); } finally { busy = false; } }).start();
+        new Thread(() -> { try { job.run(); } finally { busy = false; runOnUiThread(() -> { Runnable n = warte.poll(); if (n != null) n.run(); }); } }).start();
     }
 
     void openSel() {
@@ -360,13 +372,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     for (Lib.Track t : albums) if (t.key.equals(key)) s.open(t, true);
                     for (Lib.Feed f : feeds) for (Lib.Ep e : f.eps) if (e.key().equals(key)) s.open(Lib.track(e));
                 }
-                if (s.track != null) go(PLAYER);
+                if (s.track != null) go(PLAYER); else say(getString(R.string.nothing_to_resume));   // Datei geloescht oder umbenannt
             } else if ("books".equals(it.tag)) go(BOOKS);
             else if ("radio".equals(it.tag)) go(RADIO);
             else if ("musik".equals(it.tag)) go(MUSIK);
             else { go(FEEDS); if (feeds.isEmpty()) refresh(); }
         } else if (it.tag instanceof Lib.Track) { s.open((Lib.Track) it.tag); go(PLAYER); }
-        else if (it.tag instanceof Lib.Feed) { feed = (Lib.Feed) it.tag; sel[EPS] = -1; go(EPS); }
+        else if (it.tag instanceof Lib.Feed) { feed = (Lib.Feed) it.tag; sel[EPS] = -1; selWas[EPS] = null; go(EPS); }
         else if (it.tag instanceof Lib.Ep) { s.open(Lib.track((Lib.Ep) it.tag)); go(PLAYER); }
     }
 
@@ -380,6 +392,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 go(screen);
                 say(r); // leer: "Lade Podcasts …" verschwindet
             });
+        });
+    }
+
+    void folgeLaden(final Lib.Ep e) {
+        work(getString(R.string.loading_episode), () -> {
+            String r;
+            try { Lib.download(e); r = getString(R.string.episode_loaded); } catch (Exception x) { r = getString(R.string.loading_failed); }
+            final String m = r;
+            runOnUiThread(() -> { if (screen == EPS) go(EPS); say(m); });   // wer inzwischen woanders ist, bleibt dort
         });
     }
 
@@ -424,12 +445,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (screen == EPS && liste.current() != null && liste.current().tag instanceof Lib.Ep) {
                     final Lib.Ep e = (Lib.Ep) liste.current().tag;
                     pos.edit().putBoolean("manuell_" + e.key(), true).apply(); // von Hand geladen: der naechtliche Abgleich behaelt sie
-                    work(getString(R.string.loading_episode), () -> {
-                        String r;
-                        try { Lib.download(e); r = getString(R.string.episode_loaded); } catch (Exception x) { r = getString(R.string.loading_failed); }
-                        final String m = r;
-                        runOnUiThread(() -> { go(EPS); say(m); });
-                    });
+                    if (busy) { warte.add(() -> folgeLaden(e)); say(getString(R.string.loading_next)); } else folgeLaden(e);
                 }
                 return true;
             case KeyEvent.KEYCODE_BACK:

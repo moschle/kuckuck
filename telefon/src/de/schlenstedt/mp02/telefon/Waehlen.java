@@ -27,6 +27,7 @@ public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
     Tafel tafel;
     final StringBuilder nr = new StringBuilder();
     boolean sichern;
+    int mitgebracht;                // Taste, mit der die Anrufliste das Waehlfeld geoeffnet hat
     int marke = -1;                 // Schreibmarke (-1 = am Ende)
     List<String> laender;           // Laenderliste offen: Eintraege "L:<Kennzahl>"
     final StringBuilder suche = new StringBuilder();
@@ -49,9 +50,7 @@ public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
         tafel.namen.put(NEU, getString(R.string.new_contact));
         tafel.namen.put(VORHANDEN, getString(R.string.add_to_contact));
         setContentView(tafel);
-        java.util.List<String> fehlt = new java.util.ArrayList<>();
-        for (String r : MainActivity.RECHTE) if (checkSelfPermission(r) != android.content.pm.PackageManager.PERMISSION_GRANTED) fehlt.add(r);
-        if (!fehlt.isEmpty()) requestPermissions(fehlt.toArray(new String[0]), 1);
+        erlaubnis(checkSelfPermission(android.Manifest.permission.CALL_PHONE) != android.content.pm.PackageManager.PERMISSION_GRANTED, MainActivity.RECHTE);
         absicht(getIntent());
     }
 
@@ -62,7 +61,7 @@ public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
 
     @Override protected void onStop() { super.onStop(); ueberSperre(); }
 
-    @Override protected void onResume() { super.onResume(); ueberSperre(); Punkt.fenster(this); tafel.invalidate(); }
+    @Override protected void onResume() { super.onResume(); ueberSperre(); Punkt.fenster(this); tafel.klein = MainActivity.name(this, nr.toString()); tafel.invalidate(); }
 
     void absicht(Intent i) {
         nr.setLength(0); marke = -1; laender = null;
@@ -70,6 +69,7 @@ public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
         if (i != null && i.getData() != null && "tel".equals(i.getData().getScheme()) && i.getData().getSchemeSpecificPart() != null)
             nr.append(i.getData().getSchemeSpecificPart().replaceAll("[^0-9+*#,;]", ""));
         int taste = i == null ? 0 : i.getIntExtra("taste", 0);
+        mitgebracht = taste;
         if (taste != 0) zeichen(taste);
         neu();
     }
@@ -125,8 +125,8 @@ public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
     void landSetzen(String kz) {
         String cc = kz.substring(0, kz.indexOf(':')), s = nr.toString();
         if (s.startsWith("+")) return;   // hat schon eine Kennzahl
-        if (s.startsWith("00")) s = s.substring(2);
-        else if (s.startsWith("0") && !cc.equals("39")) s = s.substring(1);
+        if (s.startsWith("00")) { nr.setLength(0); nr.append('+').append(s.substring(2)); marke = -1; return; }   // 0049170… traegt sie schon
+        if (s.startsWith("0") && !cc.equals("39")) s = s.substring(1);
         nr.setLength(0); nr.append('+').append(cc).append(s); marke = -1;
     }
 
@@ -174,6 +174,8 @@ public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         char z = zeichen(c, e);
+        if (e.getRepeatCount() == 0) mitgebracht = 0;
+        else if (z != 0 && c == mitgebracht) { mitgebracht = 0; onKeyLongPress(c, e); return true; }   // schon in der Anrufliste gedrueckt und gehalten
         if (z != 0) {
             if (e.getRepeatCount() == 0) { e.startTracking(); sichern = false; if (laender != null) { suche(z); return true; } nr.insert(pos(), z); marke = pos() + 1; neu(); }
             return true;

@@ -20,6 +20,10 @@ import de.schlenstedt.mp02.ui.Stille;
 final class Ruhe {
     static SharedPreferences st(Context c) { return c.getSharedPreferences("ruhe", Context.MODE_PRIVATE); }
 
+    /** Das gestaffelte Wiedereinschalten; ein neuer Ruhemodus bricht es ab. */
+    private static final android.os.Handler FUNK = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static long funkBis;
+
     static boolean on(Context c) { return st(c).getBoolean("an", false); }
 
     static void toggle(Context c) {
@@ -35,7 +39,10 @@ final class Ruhe {
         TelephonyManager tm = (TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
         boolean data = false;
         try { data = tm.isDataEnabled(); } catch (Exception ignored) { }
-        st(c).edit().putBoolean("an", true)
+        FUNK.removeCallbacksAndMessages(null);
+        // Gerade erst ausgeschaltet: der Funk ist noch nicht wieder an, gemerkt bleibt, was vorher galt
+        if (android.os.SystemClock.uptimeMillis() < funkBis) st(c).edit().putBoolean("an", true).apply();
+        else st(c).edit().putBoolean("an", true)
             .putBoolean("wifi", wifi.isWifiEnabled())
             .putBoolean("bt", bt != null && bt.isEnabled())
             .putBoolean("data", data).apply();
@@ -54,7 +61,9 @@ final class Ruhe {
         TelephonyManager tm = (TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
         // Funk nacheinander einschalten statt gleichzeitig: drei Funkteile auf einmal sind eine Stromspitze fuer den alten Akku
         final boolean w = s.getBoolean("wifi", true), b = s.getBoolean("bt", false), d = s.getBoolean("data", true);
-        android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        final android.os.Handler h = FUNK;
+        h.removeCallbacksAndMessages(null);
+        funkBis = android.os.SystemClock.uptimeMillis() + 8500;
         if (d) h.postDelayed(() -> { try { tm.setDataEnabled(true); } catch (Exception ignored) { } }, 0);
         if (w) h.postDelayed(() -> { try { wifi.setWifiEnabled(true); } catch (Exception ignored) { } }, 4000);
         if (b && bt != null) h.postDelayed(() -> { try { bt.enable(); } catch (Exception ignored) { } }, 8000);

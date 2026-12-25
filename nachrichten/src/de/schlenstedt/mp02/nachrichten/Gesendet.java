@@ -12,6 +12,6 @@ public class Gesendet extends BroadcastReceiver {
         final int typ = getResultCode() == Activity.RESULT_OK ? Telephony.Sms.MESSAGE_TYPE_SENT : Telephony.Sms.MESSAGE_TYPE_FAILED;
         final PendingResult pr = goAsync();
         final Context a = c.getApplicationContext();
-        new Thread(() -> { try { Sms.typ(a, i.getData(), typ); } finally { pr.finish(); } }).start();
+        new Thread(() -> { try { Sms.typ(a, i.getData(), typ); if (typ == Telephony.Sms.MESSAGE_TYPE_FAILED) Sms.nichtGesendet(a, i.getData()); } finally { pr.finish(); } }).start();
     }
 }

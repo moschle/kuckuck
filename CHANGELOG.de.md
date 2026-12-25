@@ -20,6 +20,21 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Behoben – Bedienung, alle Apps:** Eine gehaltene Taste führt nur noch eine Ebene weiter und beantwortet keine Rückfrage mehr von selbst. Zurück führt eine Ebene zurück, auf den Eintrag, von dem man kam, auch zwischen zwei Apps. Die Auswahl bleibt stehen, wenn eine Liste neu lädt. Eine Meldung verschwindet mit dem nächsten Druck. Listen, Codes, Tickets, Diktat und Fokus fragen vor dem Löschen oder Beenden einmal mit Nein und Ja, statt ein zweites 0 zu verlangen.
+- **Geändert – Rückfragen, alle Apps:** Wo „Ja“ etwas löscht oder verwirft, steht jetzt überall „Nein“ vorn. Punkt macht es je App verschieden.
+- **Geändert – Startbildschirm:** Solange ein Gespräch läuft, steht dort „Im Gespräch“; Zurück führt hin. Ein Timer heißt „Timer bis 15:47“ und steht neben dem Wecker.
+- **Geändert – Rechner:** Nach dem Ergebnis beginnt eine Ziffer neu, ein Rechenzeichen rechnet weiter. 200+10 % ergibt 220. Auf Deutsch steht ein Komma.
+- **Neu – Kontakte:** Eine Nummer lässt sich ändern und löschen. Ein angefangener Kontakt ist nach dem Auflegen noch da.
+- **Neu – Wetter, Weltuhr:** 0 löscht den gewählten Ort, nach Rückfrage.
+- **Geändert – Wecker:** Wer die Zeit eines ausgeschalteten Weckers ändert, schaltet ihn damit ein. Ein angehaltener Timer zeigt „Angehalten“.
+- **Geändert – Diktat, Chat:** Laufende Musik hält für Aufnahme und Wiedergabe an. Im Chat sendet die Anruftaste, im leeren Feld ruft sie an.
+- **Behoben – Kalender:** Nach dem Speichern eines Termins tat die Mitteltaste nichts mehr. „05.01“ meint im Dezember den nächsten Januar. Am nächsten Tag öffnet der Kalender auf heute.
+- **Behoben – Notizen, Kontakte:** Schlägt das Speichern fehl, bleibt die Eingabe stehen.
+- **Behoben:** „80 % geladen“ blieb bei 100 % stehen. Lange Handlungen im Gespräch laufen durch, statt kleiner zu werden. Tickets nennt die Datei, in der kein Code war. Kurze Meldungen decken den ganzen Bildschirm.
+- **Behoben – Berechtigungen:** Wer eine Abfrage ablehnt, wird nicht mehr bei jedem Öffnen von Android gefragt; in Diktat kam die Abfrage endlos wieder. Braucht eine App den Zugriff, fragt sie selbst mit Nein und Ja. Telefon, Kontakte und Nachrichten zeigen ohne Zugriff „Zugriff erlauben“ statt einer leeren Liste.
+- **Behoben – Nachrichten, Chat:** Eine nicht gesendete SMS steht als Mitteilung am Startbildschirm. Eine Sprachaufnahme im Chat wird nie von selbst gesendet und übersteht eine Unterbrechung.
+- **Behoben – Wecker:** Ein schlummernder Wecker ist in der Liste zu sehen und lässt sich dort ausschalten.
+- **Behoben – Kalender, Hören, Frage:** Bei der Anmeldung im Kalender übersprang OK das Passwort. Radio ohne Netz sagt sofort „Keine Verbindung“. Eine Frage ohne Netz bleibt im Feld stehen.
 - **Neu – Emojis:** 81 neuere Emojis (🙂 🤣 🤔 🥰 🤷 🤝 🧡 …), einfarbig in der Art von Punkts Emojis gezeichnet, in allen eigenen Apps und in der Tafel der Tastatur. Hauttöne werden weggelassen. In fremden Apps fehlen sie auf dem MP02 weiter.
 - **Geändert – Karten:** Unter der Karte steht ein Feld mit zwei Zeilen statt des Laufbands: groß das Nächste (Entfernung mit Richtungspfeil, Abfahrt und Linie, Halte bis zum Ausstieg), darunter wohin. Verbindungen lesen sich wie ein Fahrplan: jede Zeile beginnt mit der Uhrzeit, über der gewählten steht, wo es losgeht, darunter Richtung und Ausstieg. In der Auswahl steht über den Zeiten, in wie vielen Minuten es losgeht. Die Schritte eines Fußwegs tragen Pfeile, groß steht die Straße. Auf der Karte sind Fußwege gepunktet, Fahrten durchgezogen, Ein- und Ausstieg ein Ring.
 - **Geändert – Karten:** Die Abfahrten einer Haltestelle sind eine Liste wie alle anderen, mit zwei Schriftgrößen: groß, wann und womit, darüber die Haltestelle, darunter Richtung, Verspätung und Gleis; in den übrigen Zeilen Linie und Richtung, rechts die Minuten.

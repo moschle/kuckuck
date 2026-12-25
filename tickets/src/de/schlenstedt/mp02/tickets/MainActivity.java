@@ -40,7 +40,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     CodeView code;
     Punkt.Liste fahrt;  // Zuege und Plaetze des gewaehlten Tickets
     Pass gezeigt;       // was die Codeansicht gerade zeigt: das gewaehlte Ticket oder die BahnCard dazu
-    boolean confirm;
+    Pass frage;         // Rueckfrage „entfernen?“ zu diesem Ticket, null = keine
+    int stelle;
     boolean aeltere; // zeigt die Liste „Ältere Tickets“
 
     @Override protected void onCreate(Bundle b) {
@@ -57,9 +58,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(fahrt);
         setContentView(root);
         code.setVisibility(View.GONE);
-        if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE}, 1);
+        erlaubnis(true, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE);
     }
+
+    @Override protected void onPause() { super.onPause(); if (frage != null) { frage = null; load(stelle); } }
 
     @Override protected void onResume() { super.onResume(); Punkt.fenster(this); importNew(); load(); holen(false); Ablauf.planen(this);
         if (code.getVisibility() == View.VISIBLE) { if (gewaehlt() == null) show(false); else code.make(gezeigt); }
@@ -102,13 +104,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (olds != null) for (File old : olds) {
                     if (old.equals(dst)) continue;
                     Pass o = Pass.read(old);
-                    if (o != null && !o.ausPdf && o.title.equals(p.title)) old.delete();
+                    // nur was wirklich ersetzt ist: Hin- und Rueckfahrt oder der naechste Monat heissen oft gleich
+                    if (o != null && !o.ausPdf && o.title.equals(p.title) && (o.expired() || o.message.equals(p.message) || !p.serie.isEmpty() && o.serie.equals(p.serie) && o.typ.equals(p.typ))) old.delete();
                 }
                 f.delete();
                 n++;
             } catch (Exception ignored) { }
         }
-        if (n > 0) liste.status(getString(R.string.tickets_imported, n));
+        if (n > 0) liste.status(neue(n));
         bilder(fs);
         abgleich();
     }
@@ -128,22 +131,23 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         liste.status(getString(R.string.reading_image));
         new Thread(() -> {
             int ok = 0, doppelt = 0;
+            final List<String> leer = new ArrayList<>();
             for (File f : bs) {
                 if (f.getName().toLowerCase().endsWith(".pdf")) {
                     int n = PdfImport.lesen(this, f, PdfImport.titel(f.getName()), false);
-                    if (n > 0) ok += n; else if (n < 0) doppelt++;
+                    if (n > 0) ok += n; else if (n < 0) doppelt++; else leer.add(f.getName());
                     ohne.add(f.getName() + f.lastModified()); // das PDF bleibt liegen, wird aber nicht noch einmal gelesen
                     continue;
                 }
                 int n = PdfImport.bild(this, f, PdfImport.titel(f.getName()));
-                if (n == 0) { ohne.add(f.getName() + f.lastModified()); continue; }
-                f.delete();
+                ohne.add(f.getName() + f.lastModified()); // das Bild bleibt liegen: es kann auch ein WLAN- oder Anmeldecode sein
+                if (n == 0) { leer.add(f.getName()); continue; }
                 if (n < 0) { doppelt++; continue; }
                 ok++;
             }
             sp.edit().putStringSet("ohneCode", ohne).apply();
             final int n = ok; final boolean da = doppelt > 0;
-            runOnUiThread(() -> { arbeitet = false; if (isFinishing()) return; load(); liste.status(n > 0 ? getString(R.string.tickets_imported, n) : getString(da ? R.string.already_there : R.string.no_code_in_image)); });
+            runOnUiThread(() -> { arbeitet = false; if (isFinishing()) return; load(); liste.status(n > 0 ? neue(n) : da ? getString(R.string.already_there) : leer.size() == 1 ? getString(R.string.no_code_in_image, leer.get(0)) : getString(R.string.no_code_in_files, leer.size())); });
         }).start();
     }
 
@@ -160,10 +164,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }).start();
     }
 
-    void load() {
+    String neue(int n) { return getResources().getQuantityString(R.plurals.tickets_imported, n, n); }
+
+    void load() { load(-1); }
+
+    /** zeile = neue Auswahl, -1 = sie bleibt auf demselben Ticket. */
+    void load(int zeile) {
+        if (frage != null && zeile < 0) return;   // erst antworten; danach wird neu geladen
         passes.clear();
         File[] fs = dir().listFiles();
         if (fs != null) { Arrays.sort(fs); for (File f : fs) { Pass p = Pass.read(f); if (p != null) passes.add(p); } }
+        if (gezeigt != null) for (Pass p : passes) if (p.file.equals(gezeigt.file)) gezeigt = p;   // dieselbe Karte, neu gelesen
         List<Pass> alte = new ArrayList<>();
         for (Pass p : passes) if (p.alt()) alte.add(p);
         if (alte.isEmpty()) aeltere = false;
@@ -192,8 +203,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Pass vorher = gewaehlt();
         int w = liste.selected();
         if (vorher != null) for (int i = 0; i < zeigen.size(); i++) if (zeigen.get(i).file.equals(vorher.file)) w = i;
+        if (zeile >= 0) w = zeile;
+        if (zeile == AUF_AELTERE) for (int i = 0; i < it.size(); i++) if (it.get(i).tag == AELTERE) w = i;
         liste.set(it, w);
     }
+
+    static final int AUF_AELTERE = 9999;
 
     static final Object AELTERE = new Object();
 
@@ -261,23 +276,24 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     static final Object HOLEN = new Object(), ANRUFEN = new Object();
-    boolean holt;
+    boolean holt, angefragt; // angefragt: jemand wartet auf das Ergebnis und bekommt eine Meldung
 
     /** Tickets vom Server holen: beim Oeffnen hoechstens alle 15 Minuten und ohne Meldung, wenn nur das Netz fehlt. */
     void holen(boolean jetzt) {
+        if (holt && jetzt) { angefragt = true; liste.status(getString(R.string.fetching_tickets)); }
         if (holt || !Abholen.da(this)) return;
         Abholen.planen(this);
         if (!jetzt && System.currentTimeMillis() - Abholen.sp(this).getLong("abruf", 0) < 15 * 60000L) return;
-        holt = true;
+        holt = true; angefragt = jetzt;
         if (jetzt) liste.status(getString(R.string.fetching_tickets));
         new Thread(() -> {
             final int n = Abholen.holen(getApplicationContext());
             runOnUiThread(() -> {
                 holt = false;
                 if (isFinishing()) return;
-                if (n > 0 && liste.getVisibility() == View.VISIBLE) load();
-                if (n > 0) liste.status(getString(R.string.tickets_imported, n));
-                else if (jetzt) liste.status(getString(n == Abholen.NETZ ? R.string.common_no_connection : n == Abholen.POSTFACH ? R.string.mail_unavailable : R.string.no_new_tickets));
+                if (n > 0) load();
+                if (n > 0) liste.status(neue(n));
+                else if (angefragt) liste.status(getString(n == Abholen.NETZ ? R.string.common_no_connection : n == Abholen.POSTFACH ? R.string.mail_unavailable : R.string.no_new_tickets));
             });
         }).start();
     }
@@ -305,7 +321,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             }
             if (c == KeyEvent.KEYCODE_DPAD_UP && t != null && gezeigt != t) { gezeigt = t; code.make(t); return true; }
             if (c == KeyEvent.KEYCODE_DPAD_DOWN && fahrkarte && t.zuege.length() > 0) { fahrtZeigen(t); return true; }
-            if (c == KeyEvent.KEYCODE_BACK) { show(false); return true; }
+            if (c == KeyEvent.KEYCODE_BACK) { if (t != null && t.ausPdf && gezeigt != t) { gezeigt = t; code.make(t); } else show(false); return true; }
             return super.onKeyDown(c, e);
         }
         if (fahrt.getVisibility() == View.VISIBLE) {
@@ -315,13 +331,26 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             else return super.onKeyDown(c, e);
             return true;
         }
-        if (c != KeyEvent.KEYCODE_0 && confirm) { confirm = false; liste.status(""); } // Rueckfrage verfaellt
+        if (frage != null) {
+            switch (c) {
+                case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
+                case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
+                case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_BACK: {
+                    boolean weg = c != KeyEvent.KEYCODE_BACK && liste.selected() == 1 && frage.file.delete();
+                    frage = null;
+                    load(stelle);
+                    if (weg) liste.status(getString(R.string.removed));
+                    return true;
+                }
+                default: return super.onKeyDown(c, e);
+            }
+        }
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (gewaehlt() != null) show(true);
-                else if (liste.current() != null && liste.current().tag == AELTERE) { aeltere = true; load(); }
+                else if (liste.current() != null && liste.current().tag == AELTERE) { aeltere = true; load(0); }
                 else if (liste.current() != null && liste.current().tag == HOLEN) holen(true);
                 else if (liste.current() != null && liste.current().tag == ANRUFEN) { // zeigt die Nummer im Telefon, gewaehlt wird erst dort
                     if (!de.schlenstedt.mp02.ui.Apps.starte(this, new android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", Abholen.nummer(this).replace(" ", ""), null)), de.schlenstedt.mp02.ui.Apps.TELEFON)) liste.status(getString(R.string.no_phone_app));
@@ -329,12 +358,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 return true;
             case KeyEvent.KEYCODE_0:
                 if (gewaehlt() == null) return true;
-                if (confirm) { gewaehlt().file.delete(); confirm = false; liste.status(getString(R.string.removed)); load(); }
-                else { confirm = true; liste.status(getString(R.string.again_0_to_remove)); }
+                stelle = liste.selected();
+                frage = gewaehlt();
+                liste.fragen(getString(R.string.remove_q), null, null);
                 return true;
             case KeyEvent.KEYCODE_BACK:
                 if (!aeltere) return super.onKeyDown(c, e);
-                aeltere = false; load();
+                aeltere = false; load(AUF_AELTERE);
                 return true;
             default: return super.onKeyDown(c, e);
         }

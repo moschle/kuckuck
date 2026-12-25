@@ -4,7 +4,7 @@
 
 Also on the phone: **Helper › Key shortcuts**. Applies to kuckuck's own apps (home screen, Phone, Contacts, Messages, Alarms and Notes replace Punkt's apps).
 
-**The same everywhere:** OK = open/confirm or menu · Back = one level up · # = new or search · * = reload/sync · Delete: 0 twice; in Messages and Notes 0 or the menu entry "Delete"; in Contacts, Alarms and Calendar the menu only. You are asked first; whether Yes or No comes first differs from question to question, as on Punkt's phone. Only a single alarm, a single call log entry and a note that was never saved go without asking.
+**The same everywhere:** OK = open/confirm or menu · Back = one level up · # = new or search · * = reload/sync · Delete: 0, on the map 0 twice; in Messages and Notes 0 or the menu entry "Delete"; in Contacts, Alarms and Calendar the menu only. You are asked first; whether Yes or No comes first differs from question to question, as on Punkt's phone. Only a single alarm, a single call log entry and a note that was never saved go without asking.
 
 ## First-time setup
 Starts once by itself after installing (afterwards: menu › **First-time setup**). Ten steps, each opens the existing place: time zone and time · Wi-Fi · home (Maps: type the address, OK searches, 0 saves) · weather places · calendar (Apple ID and app password) · contact and calendar sync (DAVx5, if installed) · speed dial · alarms and bedtime · Anki (AnkiWeb sign-in, if installed) · colours.
@@ -115,14 +115,14 @@ up/down day · 2/8 week · 1/3 month · 0 today · OK opens the day · OK on “
 In the form: up/down changes the field, OK moves on or steps through reminder and calendar, the call key saves. Date as 2412 or 24.12., time as 1430; an empty start means all day, with a time it suggests a reminder 15 min before. A note on an event is shown and kept when you edit it, but cannot be written here. Saving needs a connection; without one the form stays with everything you typed. Recurring events, events with guests and read-only calendars can only be viewed: change them on your iPhone.
 
 ## Lists
-OK opens or ticks · # new entry · 0 twice removes done items · * reload
+OK opens or ticks · # new entry · 0 removes done items · * reload
 
 ## Anki
 The list shows only the top decks, with the number of cards due today. OK learns a deck. If it has subdecks, OK opens its page: "All together" learns everything in it, below are the single subdecks; Back goes up one level. Decks named "Archiv" or "Archive" are not shown, nothing in them changes.
 OK learn or show the answer · 1–4 again/hard/good/easy · * sync with AnkiWeb
 
 ## Focus
-OK start/pause/continue · 4/6 breathing pace or time · 0 twice ends · Back: list, the timer keeps running
+OK start/pause/continue · 4/6 breathing pace or time · 0 ends · Back: list, the timer keeps running
 **Soundscapes** (H): OK play/stop · 4/6 sleep timer off/15/30/45/60 min · 0 fade out and stop · Back: list, the sound keeps playing. Put your own sounds (ogg/mp3/m4a, e.g. field recordings) into `/sdcard/Klangraeume`.
 
 ## Alarms
@@ -137,7 +137,7 @@ OK start/pause/continue · 4/6 breathing pace or time · 0 twice ends · Back: l
 1/3 change place · 0 weather here · * reload
 
 ## Tickets and Codes
-OK: ticket big and bright · 0 twice removes · put new tickets (.pkpass, PDF, screenshot) or codes (codes.txt) into the Download folder
+OK: ticket big and bright · 0 removes · put new tickets (.pkpass, PDF, screenshot) or codes (codes.txt) into the Download folder
 
 Train tickets from mail (own server only): the server looks for Deutsche Bahn tickets in the mailbox whenever the app asks, that is when opened, on “Fetch new tickets” and four times a day. It only reads; mails stay unread. For other tickets, the BahnCard or the Deutschlandticket, mail the PDF or a screenshot to yourself with just “MP02” as the subject. The phone has no mail access.
 
@@ -153,4 +153,4 @@ BahnCard 25/50: put the substitute PDF from your bahn.de account there (BahnCard
 OK sends · up/down scroll · # new question
 
 ## Dictation
-OK records or plays · OK stops · 5 pause/continue · 4/6 10 s back/forward · 0 twice deletes · files in "Sprachnotizen" (via USB on the Mac)
+OK records or plays · OK stops · 5 pause/continue · 4/6 10 s back/forward · 0 deletes · files in "Sprachnotizen" (via USB on the Mac)

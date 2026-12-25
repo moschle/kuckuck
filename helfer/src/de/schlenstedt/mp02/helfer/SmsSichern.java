@@ -22,10 +22,11 @@ final class SmsSichern {
     static int run(Context c) {
         SimpleDateFormat day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT), ts = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.GERMANY);
         File f = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SMS-" + day.format(new Date()) + ".csv");
+        File neu = new File(f.getPath() + ".neu");   // erst fertig schreiben, dann ersetzen: eine gute Sicherung geht nie verloren
         int n = 0;
         try (Cursor cur = c.getContentResolver().query(Uri.parse("content://sms"), new String[]{"date", "type", "address", "body"}, null, null, "date ASC");
-             Writer w = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8)) {
-            if (cur == null) return -1;
+             Writer w = new OutputStreamWriter(new FileOutputStream(neu), StandardCharsets.UTF_8)) {
+            if (cur == null) throw new IllegalStateException("keine SMS lesbar");
             w.write('﻿'); // damit Excel die Umlaute richtig liest
             w.write(c.getString(R.string.csv_header) + "\n");
             String[] richtung = c.getResources().getStringArray(R.array.csv_direction);
@@ -35,8 +36,8 @@ final class SmsSichern {
                 w.write(ts.format(new Date(cur.getLong(0))) + ";" + dir + ";" + q(cur.getString(2)) + ";" + q(cur.getString(3)) + "\n");
                 n++;
             }
-        } catch (Exception e) { android.util.Log.w("SmsSichern", e); return -1; }
-        return n;
+        } catch (Exception e) { android.util.Log.w("SmsSichern", e); if (!neu.delete()) neu.deleteOnExit(); return -1; }
+        return neu.renameTo(f) ? n : -1;
     }
 
     static String q(String s) { return s == null ? "" : "\"" + s.replace("\"", "\"\"") + "\""; }

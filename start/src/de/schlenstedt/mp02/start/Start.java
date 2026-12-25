@@ -141,12 +141,13 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             signal = l;
             if (ansicht == STATUS) status(false);
         }
+        @Override public void onCallStateChanged(int s, String nr) { neuZeichnen(); }
     };
 
     /** Dienststatus immer (selten), Signalstaerke nur im Statusmenue. */
     void funkHoeren(boolean an) {
         int was = !an ? PhoneStateListener.LISTEN_NONE
-            : PhoneStateListener.LISTEN_SERVICE_STATE | (ansicht == STATUS ? PhoneStateListener.LISTEN_SIGNAL_STRENGTHS : 0);
+            : PhoneStateListener.LISTEN_SERVICE_STATE | PhoneStateListener.LISTEN_CALL_STATE | (ansicht == STATUS ? PhoneStateListener.LISTEN_SIGNAL_STRENGTHS : 0);
         try { tm.listen(funk, was); } catch (Exception ignored) { }
     }
 
@@ -165,9 +166,9 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         root.addView(liste);
         root.addView(kopf);
         setContentView(root);
-        musik = new Wiedergabe(this, () -> { if (ansicht == MELDUNGEN) meldungen(); else neuZeichnen(); });
+        musik = new Wiedergabe(this, () -> { if (ansicht == MELDUNGEN) meldungen(false); else neuZeichnen(); });
         anmeldung = new Anmeldung(this, h2,
-            () -> { if (ansicht == STATUS) status(false); else if (ansicht == MELDUNGEN) meldungen(); else neuZeichnen(); },
+            () -> { if (ansicht == STATUS) status(false); else if (ansicht == MELDUNGEN) meldungen(false); else neuZeichnen(); },
             () -> { if (anmeldenNoetig() && !aus && !imAnruf() && ((PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) Punkt.toast(this, getString(R.string.wifi_sign_in)); });
         zeige(RUHE);
         // Ohne diese Rechte blieben Zaehler (verpasste Anrufe, neue SMS) und Kurzwahl still leer. Die Einrichtung vergibt sie;
@@ -223,7 +224,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         dienst = -1;
         funkHoeren(true);
         zaehlen();
-        if (ansicht == MENUE) menue(); else if (ansicht == STATUS) status(false); else if (ansicht == MELDUNGEN) meldungen();
+        if (ansicht == MENUE) menue(); else if (ansicht == STATUS) status(false); else if (ansicht == MELDUNGEN) meldungen(false);
         uhr.invalidate();
     }
 
@@ -258,7 +259,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         liste.grund = 0;
         if (a == MENUE) menue();
         else if (a == STATUS) status(true);
-        else if (a == MELDUNGEN) meldungen();
+        else if (a == MELDUNGEN) meldungen(true);
         if (!isFinishing()) funkHoeren(true);
         (a == RUHE ? uhr : liste).requestFocus();
     }
@@ -502,13 +503,11 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             m.wiedergabe = musik.spielt() ? 1 : 2;
             it.add(m);
         }
-        AlarmManager.AlarmClockInfo w = null;
-        try { w = ((AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock(); } catch (Exception ignored) { }
-        if (w != null) {
-            Date d = new Date(w.getTriggerTime());
-            String z = DateFormat.is24HourFormat(this) ? new SimpleDateFormat("HH:mm", Locale.getDefault()).format(d)
-                : new SimpleDateFormat("h:mm a", Locale.getDefault()).format(d);
-            it.add(new Punkt.Item(getString(R.string.alarm_at, z), tagVon(w.getTriggerTime()), "wecker"));
+        de.schlenstedt.mp02.ui.Weckzeit w = de.schlenstedt.mp02.ui.Weckzeit.lesen(this);
+        for (long t : new long[]{w.timer, w.wecker}) {
+            if (t == 0) continue;
+            String z = new SimpleDateFormat(DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm a", Locale.getDefault()).format(new Date(t));
+            it.add(new Punkt.Item(getString(t == w.timer ? R.string.timer_until : R.string.alarm_at, z), tagVon(t), t == w.timer ? "timer" : "wecker"));
         }
         return it;
     }
@@ -536,10 +535,15 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         return new SimpleDateFormat(getString(R.string.long_date_pattern), Locale.getDefault()).format(new Date(t));
     }
 
-    void meldungen() {
+    /** oeffnen: Auswahl oben; sonst nachgeladen, die Auswahl bleibt bei ihrer Meldung. */
+    void meldungen(boolean oeffnen) {
         List<Punkt.Item> it = eintraege();
         if (it.isEmpty()) { if (ansicht == MELDUNGEN) zeige(RUHE); return; }
-        liste.set(it, ansicht == MELDUNGEN && liste.size() == it.size() ? liste.selected() : 0);
+        if (oeffnen) { liste.set(it, 0); kopf.invalidate(); return; }
+        Punkt.Item vor = liste.current();
+        int sel = liste.selected();
+        if (vor != null) for (int i = 0; i < it.size(); i++) if (it.get(i).tag != null && it.get(i).tag.equals(vor.tag)) sel = i;
+        liste.auffrischen(it, sel);
         kopf.invalidate();
     }
 
@@ -548,10 +552,10 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             case "anmelden": oeffne(start(Anmeldung.APP)); break;
             case "anrufe": anrufliste(); break;
             case "musik": musik.oeffne(); break;
-            case "sms": oeffne(start(NACHRICHTEN), komp("com.android.mms", "com.android.mms.ui.ConversationListMain"), start("com.android.mms")); break;
-            case "wecker": oeffne(start(WECKER), komp("com.android.deskclock", "com.android.deskclock.AlarmMain"), new Intent(AlarmClock.ACTION_SHOW_ALARMS)); break;
+            case "sms": Intent neue = start(NACHRICHTEN); if (neue != null) neue.putExtra("liste", true); oeffne(neue, komp("com.android.mms", "com.android.mms.ui.ConversationListMain"), start("com.android.mms")); break;
+            case "timer": case "wecker": oeffne(start(WECKER), komp("com.android.deskclock", "com.android.deskclock.AlarmMain"), new Intent(AlarmClock.ACTION_SHOW_ALARMS)); break;
             default:
-                if (k.startsWith("app:") && !Meldungen.oeffne(this, k.substring(4))) hinweis(getString(R.string.app_not_installed));
+                if (k.startsWith("app:") && !Meldungen.oeffne(this, k.substring(4)) && Meldungen.finde(k.substring(4)) != null) hinweis(getString(R.string.app_not_installed));
                 zaehlen();
         }
     }
@@ -570,7 +574,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             runOnUiThread(() -> {
                 if (a == verpassteAnrufe && n == ungeleseneSms && gleich(m, appMeldungen)) return;
                 verpassteAnrufe = a; ungeleseneSms = n; appMeldungen = m;
-                if (ansicht == MELDUNGEN) meldungen();
+                if (ansicht == MELDUNGEN) meldungen(false);
                 neuZeichnen();
             });
         }).start();
@@ -727,15 +731,20 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
 
     @Override protected boolean zurueckGehalten() { return ansicht == RUHE; }   // gehalten: onKeyLongPress, damit das Loslassen nichts oeffnet
 
+    @Override protected boolean okGehalten() { return true; }
+
+    int hingefuehrt;   // Pfeiltaste, die gerade in eine andere Ansicht gefuehrt hat
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (c == KeyEvent.KEYCODE_HOME) return true;
-        if (e.getRepeatCount() == 0) lang = false;
+        if (e.getRepeatCount() == 0) { lang = false; hingefuehrt = 0; }
+        else if (c == hingefuehrt) return true;   // gehalten: ein Druck fuehrt nur eine Ebene weiter, danach blaettert er nicht
         if (ansicht != RUHE && musikTaste(c)) { if (e.getRepeatCount() == 0) e.startTracking(); return true; } // lang: onKeyLongPress
         if (ansicht != RUHE) return listenTaste(c, e);
         if (punkt(c)) { if (e.getRepeatCount() == 0) zeige(MENUE); return true; }
         switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: zeige(STATUS); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: if (!eintraege().isEmpty()) zeige(MELDUNGEN); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: if (e.getRepeatCount() == 0) { hingefuehrt = c; zeige(STATUS); } return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: if (e.getRepeatCount() == 0 && !eintraege().isEmpty()) { hingefuehrt = c; zeige(MELDUNGEN); } return true;
             case KeyEvent.KEYCODE_CALL: case KeyEvent.KEYCODE_BACK: case KeyEvent.KEYCODE_F1: case KeyEvent.KEYCODE_F3:
                 if (e.getRepeatCount() == 0) e.startTracking();
                 return true;
@@ -757,12 +766,13 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         }
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP:
-                if (ansicht == MELDUNGEN && liste.selected() == 0) { zeige(RUHE); return true; } // wie das Original
+                if (ansicht == MELDUNGEN && liste.selected() == 0) { if (e.getRepeatCount() == 0) { hingefuehrt = c; zeige(RUHE); } return true; } // wie das Original
                 liste.move(-1); bewegt(); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); bewegt(); return true;
             case KeyEvent.KEYCODE_BACK:
                 if (ansicht == MENUE && imOrdner) { imOrdner = false; menue(); return true; }   // aus dem Ordner zurueck ins Menue
                 zeige(RUHE); return true;
+            case KeyEvent.KEYCODE_VOLUME_UP: case KeyEvent.KEYCODE_VOLUME_DOWN: case KeyEvent.KEYCODE_VOLUME_MUTE: return super.onKeyDown(c, e);   // Musik laeuft auch hier weiter
         }
         return true;
     }
@@ -848,6 +858,7 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         @Override protected List<Ruhe.Zeile> zeilen() {
             List<Ruhe.Zeile> z = new ArrayList<>();
             if (meldung != null && SystemClock.uptimeMillis() - meldungSeit < 3000) z.add(new Ruhe.Zeile(meldung));
+            if (imAnruf()) z.add(new Ruhe.Zeile(getString(tm.getCallState() == TelephonyManager.CALL_STATE_RINGING ? R.string.incoming_call : R.string.in_call)));   // Zurueck fuehrt hin
             String hinweis = null;
             // Arten: verpasste Anrufe, neue SMS und jede App-Benachrichtigung fuer sich
             int arten = (verpassteAnrufe > 0 ? 1 : 0) + (ungeleseneSms > 0 ? 1 : 0) + appMeldungen.size();
@@ -869,8 +880,8 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
             // schonend: 100 % stehen schon ab echten 80 %, „vollstaendig geladen“ erst, wenn das Laden wirklich haelt
             if (voll || laedt && akku == 100 && (haelt || !schonend || Start.this.akku == 100)) z.add(new Ruhe.Zeile(getString(R.string.fully_charged)));
             else if (laedt && !haelt && akku >= 0) z.add(new Ruhe.Zeile(getString(R.string.charging_percent, akku)));
-            else if (akku >= 0 && akku <= 5) z.add(new Ruhe.Zeile(getString(R.string.very_low_battery, akku)));
-            else if (akku >= 0 && akku <= 10) z.add(new Ruhe.Zeile(getString(R.string.low_battery, akku)));
+            else if (akku >= 0 && akku <= 5) z.add(Math.min(2, z.size()), new Ruhe.Zeile(getString(R.string.very_low_battery, akku)));
+            else if (akku >= 0 && akku <= 10) z.add(Math.min(2, z.size()), new Ruhe.Zeile(getString(R.string.low_battery, akku)));
             if (z.size() < 3 && ((AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() != AudioManager.RINGER_MODE_NORMAL)
                 z.add(new Ruhe.Zeile(getString(R.string.silent_on))); // neu: es gibt keine Statusleiste
             if (!Punkt.MP02) ruhig(z, Punkt.ruheHinweise(Start.this)); // andere Telefone: die hohe Seite ruhig fuellen
@@ -880,10 +891,9 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         /** Andere Telefone: bis zu drei graue Zeilen unter der Uhr – naechster Wecker, Wetter jetzt (aus /sdcard/MP02/wetter.txt). */
         void ruhig(List<Ruhe.Zeile> z, int stufe) {
             if (stufe >= 1 && z.size() < 3) {
-                AlarmManager.AlarmClockInfo w = null;
-                try { w = ((AlarmManager) getSystemService(ALARM_SERVICE)).getNextAlarmClock(); } catch (Exception ignored) { }
-                if (w != null && w.getTriggerTime() - System.currentTimeMillis() < 24 * 3600000L)
-                    z.add(Ruhe.Zeile.wecker(zeit(new Date(w.getTriggerTime())))); // wie Punkts Statusmenue: Glocke, dann die Weckzeit
+                long w = de.schlenstedt.mp02.ui.Weckzeit.lesen(Start.this).wecker;
+                if (w > 0 && w - System.currentTimeMillis() < 24 * 3600000L)
+                    z.add(Ruhe.Zeile.wecker(zeit(new Date(w)))); // wie Punkts Statusmenue: Glocke, dann die Weckzeit
             }
             if (stufe == 3 && z.size() < 4) { // Weltuhr: je Ort eine Zeile („Tokio 22:54“), bis vier Zeilen voll sind
                 List<String> b = new ArrayList<>();

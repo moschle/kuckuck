@@ -4,7 +4,7 @@
 
 Auch auf dem Telefon: App **Helfer › Tastenkürzel**. Gilt für die eigenen Apps von kuckuck (Startbildschirm, Telefon, Kontakte, Nachrichten, Wecker, Notizen ersetzen Punkts Apps).
 
-**Überall gleich:** Punkt = öffnen/bestätigen bzw. Menü · Zurück = eine Ebene hoch · # = neu bzw. suchen · * = neu laden/abgleichen · Löschen: 0 zweimal, in Nachrichten und Notizen 0 bzw. Menü „Löschen“, in Kontakten, Wecker und Kalender nur das Menü. Gefragt wird vorher; was zuerst steht (Ja oder Nein), ist wie bei Punkt je nach Frage verschieden. Ohne Rückfrage gehen nur ein einzelner Wecker, ein einzelner Eintrag der Anrufliste und eine noch nie gespeicherte Notiz.
+**Überall gleich:** Punkt = öffnen/bestätigen bzw. Menü · Zurück = eine Ebene hoch · # = neu bzw. suchen · * = neu laden/abgleichen · Löschen: 0, in der Karte 0 zweimal, in Nachrichten und Notizen 0 bzw. Menü „Löschen“, in Kontakten, Wecker und Kalender nur das Menü. Gefragt wird vorher; was zuerst steht (Ja oder Nein), ist wie bei Punkt je nach Frage verschieden. Ohne Rückfrage gehen nur ein einzelner Wecker, ein einzelner Eintrag der Anrufliste und eine noch nie gespeicherte Notiz.
 
 ## Ersteinrichtung
 Startet nach dem Aufspielen einmal von selbst (danach: Menü › **Ersteinrichtung**). Zehn Schritte, jeder öffnet die vorhandene Stelle: Zeitzone und Uhrzeit · WLAN · Zuhause (Karten: Adresse eintippen, Punkt sucht, 0 speichert) · Wetter-Orte · Kalender (Apple-ID und App-Passwort) · Kontakte- und Kalender-Abgleich (DAVx5, falls installiert) · Kurzwahl · Wecker und Schlafenszeit · Anki (AnkiWeb-Anmeldung, falls installiert) · Farben.
@@ -115,14 +115,14 @@ hoch/runter Tag · 2/8 Woche · 1/3 Monat · 0 heute · Punkt Tag öffnen · Pun
 Im Formular: hoch/runter wechselt das Feld, Punkt geht weiter bzw. schaltet Erinnerung und Kalender durch, die Annehmen-Taste speichert. Datum als 2412 oder 24.12., Zeit als 1430; Beginn leer = ganztägig, mit Uhrzeit schlägt es 15 min Erinnerung vor. Eine Notiz zum Termin wird angezeigt und bleibt beim Ändern erhalten, schreiben lässt sie sich hier nicht. Speichern braucht eine Verbindung, ohne sie bleibt das Formular mit allen Eingaben stehen. Serientermine, Termine mit Gästen und schreibgeschützte Kalender sind nur zum Ansehen: bitte am iPhone ändern.
 
 ## Listen
-Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 zweimal Erledigtes entfernen · * neu laden
+Punkt öffnen bzw. abhaken · # neuer Eintrag · 0 Erledigtes entfernen · * neu laden
 
 ## Anki
 Die Liste zeigt nur die obersten Stapel, rechts die Zahl der Karten für heute. Punkt lernt einen Stapel. Hat er Unterstapel, öffnet Punkt seine Seite: „Alle zusammen“ lernt alles darin, darunter stehen die einzelnen Unterstapel; Zurück führt eine Ebene höher. Stapel namens „Archiv“ oder „Archive“ werden nicht angezeigt, an ihnen ändert sich nichts.
 Punkt lernen bzw. Antwort zeigen · 1–4 nochmal/schwer/gut/leicht · * mit AnkiWeb abgleichen
 
 ## Fokus
-Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zurück: Liste, Timer läuft weiter
+Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 beenden · Zurück: Liste, Timer läuft weiter
 **Klangräume** (H): Punkt Klang spielen/stoppen · 4/6 Schlaf-Timer aus/15/30/45/60 min · 0 ausblenden und stoppen · Zurück: Liste, Klang läuft weiter. Eigene Klänge (ogg/mp3/m4a, z. B. Feldaufnahmen) nach `/sdcard/Klangraeume` legen.
 
 ## Wecker
@@ -137,7 +137,7 @@ Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 zweimal beenden · Zu
 1/3 Ort wechseln · 0 Wetter hier · * neu laden
 
 ## Tickets und Codes
-Punkt: Ticket groß und hell · 0 zweimal entfernen · neue Tickets (.pkpass, PDF, Bildschirmfoto) bzw. Codes (codes.txt) in den Download-Ordner legen
+Punkt: Ticket groß und hell · 0 entfernen · neue Tickets (.pkpass, PDF, Bildschirmfoto) bzw. Codes (codes.txt) in den Download-Ordner legen
 
 Bahntickets aus Mails (nur mit eigenem Server): Der Server sucht im Postfach nach Fahrkarten der Bahn, sobald die App fragt, also beim Öffnen, bei „Neue Tickets holen“ und viermal am Tag. Er liest nur, die Mails bleiben ungelesen. Andere Tickets, die BahnCard oder das Deutschlandticket: PDF oder Bildschirmfoto an sich selbst mailen, Betreff nur „MP02“. Auf dem Telefon liegt kein Mailzugang.
 
@@ -153,4 +153,4 @@ BahnCard 25/50: das Ersatzdokument (PDF) aus dem Kundenkonto auf bahn.de dorthin
 Punkt senden · hoch/runter blättern · # neue Frage
 
 ## Diktat
-Punkt aufnehmen bzw. abspielen · Punkt beendet · 5 Pause/weiter · 4/6 10 s zurück/vor · 0 zweimal löschen · Dateien in „Sprachnotizen“ (per USB am Mac)
+Punkt aufnehmen bzw. abspielen · Punkt beendet · 5 Pause/weiter · 4/6 10 s zurück/vor · 0 löschen · Dateien in „Sprachnotizen“ (per USB am Mac)
