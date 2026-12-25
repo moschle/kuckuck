@@ -110,6 +110,19 @@ machen“ im Assistenten.
 - [ ] `release/bauen.sh` → Paket enthält 19 Apps (+ AnkiDroid, falls `ANKIDROID_APK` gesetzt), apps.txt, gemeinsam.sh; `installer.sh` aus dem entpackten Paket läuft durch
 - [ ] `release/deinstallieren.sh`: danach Punkts Startbildschirm, Telefon, SMS wieder da und Standard
 
+## Aktualisieren am MP02 (vor dem Release, etwa 10 Minuten)
+Vorbereitung am Rechner: dieses Paket normal aufspielen. Dann in einem Probe-Release mit höherer Nummer (oder einem Testbau mit eigener `Ausgabe.QUELLE`) zwei, drei Apps und den Helfer leicht ändern, `release/liste.sh` erzeugt die Dateien.
+- [ ] Taste hoch: „kuckuck … ist da“, darunter „Aktualisieren“, Punkt öffnet die App
+- [ ] Laden: Punkte füllen sich, Zurück bricht ab, danach ist nichts verändert
+- [ ] Androids Nachfrage erscheint, **die Auswahl steht auf „Installieren“**, die Punkt-Taste bestätigt, ohne Rechts-Taste
+- [ ] Zurück in der Nachfrage: „Bei … angehalten“, noch einmal macht bei dieser App weiter
+- [ ] Suchen und Laden gehen wirklich über GitHub und seinen Dateiserver (Android 8.1 kann kein TLS 1.3 und hat alte Zertifikate)
+- [ ] Nach dem Helfer kommt die nächste Nachfrage wieder mit der richtigen Auswahl; Zeit messen, sein Dienst muss binnen 16 Sekunden wieder da sein
+- [ ] Karte mit aufspielen und die Zeit messen: nach 45 Sekunden steht da „Android spielt noch auf“, erst nach 5 Minuten bricht die App ab
+- [ ] Am Ende „… ist aufgespielt“, der Hinweis im Statusmenü ist weg
+- [ ] Danach noch da: Notizen, Wecker, Kalender-Zugang, Standard-Apps, Tastatur; Annehmen-Taste und Schnellzugriff gehen
+- [ ] Telefon neu starten, noch einmal kurz prüfen; Akku fällt über Nacht nicht stärker als sonst
+
 ## Weitere Prüfpunkte
 - [ ] Karten (Bus und Bahn): „Mein Standort“ einmal draußen testen (wie lange braucht die erste Ortung ohne Google-Dienste?)
 - [ ] Helfer-App: Ruhemodus „nur Favoriten“ testen (Anruf von Nicht-Favorit bleibt still, zweiter Anruf binnen 15 min klingelt)

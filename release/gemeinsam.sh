@@ -109,6 +109,8 @@ rechte_vergeben() {
   fi
   #    Wecker: darf klingelnd auf den Bildschirm, auch wenn das Telefon schlaeft (ab Android 10 sonst gesperrt)
   adb shell appops set "$P.wecker" SYSTEM_ALERT_WINDOW allow </dev/null >/dev/null 2>&1
+  #    Aktualisieren: darf Android neue Fassungen vorlegen; bestaetigt wird jede App am Telefon
+  adb shell appops set "$P.aktualisieren" REQUEST_INSTALL_PACKAGES allow </dev/null >/dev/null 2>&1
   # 4. Chat: von der Akku-Optimierung ausnehmen, damit die offene Leitung im Hintergrund laufen darf (sie schlaeft
   #    zwischen den Nachrichten; ohne Ausnahme bleibt es beim Nachschauen alle 15 min)
   adb shell dumpsys deviceidle whitelist "+$P.chat" </dev/null >/dev/null 2>&1

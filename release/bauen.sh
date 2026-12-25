@@ -26,6 +26,7 @@ mkdir -p "$D/tools" && cp vdexExtractor/bin/vdexExtractor vdexExtractor/LICENSE 
 cp "release/MP02 einrichten.command" "release/MP02 retten.command" "release/MP02 entsperren.command" "$D/"; cp lk2nd-mp02.img "$D/lk2nd.img"; cp "release/Zugang eingeben.command" "release/Am Mac tippen.command" "$D/"
 # Selbstpruefung: jede App der Liste liegt im Paket
 for a in $(namen release); do [ -s "$D/apps/$a.apk" ] || { echo "FEHLT im Paket: $a"; exit 1; }; done
+bash release/liste.sh "$V" "$D/apps" "release/dist/aktualisieren-$V"   # einzelne Apps und Liste fuer „Aktualisieren“ am Telefon
 cp release/LIESMICH.txt release/README.txt release/LICENSES.txt "$D/"
 cp tools/emoji/OFL.txt "$D/LICENSE-OFL.txt"
 # adb/fastboot (Apache-2.0, siehe LICENSES.txt) beilegen, damit der Assistent ohne Homebrew auskommt
@@ -40,6 +41,7 @@ if command -v osacompile >/dev/null; then
 else echo "Hinweis: osacompile fehlt (kein Mac) – Paket ohne Fenster-Assistent."; fi
 (cd release/dist && rm -f mp02-rebirth-$V.zip && zip -qr mp02-rebirth-$V.zip mp02-rebirth-$V && shasum -a 256 mp02-rebirth-$V.zip > mp02-rebirth-$V.zip.sha256)
 echo "OK release/dist/mp02-rebirth-$V.zip"
+echo "OK release/dist/aktualisieren-$V/ (alle Dateien darin einzeln ans GitHub-Release v$V haengen, sonst finden die Telefone nichts)"
 # Website-Paket: aktuelles Release neben die Seite legen (site/download/mp02-rebirth.zip) und alles als ZIP zum Hochladen
 mkdir -p site/download && cp release/dist/mp02-rebirth-$V.zip site/download/mp02-rebirth.zip
 (rm -f release/dist/mp02-website.zip && zip -qr release/dist/mp02-website.zip site)
