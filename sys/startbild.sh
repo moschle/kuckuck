@@ -34,6 +34,6 @@ E
 # Pruefen statt hoffen: zuruecklesen (debugfs meldet ein misslungenes Schreiben nicht ueber den Rueckgabewert)
 debugfs -R "dump $P $T/probe.zip" "$IMG" >/dev/null 2>&1 || true
 cmp -s "$ZIP" "$T/probe.zip" || { echo "Startbild im Abbild stimmt nicht – NICHT aufspielen"; exit 1; }
-debugfs -R "ea_list $P" "$IMG" 2>/dev/null | grep -q 'system_file' || { echo "SELinux-Etikett fehlt – NICHT aufspielen"; exit 1; }
+debugfs -R "ea_list $P" "$IMG" 2>/dev/null | grep 'system_file' >/dev/null || { echo "SELinux-Etikett fehlt – NICHT aufspielen"; exit 1; }
 e2fsck -fn "$IMG" >/dev/null 2>&1 || { echo "Abbild beschaedigt – NICHT aufspielen"; exit 1; }
 echo "OK Startbild in $IMG (Ton: $TON)"

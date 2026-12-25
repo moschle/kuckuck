@@ -289,6 +289,21 @@ while :; do
          "The bootloader refuses lk2nd (“unlock device to use this command”): lock 2 has to be opened."
   fi
 
+  # In diesem Lauf schon versucht und trotzdem zu: hier Schluss, vor jeder weiteren Frage. Ein zweiter Versuch loescht nur noch einmal.
+  if [ "$S1" = zu ] && [ "$V1" -gt 0 ]; then
+    fastboot_diagnose; fastboot reboot >/dev/null 2>&1
+    tx "  Firmware: $VER" "  Firmware: $VER"
+    stopp "$(tx "Der Bootloader hat das Entsperren angenommen, Schloss 1 ist aber noch zu. Das Telefon wurde dabei vermutlich geloescht. Aufgespielt wurde nichts, das Telefon startet neu." \
+               "The bootloader accepted the unlock, but lock 1 is still closed. The phone was probably erased by this. Nothing was flashed, the phone is restarting.")" \
+      "$(tx "Bitte NICHT noch einmal versuchen: Das loescht das Telefon vermutlich wieder, ohne das Schloss zu oeffnen." \
+            "Please do NOT try again: it will probably erase the phone once more without opening the lock.")" \
+      "$(tx "Ausgabe oben kopieren und melden, vor allem die Firmware: https://github.com/moschle/kuckuck/issues" \
+            "Copy the output above and report it, above all the firmware: https://github.com/moschle/kuckuck/issues")"
+  fi
+  if [ "$S1" = offen ] && [ "$V2" -gt 0 ]; then
+    fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Der Bootloader verweigert lk2nd auch nach dem Oeffnen von Schloss 2. Nichts aufgespielt, das Telefon startet neu." "The bootloader still refuses lk2nd after opening lock 2. Nothing was flashed, the phone is restarting.")" "$(nochmal)" "$(melden)"
+  fi
+
   # Ein Schloss muss auf: das geht nur mit eingeschalteter OEM-Entsperrung
   case "$ENTSPERR_STATUS" in
     ja) ;;
@@ -332,11 +347,11 @@ while :; do
   fi
 
   if [ "$S1" = zu ]; then
-    V1=$((V1+1)); [ "$V1" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Schloss 1 ist nach dem Entsperren noch zu. Das Telefon wurde dabei geloescht, aufgespielt wurde nichts, das Telefon startet neu." "Lock 1 is still closed after unlocking. The phone was erased by this, nothing was flashed, the phone is restarting.")" "$(nochmal)" "$(melden)"; }
+    V1=$((V1+1))
     tx "  Oeffne Schloss 1 …" "  Opening lock 1 …"
     schloss_oeffnen unlock
   else
-    V2=$((V2+1)); [ "$V2" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Der Bootloader verweigert lk2nd auch nach dem Oeffnen von Schloss 2. Nichts aufgespielt, das Telefon startet neu." "The bootloader still refuses lk2nd after opening lock 2. Nothing was flashed, the phone is restarting.")" "$(nochmal)" "$(melden)"; }
+    V2=$((V2+1))
     tx "  Oeffne Schloss 2 („critical“) …" "  Opening lock 2 (“critical”) …"
     schloss_oeffnen unlock_critical
   fi
