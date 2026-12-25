@@ -112,6 +112,8 @@ on einrichtung()
 
 	schritt(8, my tx("Fertig", "Done"))
 	shq("rm -f " & quoted form of fortschrittDatei())
+	-- Wie installer.sh: die aufgespielte Version ins Telefon, sonst meldet das Statusmenü nie eine neue Fassung
+	shq("cd " & quoted form of paketOrdner & " && [ -f VERSION ] && ta shell settings put global mp02_version \"$(cat VERSION)\"")
 	set zusatz to ""
 	if (count of notizen) > 0 then set zusatz to linefeed & linefeed & my tx("Hinweise:", "Notes:") & linefeed & zeilen(notizen)
 	if startUmgestellt then
