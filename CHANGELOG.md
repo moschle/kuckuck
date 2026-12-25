@@ -20,6 +20,10 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **Fixed – airplane mode (MP02):** The entry in the status menu only opened Punkt's connectivity page. Now it switches: Helper operates Punkt's own page and covers it meanwhile. For this, Helper may now read screen content; it does so only during those seconds and only on Punkt's settings page. Without Helper, during a call and on other phones the page still opens.
+- **Fixed – home screen:** If a network was selected by hand and is not available, Android beeps again and again. We did not show the message, so you only heard the sound. It is now among the notifications and opens the network selection.
+- **New – home screen:** If the SIM PIN is still missing, it says so. The home screen also notices when the card is swapped while the phone is on.
+- **New (MP02, system image):** `sys/simkarte.sh` stops Punkt's lock screen from asking for the PIN of a card that is no longer in the phone. **Not yet run on any device.**
 - **Fixed – navigation, all apps:** A held key only goes one level further and no longer answers a question by itself. Back goes one level up, to the entry you came from, also between two apps. The selection stays put when a list reloads. A message disappears with the next key press. Lists, Codes, Tickets, Voice notes and Focus ask once with No and Yes before deleting or ending, instead of requiring a second 0.
 - **Changed – confirmations, all apps:** Where “Yes” deletes or discards something, “No” now always comes first. Punkt does this differently from app to app.
 - **Changed – home screen:** While a call is in progress it says “In call”; Back takes you there. A timer reads “Timer until 15:47” and appears next to the alarm.

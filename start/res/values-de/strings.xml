@@ -56,6 +56,7 @@
     <string name="low_battery">Niedriger Akku (%1$d%%)</string>
     <string name="airplane_mode">Flugzeugmodus</string>
     <string name="no_sim">Keine SIM</string>
+    <string name="sim_locked">SIM-PIN fehlt: Bildschirm aus, an</string>
     <string name="no_service">Kein Dienst</string>
     <string name="no_signal">Kein Signal</string>
     <string name="new_version">kuckuck %1$s ist da</string>
