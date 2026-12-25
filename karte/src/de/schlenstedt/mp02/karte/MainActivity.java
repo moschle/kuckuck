@@ -71,7 +71,7 @@ import org.json.JSONObject;
  * Zu Fuss unterwegs dreht sich die Karte in Gehrichtung und rueckt naeher heran, der Standort steht im unteren Drittel.
  * GPS laeuft nur, solange die App im Vordergrund ist; nichts im Hintergrund.
  * Tasten Karte: Pfeile verschieben · 1/3 kleiner/groesser · 5 bzw. * zu mir · # suchen (Orte und Haltestellen) ·
- * 2 Haltestellen (Favoriten, in der Naehe) · 0 nach Hause (mit Weg: zweimal = loeschen) · 7 zu Fuss / Bus und Bahn ·
+ * 2 Haltestellen (Favoriten, in der Naehe) · 0 nach Hause (mit Weg: loeschen) · 7 zu Fuss / Bus und Bahn ·
  * mit Verbindung: 4/6 frueher/spaeter, 5 Rueckfahrt, Punkt Abschnitte · mit Fussweg: Punkt Schritte.
  * Kacheln: ein Lade-Thread, neueste Anfrage zuerst, begrenzte Warteschlange; nicht mehr sichtbare Kacheln werden
  * uebersprungen, fehlgeschlagene erst nach einer Pause (1 min, dann laenger) erneut versucht.
@@ -83,7 +83,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     static final String UA = "MP02Rebirth/0.2 (+https://moritzschlenstedt.de)";
     static final String ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/%s/MapServer/tile/%d/%d/%d";
     static final String API = "https://api.transitous.org/api/";
-    static final int KARTE = 0, SUCHE = 1, TREFFER = 2, MENUE = 3, WEG = 4, FAHRTEN = 5, ABSCHNITTE = 6, TAFEL = 7, FAVORITEN = 8, GEBIETE = 9;
+    static final int KARTE = 0, SUCHE = 1, TREFFER = 2, MENUE = 3, WEG = 4, FAHRTEN = 5, ABSCHNITTE = 6, TAFEL = 7, FAVORITEN = 8, GEBIETE = 9, FRAGE = 10;
     static final int ZU_FUSS = 1, MIT_BAHN = 2, ABFAHRTEN = 3, ALS_ZUHAUSE = 4, ZUM_WEG = 5, ZUM_ANFANG = 6; // Eintraege im Menue eines Treffers
     static final int BLASS = 0x55ffffff;
 
@@ -99,7 +99,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     int schritt, selWeg;
     Fuehrung fuehrung; // wie weit man auf dem Fussweg schon ist
     long letzteNeuberechnung;
-    boolean ladeWeg, loeschen, gpsMeldung;
+    boolean ladeWeg, gpsMeldung;
     volatile boolean zu; // Activity beendet: nichts mehr starten
     String meldung = "";
     Runnable ortungAus; // laufende Ortung abbrechen
@@ -113,10 +113,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     List<Laden.Gebiet> gebiete;  // alle ladbaren Karten, beim ersten Oeffnen gelesen
     String ordner;               // geoeffneter Erdteil; null = erste Seite
     int selGebiet, selOrdner;
-    boolean loeschenKarte;
     String wegeText;    // Suchtext fuer die Zeile „Wanderwege“ in den Treffern; null = keine Zeile
     List<Ort> ohneWege; // die Liste zeigt Wanderwege: die Treffer davor, fuer Zurueck
-    boolean letzte, loeschenZiel; // die Treffer sind die letzten Ziele; 0 zweimal entfernt eines
+    boolean letzte; // die Treffer sind die letzten Ziele; 0 entfernt eines, nach Rueckfrage
+    Runnable nachJa; int vorFrage; // Rueckfrage: was Ja tut und wohin Nein fuehrt
     // Bus und Bahn
     Ort von, nach;
     long ankunft; // aus dem Kalender: Beginn des Termins (sonst 0 = ab jetzt)
@@ -136,7 +136,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     // Haltestellen und Tafel
     final List<Ort> favs = new ArrayList<>();
     int selFav, scroll, tafelZurueck = FAVORITEN;
-    boolean loeschenFav, ladeTafel;
+    boolean ladeTafel;
     Ort tafelHalt;
     final List<Dep> deps = new ArrayList<>();
     long tafelVersuch, tafelVon; // letzter Abruf; von wann die Abfahrten sind
@@ -269,7 +269,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             i.removeExtra("zuhause");
             einrichtung = true;
             zeige(SUCHE);
-            liste.status(getString(R.string.setup_home_hint));
         } else { holeFahrt(); holeWeg(); }
     }
 
@@ -431,7 +430,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         karte.setVisibility(m == KARTE ? View.VISIBLE : View.GONE);
         liste.setVisibility(m == KARTE ? View.GONE : View.VISIBLE);
         liste.hint = ""; liste.status("");
-        loeschen = false; loeschenFav = false; loeschenZiel = false; loeschenKarte = false;
         if (m == SUCHE) {
             liste.set(sucheZeilen(), 0);
             eingabe.requestFocus();
@@ -443,13 +441,23 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         karte.invalidate();
     }
 
+    /** Rueckfrage wie in den anderen Apps: Nein ist gewaehlt, Ja darunter. Danach steht wieder die Ansicht von vorher. */
+    void frage(int text, Runnable ja) {
+        vorFrage = modus; nachJa = ja;
+        zeige(FRAGE);
+        liste.fragen(getString(text), null, null);
+    }
+
+    void entfernt() { liste.status(getString(R.string.removed)); }
+
     /** Unter dem leeren Suchfeld stehen die letzten Ziele; runter fuehrt hinein. */
     List<Punkt.Item> sucheZeilen() {
         List<Punkt.Item> it = new ArrayList<>();
-        if (einrichtung || eingabe.length() > 0) return it;
+        if (eingabe.length() > 0) return it;
         Punkt.Item feld = new Punkt.Item("");
         feld.feld = true;
         it.add(feld);
+        if (einrichtung) { it.add(new Punkt.Item(getString(R.string.setup_home_hint))); return it; }
         for (Ort o : ziele) it.add(new Punkt.Item(o.name, o.sub, o));
         it.add(new Punkt.Item(getString(R.string.maps_offline), null, KARTEN));
         return it;
@@ -1579,7 +1587,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         gebieteAuffrischen();
     }
 
-    /** 0 zweimal: Laden abbrechen oder die Datei vom Telefon nehmen. */
+    /** 0: Laden abbrechen oder die Datei vom Telefon nehmen. */
     void gebietEntfernen(Object t) {
         String pfad = null; File datei = t instanceof File ? (File) t : null;
         if (t instanceof Laden.Gebiet) {
@@ -1588,12 +1596,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             if (pfad == null) for (File f : karten()) if (kartenName(f).equals(g.name)) datei = f;
         }
         if (pfad == null && datei == null) return;
-        if (!loeschenKarte) { loeschenKarte = true; liste.status(getString(R.string.press_0_again_remove)); return; }
-        loeschenKarte = false;
-        if (pfad != null) Laden.weg(this, pfad);
-        else { datei.delete(); kachelPool.execute(offline::neuSuchen); }
-        gebieteAuffrischen();
-        liste.status(getString(R.string.removed));
+        final String p = pfad; final File d = datei;
+        frage(p != null ? R.string.cancel_loading_q : R.string.remove_map_q, () -> {
+            if (p != null) Laden.weg(this, p);
+            else { d.delete(); kachelPool.execute(offline::neuSuchen); }
+            fuelle(); entfernt();
+        });
     }
 
     // ---------- Haltestellen (Favoriten) und Tafel ----------
@@ -1936,7 +1944,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             return super.onKeyDown(c, e);
         }
         if (modus != KARTE) { // Listen
-            if (c != KeyEvent.KEYCODE_0) loeschenFav = loeschenZiel = loeschenKarte = false;
+            if (modus == FRAGE) {
+                boolean ja = punkt && liste.selected() == 1;
+                if (c == KeyEvent.KEYCODE_DPAD_UP) liste.move(-1);
+                else if (c == KeyEvent.KEYCODE_DPAD_DOWN) liste.move(1);
+                else if (punkt || c == KeyEvent.KEYCODE_BACK) { Runnable r = nachJa; nachJa = null; zeige(vorFrage); if (ja && r != null) r.run(); }
+                else return super.onKeyDown(c, e);
+                return true;
+            }
             switch (c) {
                 case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); merkeAuswahl(); return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); merkeAuswahl(); return true;
@@ -1956,13 +1971,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             }
             if (punkt) { zeileGewaehlt(); return true; }
             if (modus == TREFFER && letzte && c == KeyEvent.KEYCODE_0) {
-                int s = liste.selected();
+                final int s = liste.selected();
                 if (s < 0 || s >= ziele.size()) return true;
-                if (!loeschenZiel) { loeschenZiel = true; liste.status(getString(R.string.press_0_again_remove)); return true; }
-                loeschenZiel = false;
-                ziele.remove(s); schreibeOrte("ziele", ziele); raeumeWege();
-                treffer.clear(); treffer.addAll(ziele); selTreffer = Math.min(s, ziele.size());
-                fuelle(); liste.status(getString(R.string.removed));
+                frage(R.string.remove_recent_q, () -> {
+                    ziele.remove(s); schreibeOrte("ziele", ziele); raeumeWege();
+                    treffer.clear(); treffer.addAll(ziele); selTreffer = Math.min(s, ziele.size());
+                    fuelle(); entfernt();
+                });
                 return true;
             }
             if (modus == TREFFER && c == KeyEvent.KEYCODE_0) { // Kuerzel: Treffer gleich als Zuhause speichern
@@ -1972,13 +1987,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             }
             if (modus == GEBIETE && c == KeyEvent.KEYCODE_0) { Punkt.Item it = liste.current(); if (it != null) gebietEntfernen(it.tag); return true; }
             if (modus == FAVORITEN && c == KeyEvent.KEYCODE_0) {
-                int s = liste.selected();
-                if (s > 0 && s <= favs.size()) {
-                    if (loeschenFav) {
-                        favs.remove(s - 1); schreibeFavs(); loeschenFav = false;
-                        selFav = Math.max(0, s - 1); fuelle(); liste.status(getString(R.string.removed));
-                    } else { loeschenFav = true; liste.status(getString(R.string.press_0_again_remove)); }
-                }
+                final int s = liste.selected();
+                if (s > 0 && s <= favs.size()) frage(R.string.remove_stop_q, () -> {
+                    favs.remove(s - 1); schreibeFavs();
+                    selFav = Math.max(0, s - 1); fuelle(); entfernt();
+                });
                 return true;
             }
             if (modus == FAHRTEN) {
@@ -1994,7 +2007,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         // Karte
         double d = 80;
         boolean mitFahrt = fahrt != null;
-        if (c != KeyEvent.KEYCODE_0 && loeschen) { loeschen = false; if (meldung.equals(getString(R.string.press_0_again_delete))) meldung = ""; }
         switch (c) {
             case KeyEvent.KEYCODE_DPAD_UP:   // mit Verbindung: Etappen zurueck bis zur Totale; sonst verschieben
                 if (mitFahrt) { etappe(gezeigt <= -2 ? -1 : gezeigt - 1); return true; }
@@ -2021,13 +2033,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 if (ziel != null) { Ort o = ziel; if (oev) mitBahn(o, 0); else zuFuss(o); }
                 kurz(getString(oev ? R.string.mode_now_transit : R.string.mode_now_walk));
                 return true;
-            case KeyEvent.KEYCODE_0: // ohne Ziel: nach Hause; mit Ziel: loeschen wie ueberall mit 0 zweimal
+            case KeyEvent.KEYCODE_0: // ohne Ziel: nach Hause; mit Ziel: loeschen, nach Rueckfrage
                 boolean nurWeg = ziel == null && route.isEmpty() && fahrt == null;   // erst das Ziel, dann der Wanderweg
                 if (nurWeg && wander == null) { nachHause(); return true; }
-                if (!loeschen) { loeschen = true; h.removeCallbacks(meldungWeg); meldung = getString(R.string.press_0_again_delete); karte.invalidate(); return true; }
-                loeschen = false; meldung = "";
-                if (nurWeg) wegWeg(); else zielLoeschen();
-                karte.invalidate(); return true;
+                frage(R.string.delete_route_q, () -> { if (nurWeg) wegWeg(); else zielLoeschen(); karte.invalidate(); });
+                return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (fahrt != null) { selAbschnitt = Math.min(gezeigt >= 0 ? gezeigt : abschnitt, fahrt.legs.size() - 1) + (kaufbar() ? 1 : 0); zeige(ABSCHNITTE); }
                 else if (!schritte.isEmpty()) { selWeg = schritt; zeige(WEG); }
@@ -2174,11 +2184,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         float px(double lo, double w, double ox) { return (float) (lonX(lo, w) - ox); }
         float py(double la, double w, double oy) { return (float) (latY(la, w) - oy); }
 
-        /** Was im Feld steht: eine Rueckfrage oder Meldung allein, sonst das Naechste der Verbindung oder des Fusswegs. */
+        /** Was im Feld steht: eine Meldung allein, sonst das Naechste der Verbindung oder des Fusswegs. */
         void feld() {
             gross = klein = rechts = null; pfeil = 0;
             arbeitet = meldung.endsWith("…");
-            if (loeschen) { klein = meldung; return; }
             String kurzeMeldung = !arbeitet && !meldung.isEmpty() && meldung.equals(kurzText) ? meldung : null;   // steht 3 s, dann wieder die Fuehrung
             if (kurzeMeldung != null) { klein = kurzeMeldung; return; }
             if (fahrt != null && !fahrt.legs.isEmpty()) { fahrtFeld(); return; }
