@@ -283,6 +283,21 @@ on appsAufspielen()
 		end if
 		set apks to auswahl
 	end if
+	-- Wie installer.sh: mitgelieferte fremde APK fuer einen anderen Prozessor (AnkiDroid nur 32 Bit) gar nicht erst versuchen
+	if andere then
+		set passend to {}
+		repeat with a in apks
+			set d to contents of a
+			if gem("apk_passt " & quoted form of (paketOrdner & "/apps/" & d) & " || { [ -n \"$TEL_ABIS\" ] && echo passtnicht; }; true") contains "passtnicht" then
+				set hinweis to my tx("• Übersprungen: ", "• Skipped: ") & my anzeigeName(d) & my tx(" (für einen anderen Prozessor gebaut).", " (built for a different processor).")
+				if d is "0_ankidroid.apk" then set hinweis to hinweis & my tx(" Bitte selbst installieren (F-Droid oder Play Store); Anki von kuckuck nutzt es dann.", " Please install it yourself (F-Droid or Play Store); kuckuck's Anki then uses it.")
+				set end of notizen to hinweis
+			else
+				set end of passend to d
+			end if
+		end repeat
+		set apks to passend
+	end if
 	set anzahl to count of apks
 	if anzahl is 0 then error my tx("Im Ordner „apps“ liegen keine App-Dateien (.apk). Bitte das Paket neu entpacken.", "The “apps” folder contains no app files (.apk). Please unpack the package again.")
 
@@ -396,6 +411,7 @@ end neustartErklaeren
 
 on berechtigungen()
 	gem("rechte_vergeben >/dev/null 2>&1; true")
+	if andere then return -- der Tastendienst ist auf das MP02 zugeschnitten und bleibt auf anderen Telefonen aus
 	if shq("ta shell settings get secure accessibility_enabled | tr -d '\\r'") is not "1" then
 		set end of notizen to my tx("• Die Tastensteuerung ließ sich nicht automatisch einschalten (Assistent später erneut starten).", "• Key control could not be turned on automatically (start the assistant again later).")
 	end if
