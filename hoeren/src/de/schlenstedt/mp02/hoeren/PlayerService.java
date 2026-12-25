@@ -241,7 +241,7 @@ public class PlayerService extends Service {
         kapitelLesen(track, i);
         mp = new MediaPlayer();
         boolean stream = track.uris[i].startsWith("http");
-        if (stream && !netz()) { mp = null; error = getString(R.string.no_network); wantPlay = false; ende(); return; }   // sonst stuende da lange „Lädt“
+        if (stream && !netz()) { mp.release(); mp = null; error = getString(R.string.no_network); wantPlay = false; ende(); return; }   // sonst stuende da lange „Lädt“
         // With the holder (blockerStart(), msm8909 only) local files run via PCM, so the CPU must stay awake for them too.
         if (stream || halter) mp.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
         mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());

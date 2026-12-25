@@ -11,6 +11,7 @@
     <string name="new_entry">New entry</string>
     <string name="no_connection_no_access">No connection – access missing</string>
     <string name="saving">Saving …</string>
+    <string name="sent_later">Will be sent later</string>
     <string name="loading">Loading …</string>
     <string name="empty">empty</string>
     <string name="n_open">%1$d open</string>

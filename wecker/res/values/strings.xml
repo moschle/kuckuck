@@ -37,6 +37,7 @@
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="alarm">Alarm</string>
+    <string name="missed_alarm">Missed alarm</string>
     <string name="timer">Timer</string>
     <string name="stopwatch">Stopwatch</string>
     <string name="bedtime">Bedtime</string>

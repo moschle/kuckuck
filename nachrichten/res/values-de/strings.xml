@@ -51,6 +51,9 @@
     <string name="mms_not_shown">Bild- oder Gruppennachricht – kann hier nicht gezeigt werden.</string>
     <string name="unknown">Unbekannt</string>
     <string name="channel_messages">Nachrichten</string>
+    <string name="backup_title">SMS auf den eigenen Server</string>
+    <string name="backup_rejected">Es wird nichts abgelegt: der Server lehnt ab (%1$s)</string>
+    <string name="backup_no_chat">Es wird nichts abgelegt: Chat ist nicht eingerichtet</string>
     <string name="add_number">Nummer hinzufügen</string>
     <string name="search">Suchen</string>
     <string name="save">Speichern</string>

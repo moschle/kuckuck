@@ -49,7 +49,7 @@
     <string name="mode_ferry">Fähre</string>
     <string name="mode_train">Zug</string>
     <string name="direct">direkt</string>
-    <string name="transfers">%1$d× um</string>
+    <string name="transfers">%1$d×\u00A0um</string>
     <string name="cancelled">fällt aus</string>
     <string name="now">jetzt</string>
     <string name="as_of">Stand %1$s</string>
