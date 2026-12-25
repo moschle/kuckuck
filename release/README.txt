@@ -14,7 +14,8 @@ INSTALL_FAILED_NOT_SUPPORT). First unlock the bootloader, boot lk2nd and
 patch out the install gate in services.jar. Guide by remowashere:
 https://github.com/remowashere/punkt-mp02-gen1-unlock
 The assistant checks this at the start and stops if the gate is still active.
-Or let the package do it: in the Terminal run ./unlock.sh (./unlock.sh --help
+Or let the package do it: choose "Unlock now" when the assistant offers it,
+double-click "MP02 entsperren.command", or in the Terminal run ./unlock.sh (./unlock.sh --help
 explains every step first). It opens both bootloader locks, makes a backup,
 patches and tests. Use a data cable: a charge-only cable charges the phone,
 but the computer never sees it.
