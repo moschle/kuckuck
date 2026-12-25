@@ -342,7 +342,8 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
         Object vorher = anfang || jetzt == null ? "akku" : jetzt.tag; // Original: Fokus startet auf der Batterie
         int sel = 0;
         for (int i = 0; i < it.size(); i++) if (it.get(i).tag.equals(vorher)) sel = i;
-        liste.set(it, sel);
+        // Neue Werte (Empfang, Akku, WLAN) sind kein neuer Bildschirm: sonst schoebe sich das Menue nach dem Oeffnen mehrmals neu herein
+        if (anfang) liste.set(it, sel); else liste.auffrischen(it, sel);
         liste.grund = Punkt.SCHWARZ;   // status_menu.xml: schwarz
     }
 
@@ -436,7 +437,8 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
 
     /** Schalten darf nur das System: der Helfer bedient dafuer Punkts Seite (Flug). Ohne Helfer oder im Gespraech oeffnet sich die Seite selbst. */
     void flugUmschalten() {
-        if (imAnruf()) { einstellung("flug"); return; }
+        // nur das MP02 hat Punkts Seite; anderswo waere das Bild fuer die Nachricht an den Helfer auch zu gross
+        if (!Punkt.MP02 || imAnruf()) { einstellung("flug"); return; }
         sendOrderedBroadcast(new Intent("de.schlenstedt.mp02.helfer.FLUG").setPackage(HELFER).putExtra("an", !flugmodus()).putExtra("bild", bild()), null,
             new BroadcastReceiver() {
                 @Override public void onReceive(Context c, Intent i) { if (getResultCode() != RESULT_OK) einstellung("flug"); }

@@ -191,6 +191,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         long seit = s.getLong("since", 0);   // laufendes Atmen klopft gleich im neuen Tempo, die Zeit laeuft weiter
         Atem.start(this, rate);
         s.edit().putLong("since", seit).apply();
+        Atem.klopfen(this);
     }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {

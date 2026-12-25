@@ -197,6 +197,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override protected void onPause() {
         super.onPause();
         sichtbar = false;
+        h.removeCallbacks(nochmal);
         Melder.appOffen = false;
         if (modus == SCHREIBEN && raum != null) entwurf(raum, eingabe.getText().toString());
         if (rec != null) { behalten = aufnahmeHalten(); zeige(FADEN); }   // Anruf, dunkler Bildschirm: die Aufnahme bleibt liegen
@@ -214,7 +215,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (gw == null) { zeige(LEER); { String[] t = getString(R.string.not_set_up, Gw.DATEI).split("\n", 2); hinweis.set(java.util.Collections.singletonList(new Punkt.Item(t[0].replaceAll("\\.$", ""), t.length > 1 ? t[1] : null, null)), 0); } if (Gw.abgelehnt) { Gw.abgelehnt = false; melde(getString(R.string.access_file_rejected, Gw.DATEI)); } return; }
         if (Gw.abgelehnt) { Gw.abgelehnt = false; melde(getString(R.string.access_file_rejected, Gw.DATEI)); }
         if (modus == LEER) zeige(LISTE);
-        if (zeilen.current() == null) zeilen.set(java.util.Collections.singletonList(new Zeilen.Z(getString(R.string.loading), null, 0, false, null)), 0, -1);
+        if (zeilen.current() == null || raeume.length() == 0 && zeilen.current().tag == null) zeilen.set(java.util.Collections.singletonList(new Zeilen.Z(getString(R.string.loading), null, 0, false, null)), 0, -1);
         ladeListe();
         if (modus == FADEN || modus == SCHREIBEN) ladeFaden(false);
         if (warter == null) {
@@ -308,7 +309,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         return new SimpleDateFormat(Punkt.stunden(this, gleich ? "HH:mm" : "d MMM HH:mm"), Locale.getDefault()).format(new Date(ts));
     }
 
+    final Runnable nochmal = () -> { if (sichtbar) { ladeListe(); if (raum != null && nachrichten.isEmpty()) ladeFaden(false); } };
+
     void ladeListe() {
+        h.removeCallbacks(nochmal);
         final Gw g = gw;
         if (g == null) return;
         bg.execute(() -> {
@@ -320,7 +324,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     version = Math.max(version, o.optLong("version"));
                     zeigeListe();
                 });
-            } catch (Exception e) { runOnUiThread(() -> fehler(e)); }
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    fehler(e);
+                    h.removeCallbacks(nochmal);      // von selbst wieder versuchen: sonst bliebe „Keine Verbindung“ bis zur naechsten Nachricht stehen
+                    if (sichtbar) h.postDelayed(nochmal, 10000);
+                });
+            }
         });
     }
 

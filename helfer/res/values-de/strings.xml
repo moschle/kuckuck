@@ -54,7 +54,7 @@
     <string name="lock_sounds">Sperrtöne</string>
     <string name="backup_sms">SMS sichern</string>
     <string name="no_brightness_permission">Darf Helligkeit nicht ändern</string>
-    <string name="no_permission">Keine Berechtigung</string>
+    <string name="no_permission">Einmal den Installer ausführen</string>
     <string name="saving">Sichere …</string>
     <string name="backup_failed">Sichern nicht möglich</string>
     <string name="sms_server">SMS auf den eigenen Server</string>

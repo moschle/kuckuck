@@ -175,6 +175,15 @@ on systemSchritt()
 	activate
 	set antwort to button returned of (display dialog my tx("ACHTUNG – bitte genau lesen", "WARNING – please read carefully") & linefeed & linefeed & my tx("Das Aufspielen des Systems kann das Telefon unbrauchbar machen, wenn etwas schiefgeht.", "Flashing the system can make the phone unusable if something goes wrong.") & linefeed & linefeed & my tx("Nur fortfahren, wenn beides zutrifft:", "Only continue if both are true:") & linefeed & my tx("• Der Bootloader des Telefons ist entsperrt.", "• The phone's bootloader is unlocked.") & linefeed & my tx("• Du hast eine eigene Sicherung des alten Systems und weißt, wie du sie zurückspielst.", "• You have your own backup of the old system and know how to restore it.") & linefeed & linefeed & my tx("Das Telefon startet dabei mehrmals neu. Kabel nicht abziehen. Einzelheiten stehen in ANLEITUNG-SYSTEM.md.", "The phone restarts several times. Do not unplug the cable. Details are in ANLEITUNG-SYSTEM.md.") buttons {my tx("Abbrechen", "Cancel"), my tx("Ja, System aufspielen", "Yes, flash the system"), my tx("Überspringen", "Skip")} default button 3 cancel button 1 with title appTitel with icon caution)
 	if antwort is my tx("Überspringen", "Skip") then return
+	-- Dieselben Pruefungen wie installer.sh: eigene Sicherung vollstaendig, Akku, OEM-Entsperrung, richtiges lk2nd.img
+	set progress additional description to my tx("Sicherung und Akku werden geprüft …", "Checking the backup and the battery …")
+	try
+		sh("PATH=\"$(dirname \"$A\"):$PATH\" t 600 /bin/bash " & quoted form of (paketOrdner & "/flash_pruefen.sh"), 630)
+	on error meldung
+		activate
+		display dialog my tx("Vor dem Aufspielen ist etwas nicht in Ordnung. Es wurde nichts aufgespielt.", "Something is not right before flashing. Nothing was flashed.") & linefeed & linefeed & meldung buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon stop
+		error number -128
+	end try
 	-- Startbild von kuckuck (Eule, Schriftzug, Ruf) vor dem Aufspielen ins Abbild setzen
 	if gibtEs(paketOrdner & "/startbild.sh") and gibtEs(paketOrdner & "/bootanimation.zip") then
 		set progress additional description to my tx("Startbild wird eingesetzt …", "Adding the start screen …")
@@ -205,7 +214,7 @@ on systemSchritt()
 			set vorFehler to my tx("Das zweite Schloss des Bootloaders („critical“) ist noch zu. Ohne es startet dieses Telefon lk2nd nicht.", "The bootloader's second lock (“critical”) is still closed. This phone does not start lk2nd without it.") & linefeed & linefeed & my tx("Öffnen: „OEM-Entsperrung“ einschalten, dann im Terminal entsperren.sh (englisch: unlock.sh) starten. Es löscht das Telefon einmal.", "To open it: turn on “OEM unlocking”, then run unlock.sh in the Terminal. It erases the phone once.")
 		else
 			try
-				do shell script (vorspann() & "for i in $(seq 1 40); do t 5 \"$F\" getvar product 2>&1 | grep -q lk2nd && exit 0; sleep 1; done; exit 1")
+				do shell script (vorspann() & "for i in $(seq 1 40); do t 5 \"$F\" getvar product 2>&1 | grep lk2nd >/dev/null && exit 0; sleep 1; done; exit 1")
 			on error
 				set vorFehler to my tx("lk2nd ist nicht gestartet.", "lk2nd did not start.") & linefeed & linefeed & my tx("Antwort des Bootloaders:", "What the bootloader said:") & linefeed & antwort
 			end try
@@ -227,7 +236,7 @@ on systemSchritt()
 		sh("t 60 \"$F\" reboot", 90)
 	on error meldung
 		activate
-		display dialog my tx("Das Aufspielen des Systems ist fehlgeschlagen.", "Flashing the system failed.") & linefeed & linefeed & my tx("Spiele jetzt deine eigene Sicherung auf dem gleichen Weg zurück (siehe ANLEITUNG-SYSTEM.md). Der Assistent hört hier auf.", "Now restore your own backup the same way (see ANLEITUNG-SYSTEM.md). The assistant stops here.") & linefeed & linefeed & my tx("Technische Meldung:", "Technical message:") & linefeed & meldung buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon stop
+		display dialog my tx("Das Aufspielen des Systems ist fehlgeschlagen.", "Flashing the system failed.") & linefeed & linefeed & my tx("Telefon NICHT neu starten, Kabel stecken lassen. Jetzt im Terminal aus diesem Ordner starten: bash zurueck.sh. Das spielt deine Sicherung zurück und löscht alle Daten. Der Assistent hört hier auf.", "Do NOT restart the phone, leave the cable plugged in. Now run in the Terminal, from this folder: bash zurueck.sh. It restores your backup and erases all data. The assistant stops here.") & linefeed & linefeed & my tx("Technische Meldung:", "Technical message:") & linefeed & meldung buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon stop
 		error number -128
 	end try
 	set progress additional description to my tx("Warte auf den Neustart …", "Waiting for the restart …")
@@ -359,9 +368,19 @@ on sperreProbe(apks)
 end sperreProbe
 
 on sperreMelden()
+	-- Entsperren laeuft im Terminal: es fragt vor jedem Loeschen nach und fuehrt durch das Neueinrichten am Telefon.
+	set kannEntsperren to gibtEs(paketOrdner & "/MP02 entsperren.command")
+	set knopf to my tx("Anleitung öffnen", "Open guide")
+	if kannEntsperren then set knopf to my tx("Jetzt entsperren …", "Unlock now …")
 	activate
-	set antwort to button returned of (display dialog my tx("Dieses MP02 lässt noch keine eigenen Apps zu.", "This MP02 does not accept your own apps yet.") & linefeed & linefeed & my tx("Punkts Firmware sperrt das Aufspielen (Meldung INSTALL_FAILED_NOT_SUPPORT). Vorher muss das Telefon entsperrt werden: Bootloader entsperren, lk2nd, und die Installationssperre in services.jar aufheben.", "Punkt's firmware blocks installing (message INSTALL_FAILED_NOT_SUPPORT). The phone must be unlocked first: unlock the bootloader, lk2nd, and remove the install gate in services.jar.") & linefeed & linefeed & my tx("Die Anleitung dafür stammt von remowashere:", "The guide for this is by remowashere:") & linefeed & entsperrSeite & linefeed & linefeed & my tx("Danach den Assistenten erneut starten. Es wurde nichts verändert.", "Then start the assistant again. Nothing was changed.") buttons {my tx("Schließen", "Close"), my tx("Anleitung öffnen", "Open guide")} default button 2 with title appTitel with icon stop)
-	if antwort is my tx("Anleitung öffnen", "Open guide") then open location entsperrSeite
+	set antwort to button returned of (display dialog my tx("Dieses MP02 lässt noch keine eigenen Apps zu.", "This MP02 does not accept your own apps yet.") & linefeed & linefeed & my tx("Punkts Firmware sperrt das Aufspielen. Das Telefon muss einmal entsperrt werden. Das übernimmt ein Skript im Terminal: Es sichert dein System und hebt die Sperre auf.", "Punkt's firmware blocks installing. The phone has to be unlocked once. A script in the Terminal does that: it backs up your system and removes the block.") & linefeed & linefeed & my tx("ACHTUNG: Entsperren löscht alle Daten auf dem Telefon (Kontakte, Nachrichten, Fotos), manchmal zweimal. Vor dem Löschen wirst du noch einmal gefragt.", "WARNING: unlocking erases all data on the phone (contacts, messages, photos), sometimes twice. You are asked again before anything is erased.") & linefeed & linefeed & my tx("Danach den Assistenten erneut starten. Bisher wurden keine Apps aufgespielt.", "Then start the assistant again. No apps have been installed so far.") buttons {my tx("Schließen", "Close"), knopf} default button 1 with title appTitel with icon stop)
+	if antwort is knopf then
+		if kannEntsperren then
+			do shell script "xattr -dr com.apple.quarantine " & quoted form of (paketOrdner & "/tools") & " >/dev/null 2>&1; chmod +x " & quoted form of (paketOrdner & "/MP02 entsperren.command") & "; open " & quoted form of (paketOrdner & "/MP02 entsperren.command")
+		else
+			open location entsperrSeite
+		end if
+	end if
 	error number -128
 end sperreMelden
 
@@ -542,10 +561,12 @@ on rueckgaengig()
 		-- anderes Telefon: nur unsere eigenen Schalter löschen; Standard-Apps fallen beim Entfernen von selbst zurück
 		shq("ta shell " & quoted form of "settings delete global mp02_farbe; settings delete global mp02_tastenhilfe; settings delete global mp02_akzent; settings delete global mp02_ruhe_signal" & " >/dev/null 2>&1")
 	else
-		gem("punkt_einschalten >/dev/null 2>&1; true")
-		set b to "cmd package set-home-activity com.android.launcher3/.Launcher; telecom set-default-dialer com.android.dialer; settings put secure sms_default_application com.android.mms; settings put global mp02_farbe 0; settings put secure accessibility_display_inversion_enabled 0; settings delete secure enabled_accessibility_services; settings delete global mp02_tastenhilfe; settings delete global mp02_ruhe_signal; for d in 2 3 4 5 6 7 8 9; do settings delete global mp02_kurz$d; done; settings put global animator_duration_scale 1; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put system vibrate_when_ringing 0; settings put global low_power_trigger_level 15; settings put global low_power 0; settings put secure night_display_activated 0; settings put global zen_mode 0"
+		gem("punkt_einschalten >/dev/null 2>&1; wlancall_ausschalten >/dev/null 2>&1; true")
+		set b to "cmd package set-home-activity com.android.launcher3/.Launcher; telecom set-default-dialer com.android.dialer; settings put secure sms_default_application com.android.mms; settings put global mp02_farbe 0; settings put secure accessibility_display_inversion_enabled 0; settings delete secure enabled_accessibility_services; settings delete global mp02_tastenhilfe; settings delete global mp02_akzent; settings delete global mp02_ruhe_signal; for d in 2 3 4 5 6 7 8 9; do settings delete global mp02_kurz$d; done; settings put global animator_duration_scale 1; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put system vibrate_when_ringing 0; settings put global low_power_trigger_level 15; settings put global low_power 0; settings put secure night_display_activated 0; settings put global zen_mode 0"
 		shq("ta shell " & quoted form of b & " >/dev/null 2>&1")
 	end if
+	-- wie deinstallieren.sh: Zugriff des Startbildschirms auf Benachrichtigungen zurücknehmen (Einträge anderer Apps bleiben)
+	gem("meldungen_entziehen >/dev/null 2>&1; true")
 	set progress completed steps to 1
 
 	set i to 1

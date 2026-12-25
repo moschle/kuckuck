@@ -2,7 +2,7 @@
 
 Eigene Oberfläche im Punkt-Look für den DB Navigator: Fahrten, D-Ticket, BahnCard, Komfort Check-in, dazu der Kauf einer Verbindung aus Karten. Der DB Navigator läuft unverändert dahinter; `Dienst` (Bedienungshilfe) liest ihn aus und drückt.
 
-Vom Auftrag bis zum Verlassen liegt unser Fenster (`Karte`) ohne Unterbrechung vor dem DB Navigator. Der Bildschirm bleibt hochkant, wie ihn der DB Navigator haben will, unsere Seiten stehen gedreht darin. Von einer Fahrkarte scheint nur der Code selbst durch, mittig und ringsum weiß. Androids Bildschirmlupe bringt ihn auf 224 der 240 Pixel Breite (28 mm); er wird nie nachgezeichnet. OK wechselt zwischen dem Ticket einer Fahrt und der BahnCard, Hoch und Runter zeigen die Angaben.
+Vom Auftrag bis zum Verlassen liegt unser Fenster (`Karte`) ohne Unterbrechung vor dem DB Navigator. Der Bildschirm bleibt hochkant, wie ihn der DB Navigator haben will, unsere Seiten stehen gedreht darin. Von einer Fahrkarte scheint nur der Code selbst durch, mittig und ringsum weiß. Androids Bildschirmlupe bringt ihn auf 224 der 240 Pixel Breite (28 mm); er wird nie nachgezeichnet. Um das vergrößerte Bild malt Android einen orangeroten Rahmen; beim Verlassen bleibt unser Fenster schwarz davor und hält den Bildschirm hochkant, bis er weg ist. OK wechselt zwischen dem Ticket einer Fahrt und der BahnCard, Hoch und Runter zeigen die Angaben.
 
 ## Einrichten
 - DB Navigator installieren (Originalsignatur prüfen), dann `bahn/build.sh` und `einrichten.sh`; das schaltet die Bedienungshilfe zusätzlich zum Tastendienst des Helfers ein.

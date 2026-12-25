@@ -106,7 +106,7 @@ case "$x" in
     MITTENDRIN=retten.sh
     tx "  Loesche die Daten. Kabel nicht beruehren …" "  Erasing the data. Do not touch the cable …"
     # Nur loeschen, nicht formatieren: ein vom Rechner angelegtes f2fs laesst keinen Platz fuer die Verschluesselung.
-    fastboot erase userdata 2>&1 | grep -q OKAY || stopp "$(tx "Loeschen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen." \
+    case "$(fastboot erase userdata 2>&1)" in *OKAY*) true ;; *) false ;; esac || stopp "$(tx "Loeschen fehlgeschlagen. Telefon NICHT neu starten, Kabel stecken lassen." \
                                                               "Erase failed. Do NOT restart the phone, leave the cable plugged in.")" "$(nochmal)" "$(melden)"
     MITTENDRIN=
     tx "  ok: userdata geloescht" "  ok: userdata erased"; geaendert=1; geloescht=1 ;;

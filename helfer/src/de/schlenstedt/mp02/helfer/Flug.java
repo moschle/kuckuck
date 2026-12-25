@@ -77,6 +77,7 @@ final class Flug extends BroadcastReceiver {
 
     private void schritt() {
         if (!laeuft) return;
+        if (((android.media.AudioManager) dienst.getSystemService(Context.AUDIO_SERVICE)).getMode() != android.media.AudioManager.MODE_NORMAL) { fertig(); return; }   // Anruf: nie verdecken
         if (an(dienst) == soll) { heim(); h.postDelayed(this::fertig, 400); return; }   // erst zurueck, dann aufdecken
         if (SystemClock.uptimeMillis() > bis) { fertig(); return; }   // Punkts Seite bleibt offen
         try { seite(); } catch (Exception ignored) { }                // Seite baut sich gerade um: beim naechsten Mal

@@ -41,6 +41,10 @@ if ! da "$IMG" "$APK"; then
   if [ -f "$ALT" ]; then echo "OK BIDE schon entfernt (Rueckweg: $ALT)"; else echo "OK BIDE nicht im Abbild"; fi
   exit 0
 fi
+# Eine Kopie von einem frueheren Lauf (andere Firmware, anderes Telefon) darf nicht als Rueckweg gelten
+if [ -f "$ALT" ] && ! cmp -s "$IMG" "$ALT"; then
+  mv "$ALT" "$ALT.$(date +%Y%m%d-%H%M%S)" || { echo "Alte Kopie $ALT liess sich nicht umbenennen – nichts geaendert"; exit 1; }
+fi
 [ -f "$ALT" ] || cp "$IMG" "$ALT" || { echo "Kopie $ALT liess sich nicht anlegen – nichts geaendert"; exit 1; }
 da "$ALT" "$APK" || { echo "$ALT hat kein BIDE – nicht das Abbild von vorher; nichts geaendert"; exit 1; }
 debugfs -w -R "rm $APK" "$IMG" >/dev/null 2>&1

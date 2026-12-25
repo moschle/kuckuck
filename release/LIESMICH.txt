@@ -15,9 +15,11 @@ INSTALL_FAILED_NOT_SUPPORT). Vorher Bootloader entsperren, lk2nd starten und
 die Installationssperre in services.jar aufheben. Anleitung von remowashere:
 https://github.com/remowashere/punkt-mp02-gen1-unlock
 Der Assistent prüft das zu Beginn und hält an, falls die Sperre noch aktiv ist.
-Oder das Paket macht es: im Terminal bash entsperren.sh starten. Es öffnet
-beide Schlösser des Bootloaders, sichert, patcht und prüft. Ein Datenkabel
-nehmen: ein reines Ladekabel lädt das Telefon, der Rechner sieht es aber nie.
+Oder das Paket macht es: im Assistenten „Jetzt entsperren“ wählen,
+„MP02 entsperren.command“ doppelklicken oder im Terminal bash entsperren.sh starten. Es öffnet
+den Bootloader (das zweite Schloss nur, wenn dein Telefon es verlangt),
+sichert, patcht und prüft. Ein Datenkabel nehmen: ein reines Ladekabel lädt
+das Telefon, der Rechner sieht es aber nie.
 
 Andere Android-Tastentelefone (Vorschau)
 kuckuck läuft auch als reines App-Paket auf anderen Tastentelefonen mit Android
