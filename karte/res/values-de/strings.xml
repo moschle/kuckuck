@@ -84,4 +84,12 @@
     <string name="until_at">bis %1$s %2$s</string>
     <string name="walk_to">%1$s bis %2$s</string>
     <string name="in_time">in %1$s</string>
+    <string name="trail">Wanderweg</string>
+    <string name="trail_nearest">Zum Weg</string>
+    <string name="trail_start">Zum Anfang</string>
+    <string name="trail_left">noch %1$s</string>
+    <string name="trail_away">%1$s entfernt</string>
+    <string name="trail_too_big">Weg zu groß</string>
+    <string name="trails_search">Wanderwege</string>
+    <string name="trails_none">Kein Wanderweg gefunden</string>
 </resources>
