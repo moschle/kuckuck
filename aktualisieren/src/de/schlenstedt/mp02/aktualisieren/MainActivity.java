@@ -68,6 +68,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (fertig != null) zeigen(getString(R.string.done, fertig), getString(R.string.quit), "ende"); else suchen();
     }
 
+    /** Noch offen vom letzten Mal und wieder aufgerufen: neu suchen, ausser es laeuft gerade etwas. */
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String fertig = i.getStringExtra("fertig");
+        if (fertig != null) { zeigen(getString(R.string.done, fertig), getString(R.string.quit), "ende"); return; }
+        Punkt.Item it = liste.getParent() != null && !laedt && nr < 0 ? liste.current() : null;
+        if (it != null && ("ende".equals(it.tag) || "suchen".equals(it.tag))) suchen();
+    }
+
     @Override protected void onResume() {
         super.onResume();
         Punkt.fenster(this);

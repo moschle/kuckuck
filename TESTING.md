@@ -112,7 +112,7 @@ machen“ im Assistenten.
 
 ## Aktualisieren am MP02 (vor dem Release, etwa 10 Minuten)
 Vorbereitung am Rechner: dieses Paket normal aufspielen. Dann in einem Probe-Release mit höherer Nummer (oder einem Testbau mit eigener `Ausgabe.QUELLE`) zwei, drei Apps und den Helfer leicht ändern, `release/liste.sh` erzeugt die Dateien.
-- [ ] Taste hoch: „kuckuck … ist da“, darunter „Über WLAN aktualisieren“, Punkt öffnet die App
+- [ ] Taste hoch: „kuckuck … ist da“, darunter „Aktualisieren“, Punkt öffnet die App
 - [ ] Laden: Punkte füllen sich, Zurück bricht ab, danach ist nichts verändert
 - [ ] Androids Nachfrage erscheint, **die Auswahl steht auf „Installieren“**, die Punkt-Taste bestätigt, ohne Rechts-Taste
 - [ ] Zurück in der Nachfrage: „Bei … angehalten“, noch einmal macht bei dieser App weiter
