@@ -236,7 +236,7 @@ on systemSchritt()
 		sh("t 60 \"$F\" reboot", 90)
 	on error meldung
 		activate
-		display dialog my tx("Das Aufspielen des Systems ist fehlgeschlagen.", "Flashing the system failed.") & linefeed & linefeed & my tx("Spiele jetzt deine eigene Sicherung auf dem gleichen Weg zurück (siehe ANLEITUNG-SYSTEM.md). Der Assistent hört hier auf.", "Now restore your own backup the same way (see ANLEITUNG-SYSTEM.md). The assistant stops here.") & linefeed & linefeed & my tx("Technische Meldung:", "Technical message:") & linefeed & meldung buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon stop
+		display dialog my tx("Das Aufspielen des Systems ist fehlgeschlagen.", "Flashing the system failed.") & linefeed & linefeed & my tx("Telefon NICHT neu starten, Kabel stecken lassen. Jetzt im Terminal aus diesem Ordner starten: bash zurueck.sh. Das spielt deine Sicherung zurück und löscht alle Daten. Der Assistent hört hier auf.", "Do NOT restart the phone, leave the cable plugged in. Now run in the Terminal, from this folder: bash zurueck.sh. It restores your backup and erases all data. The assistant stops here.") & linefeed & linefeed & my tx("Technische Meldung:", "Technical message:") & linefeed & meldung buttons {my tx("Schließen", "Close")} default button 1 with title appTitel with icon stop
 		error number -128
 	end try
 	set progress additional description to my tx("Warte auf den Neustart …", "Waiting for the restart …")
@@ -561,10 +561,12 @@ on rueckgaengig()
 		-- anderes Telefon: nur unsere eigenen Schalter löschen; Standard-Apps fallen beim Entfernen von selbst zurück
 		shq("ta shell " & quoted form of "settings delete global mp02_farbe; settings delete global mp02_tastenhilfe; settings delete global mp02_akzent; settings delete global mp02_ruhe_signal" & " >/dev/null 2>&1")
 	else
-		gem("punkt_einschalten >/dev/null 2>&1; true")
-		set b to "cmd package set-home-activity com.android.launcher3/.Launcher; telecom set-default-dialer com.android.dialer; settings put secure sms_default_application com.android.mms; settings put global mp02_farbe 0; settings put secure accessibility_display_inversion_enabled 0; settings delete secure enabled_accessibility_services; settings delete global mp02_tastenhilfe; settings delete global mp02_ruhe_signal; for d in 2 3 4 5 6 7 8 9; do settings delete global mp02_kurz$d; done; settings put global animator_duration_scale 1; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put system vibrate_when_ringing 0; settings put global low_power_trigger_level 15; settings put global low_power 0; settings put secure night_display_activated 0; settings put global zen_mode 0"
+		gem("punkt_einschalten >/dev/null 2>&1; wlancall_ausschalten >/dev/null 2>&1; true")
+		set b to "cmd package set-home-activity com.android.launcher3/.Launcher; telecom set-default-dialer com.android.dialer; settings put secure sms_default_application com.android.mms; settings put global mp02_farbe 0; settings put secure accessibility_display_inversion_enabled 0; settings delete secure enabled_accessibility_services; settings delete global mp02_tastenhilfe; settings delete global mp02_akzent; settings delete global mp02_ruhe_signal; for d in 2 3 4 5 6 7 8 9; do settings delete global mp02_kurz$d; done; settings put global animator_duration_scale 1; settings put global window_animation_scale 1; settings put global transition_animation_scale 1; settings put system vibrate_when_ringing 0; settings put global low_power_trigger_level 15; settings put global low_power 0; settings put secure night_display_activated 0; settings put global zen_mode 0"
 		shq("ta shell " & quoted form of b & " >/dev/null 2>&1")
 	end if
+	-- wie deinstallieren.sh: Zugriff des Startbildschirms auf Benachrichtigungen zurücknehmen (Einträge anderer Apps bleiben)
+	gem("meldungen_entziehen >/dev/null 2>&1; true")
 	set progress completed steps to 1
 
 	set i to 1

@@ -24,8 +24,8 @@ Den ganzen Weg hat **remowashere** herausgefunden und aufgeschrieben (MIT-Lizenz
 3. Die Installationssperre in `services.jar` aufheben, wie in der Anleitung beschrieben.
 
 **Eingebaut (experimentell):** `entsperren.sh` (der Assistent bietet es an, wenn die Sperre aktiv ist; auf Englisch: `./unlock.sh`)
-geht genau diese Schritte mit Prüfung nach jedem Schritt: OEM-Entsperrung prüfen → **beide** Schlösser des Bootloaders öffnen,
-`fastboot flashing unlock` und `fastboot flashing unlock_critical` (jedes löscht alle Daten) → Vollsicherung
+geht genau diese Schritte mit Prüfung nach jedem Schritt: OEM-Entsperrung prüfen → Bootloader öffnen:
+`fastboot flashing unlock` und, nur wenn der Bootloader lk2nd sonst verweigert, `fastboot flashing unlock_critical` (jedes löscht alle Daten) → Vollsicherung
 per lk2nd (`sicherung/`: boot, recovery, system, vendor + Prüfsummen) → Sperre in der **Kopie** deines system patchen
 (remowasheres Skripte aus dem Fork `moschle/punkt-mp02-gen1-unlock`, Ordner `unlock/`) → aufspielen → Probe-Installation.
 Am Rechner nötig: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor` liegt für Macs mit Apple-Chip bei.

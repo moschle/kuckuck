@@ -922,14 +922,15 @@ public class Dienst extends AccessibilityService {
         return false;
     }
     View licht;
-    final Runnable dunkel = () -> hell(false);
-    /** Solange der Code zu sehen ist: volle Helligkeit, Schirm bleibt an. Lesegeraete brauchen Kontrast. */
+    boolean lichtAbgelaufen;   // die 10 Minuten sind um: erst ein neuer Code macht wieder hell
+    final Runnable dunkel = () -> { hell(false); lichtAbgelaufen = true; };
+    /** Solange der Code zu sehen ist: volle Helligkeit, Schirm bleibt an, hoechstens 10 Minuten ab dem ersten Erscheinen.
+     *  Das Ticket einer Fahrt ruft hell(true) bei jedem Durchlauf (alle 1,2 s): die Frist darf dabei nicht neu beginnen. */
     void hell(boolean an) {
-        h.removeCallbacks(dunkel);
         WindowManager m = (WindowManager) getSystemService(WINDOW_SERVICE);
-        if (!an) { if (licht != null) try { m.removeViewImmediate(licht); } catch (Exception ignored) { } licht = null; return; }
-        h.postDelayed(dunkel, 10 * 60000L);
-        if (licht != null) return;
+        if (!an) { h.removeCallbacks(dunkel); lichtAbgelaufen = false; if (licht != null) try { m.removeViewImmediate(licht); } catch (Exception ignored) { } licht = null; return; }
+        if (licht != null || lichtAbgelaufen) return;
+        h.removeCallbacks(dunkel); h.postDelayed(dunkel, 10 * 60000L);
         WindowManager.LayoutParams l = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON, PixelFormat.TRANSLUCENT);
         l.screenBrightness = 1f;

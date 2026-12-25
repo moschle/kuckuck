@@ -11,7 +11,7 @@ IMG=$1; S=$(cd "$(dirname "$0")" && pwd); ZIP=${2:-}
 [ -n "$ZIP" ] || for z in "$S/bootanimation.zip" "$S/../extern/boot/bootanimation.zip"; do [ -f "$z" ] && ZIP=$z && break; done || true
 [ -f "$ZIP" ] || { echo "bootanimation.zip fehlt"; exit 1; }
 command -v debugfs >/dev/null || { echo "debugfs fehlt (Mac: brew install e2fsprogs)"; exit 2; }
-T=$(mktemp -d); cp "$ZIP" "$T/b.zip"; ZIP="$T/b.zip"; TON="stumm - ffmpeg fehlt (Mac: brew install ffmpeg)"
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; cp "$ZIP" "$T/b.zip"; ZIP="$T/b.zip"; TON="stumm - ffmpeg fehlt (Mac: brew install ffmpeg)"
 if command -v ffmpeg >/dev/null; then
   TON="stumm - Koko nicht im Abbild gefunden"
   debugfs -R "dump /media/audio/ringtones/Koko.ogg $T/koko.ogg" "$IMG" >/dev/null 2>&1 || true
@@ -24,12 +24,16 @@ P=/media/bootanimation.zip
 debugfs -R "stat $P" "$IMG" >/dev/null 2>&1 || { echo "$P nicht im Abbild"; exit 1; }
 debugfs -w -R "rm $P" "$IMG" >/dev/null 2>&1
 debugfs -w -R "write $ZIP $P" "$IMG" >/dev/null 2>&1
-printf 'u:object_r:system_file:s0\0' > /tmp/sel.bin
+printf 'u:object_r:system_file:s0\0' > "$T/sel.bin"
 debugfs -w -f - "$IMG" >/dev/null 2>&1 <<E
 sif $P mode 0100644
 sif $P uid 0
 sif $P gid 0
-ea_set -f /tmp/sel.bin $P security.selinux
+ea_set -f $T/sel.bin $P security.selinux
 E
+# Pruefen statt hoffen: zuruecklesen (debugfs meldet ein misslungenes Schreiben nicht ueber den Rueckgabewert)
+debugfs -R "dump $P $T/probe.zip" "$IMG" >/dev/null 2>&1 || true
+cmp -s "$ZIP" "$T/probe.zip" || { echo "Startbild im Abbild stimmt nicht – NICHT aufspielen"; exit 1; }
+debugfs -R "ea_list $P" "$IMG" 2>/dev/null | grep -q 'system_file' || { echo "SELinux-Etikett fehlt – NICHT aufspielen"; exit 1; }
 e2fsck -fn "$IMG" >/dev/null 2>&1 || { echo "Abbild beschaedigt – NICHT aufspielen"; exit 1; }
 echo "OK Startbild in $IMG (Ton: $TON)"

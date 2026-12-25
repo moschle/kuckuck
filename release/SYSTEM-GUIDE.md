@@ -24,8 +24,8 @@ The whole way was found and written up by **remowashere** (MIT licence) – many
 3. Remove the install gate in `services.jar` as described in the guide.
 
 **Built in (experimental):** `entsperren.sh` (the assistant offers it when the gate is active; in English: `./unlock.sh`,
-`./unlock.sh --help` explains the run) runs exactly these steps, checked one by one: check OEM unlocking → open **both**
-bootloader locks, `fastboot flashing unlock` and `fastboot flashing unlock_critical` (each erases all data) → full backup via lk2nd (`sicherung/`: boot,
+`./unlock.sh --help` explains the run) runs exactly these steps, checked one by one: check OEM unlocking → open the bootloader:
+`fastboot flashing unlock` and, only if the bootloader otherwise refuses lk2nd, `fastboot flashing unlock_critical` (each erases all data) → full backup via lk2nd (`sicherung/`: boot,
 recovery, system, vendor + checksums) → patch the gate in the **copy** of your system (remowashere's scripts from the fork
 `moschle/punkt-mp02-gen1-unlock`, folder `unlock/`) → flash → test install.
 Needed on the computer: e2fsprogs (`brew install e2fsprogs`), python3; `vdexExtractor` is bundled for Apple-silicon Macs.
