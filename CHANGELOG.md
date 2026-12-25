@@ -4,7 +4,7 @@
 
 | Version | Date | Summary |
 |---|---|---|
-| [2.3](https://github.com/moschle/kuckuck/releases/tag/v2.3) | 28 Dec 2026 | Unlocking from the window assistant, offline maps and hiking trails, contacts with iCloud, calls and messages like Punkt's, quick access |
+| [2.3.1](https://github.com/moschle/kuckuck/releases/tag/v2.3.1) | 28 Dec 2026 | Unlocking from the window assistant, offline maps and hiking trails, contacts with iCloud, calls and messages like Punkt's, quick access |
 | [2.2.1](https://github.com/moschle/kuckuck/releases/tag/v2.2.1) | 22 Dec 2026 | Important fix for `zurueck.sh` (cache), `retten.sh` for a hanging MP02 |
 | [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18 Dec 2026 | Other phones: own apps in the folder, duplicate question, network block; processor check |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17 Dec 2026 | Other phones: status bar, idle screen like Punkt's, example phones |
@@ -19,11 +19,12 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14 Dec 2026 | Home address in Maps, first apps bilingual |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
-## 2.3 – 28 Dec 2026
+## 2.3.1 – 28 Dec 2026
 - **Fixed – battery display:** Status menu and idle screen said "Charging" as soon as a cable was detected. Now only when Android reports charging, otherwise "Cable, no charge"; on a computer, or a charger the phone takes for one, "Charging slowly".
 - **New – Update:** New versions of the apps and the keyboard arrive over Wi-Fi, without a computer. Status menu (up key) › “kuckuck … is out”, or the app “Update”. It downloads only when you ask, only on Wi-Fi, from 50 % battery, and only what has changed; every file is checked, and Android asks for each app. If something stops, the old version stays and the next run carries on there. This version still has to go on from the computer once. The system itself stays on the computer. **So far only run in the emulator (Android 8.1 and 11).**
 - **Fixed – unlocking from the window assistant:** "MP02 einrichten.app" only pointed to a guide when the phone did not accept apps yet; the script that unlocks was reachable from the Terminal only. Now "Unlock now …" starts it (`MP02 entsperren.command`). It still asks before anything is erased.
 - **Fixed – unlocking:** If the bootloader refuses although "OEM unlocking" is on, the script asks you to switch it off and on once, then shows the bootloader's answer and only tries on if you confirm. Before, it would have restarted the phone in circles (never released). If the first lock is still closed after one attempt, the script stops and advises against a second one, which would only erase the phone again. Not tried on an affected phone yet.
+- **Fixed – window assistant:** It now tells the phone which version is installed, like the Terminal version. Before, the status menu never announced a new version if you had only used the window.
 - **Fixed – window assistant on other phones:** AnkiDroid is skipped with a note when the phone's processor cannot run it, like in the Terminal version. The message that key control could not be turned on is gone there; it stays off on other phones on purpose.
 - **Fixed – installer:** The window assistant checks your backup, the battery and `lk2nd.img` before flashing, like the Terminal version. A backup that cannot be verified is moved aside instead of overwritten. The file system check also works on a computer set to German. Ctrl+C can no longer interrupt putting the system with BIDE back.
 - **Changed – Quiet mode, bedtime:** With Wi-Fi calling turned on, Wi-Fi stays on, so you can still be reached. Before, it was always switched off.

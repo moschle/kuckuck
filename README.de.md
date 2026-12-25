@@ -49,7 +49,7 @@ Die Apps folgen der Sprache des Telefons (Deutsch oder Englisch), der Einrichtun
 <table><tr><td><img src="site/bilder/andere/de_480x640_ruhe.png" width="150" alt="Ruhebildschirm 480×640"><br><sub>Ruhebildschirm 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_menue.png" width="150" alt="Menü 480×640"><br><sub>Menü 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_telefon.png" width="150" alt="Anrufliste 480×640"><br><sub>Anrufliste 480×640</sub></td><td><img src="site/bilder/andere/de_480x640_wiedergabe.png" width="150" alt="Hören 480×640"><br><sub>Hören 480×640</sub></td></tr></table>
 
 ## Überblick
-Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.3** (28.12.2026)
+Versionsgeschichte: [CHANGELOG.de.md](CHANGELOG.de.md) · aktuell: **2.3.1** (28.12.2026)
 
 **Installationsstufen** (Assistent am Mac): 1 · Punkt repariert – Punkts Apps bleiben, nur die Fehler werden behoben · 2 · Apps nach
 Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extras – Gestaltung (wie Punkt oder mit Punkten), Hintergrund- und Signalfarbe. Die Apps lassen sich mit
@@ -64,11 +64,11 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Statusbalken (Uhrzeit, WLAN, Empfang, Akku) | Punkts Statusmenü | ✓ seit 2.1.1 |
 | Ruhebildschirm mit Weckerglocke, wahlweise Wetter / Weltuhr | Punkts Aufbau | ✓ seit 2.1.1 |
 | Chat mit offener Leitung, Rauschfilter, Kontakte in Chat/Kalender/Karte | ✓ seit 2.1 | ✓ seit 2.1 |
-| Kontakte mit iCloud, Termine anlegen und ändern, Fahrkartenkontrolle mit * lang | ✓ seit 2.3 | ✓ seit 2.3 |
-| Schnellzugriff bei gesperrtem Telefon | ✓ seit 2.3 | – |
+| Kontakte mit iCloud, Termine anlegen und ändern, Fahrkartenkontrolle mit * lang | ✓ seit 2.3.1 | ✓ seit 2.3.1 |
+| Schnellzugriff bei gesperrtem Telefon | ✓ seit 2.3.1 | – |
 | Farben (Grün / Schwarz / Hell, Signalfarbe) | ✓ | ✓ |
 | Entsperren im Assistenten (experimentell) | ✓ seit 2.0.3 | nicht nötig |
-| WLAN-Call (Telefonieren über WLAN, wo das Mobilfunknetz schwach ist), wählbar bei der System-Reparatur | ✓ seit 2.3 – belegt auf einem MP02 mit deutscher Telekom | – (Einstellung des Telefons) |
+| WLAN-Call (Telefonieren über WLAN, wo das Mobilfunknetz schwach ist), wählbar bei der System-Reparatur | ✓ seit 2.3.1 – belegt auf einem MP02 mit deutscher Telekom | – (Einstellung des Telefons) |
 | Eigene Apps des Telefons im Ordner Anwendungen, # holt eine ins Menü | – (feste Liste) | ✓ seit 2.2 (Vorschau) |
 | Installer: fragt nach, wenn das Telefon schon Musik, Kalender, Wecker oder Wetter hat; hebt auf Wunsch eine Netzsperre für Apps auf (deinstallieren.sh stellt sie wieder her) | – | ✓ seit 2.2 (Vorschau) |
 
@@ -88,14 +88,14 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Akku | Tiefschlaf (Doze) ganz abgeschaltet | an – bestätigt |
 | Akku | Akkuwarnung erst bei 15 % | 20 % – bestätigt |
 | Akku | GPS-Wachhalter, Update, ANT, eMBMS, Kika, BlackBerry-Prüfdienst liefen umsonst | aus – bestätigt |
-| Akku | Punkts Updater SystemFota weckte das Telefon etwa alle 67 Minuten | aus – an einem MP02 gemessen, seit 2.3 |
+| Akku | Punkts Updater SystemFota weckte das Telefon etwa alle 67 Minuten | aus – an einem MP02 gemessen, seit 2.3.1 |
 | Akku | BlackBerry-Schnappschuss beim Einschalten blockiert KeyChain: das Telefon schläft nie mehr (CPU 100 % wach, 1,8 %/h bei dunklem Bildschirm) | der Assistent erkennt und löst es; BIDE entfernen (Schritt 4, auf Wunsch, *ungetestet*) verhindert es – gemessen: 0,9 % wach |
 | Anrufe | Anrufliste: Telefonbuch je Eintrag abgefragt, Abfragen nie geschlossen | Androids Nummernsuche – *im Test* |
 | Anrufe | Lautstärke im Gespräch hinter zweimal Hoch versteckt | hoch/runter direkt – *im Test* |
 | Anrufe | USB-C-Headsets nicht fürs Telefonieren angemeldet | Audio-Policy – *im Test* |
 | Anrufe | Auflegen beendete auch den Startbildschirm von kuckuck | `sys/auflegen.sh` (Systemabbild; liegt im Repo, nicht im Paket) – bestätigt |
 | Anrufe | Ohne Näherungssensor blieb der Bildschirm am Ohr an | Bewegungssensor sperrt Bildschirm und Tasten – *im Test* |
-| Speicher | Nach dem Löschen legt Android 8.1 /data nur mit 1,6 statt 13 GB an | `speicher.sh`, experimentell – auf einem MP02 von Hand gelungen, seit 2.3 |
+| Speicher | Nach dem Löschen legt Android 8.1 /data nur mit 1,6 statt 13 GB an | `speicher.sh`, experimentell – auf einem MP02 von Hand gelungen, seit 2.3.1 |
 
 **Bekannte Probleme**
 - Hören: Auf dem MP02 kann Musik nach einem Titelwechsel stumm bleiben (Offload-Ausgang neu geöffnet). Die App umgeht den Fehler; dafür bleibt der Prozessor beim Abspielen wach (mehr Akkuverbrauch).
@@ -138,7 +138,7 @@ Was am Gerät noch zu prüfen ist, steht in [TESTING.md](TESTING.md).
 | `common/` | – | gemeinsame Oberfläche (`Punkt`, `Zeichen`, Vollbilder auf `Schirm`), Eingabe, Netz, Ortung, `Apps` (eigene App zuerst) |
 | `overlay/` | Übersetzungen | deutsche Texte für Punkts Apps als feste Overlays im Vendor-Abbild |
 
-## Neu in 2.3
+## Neu in 2.3.1
 Einzelheiten in [CHANGELOG.de.md](CHANGELOG.de.md).
 
 - **Aktualisieren:** Neue Fassungen der Apps kommen über WLAN, ohne Rechner und nur auf Knopfdruck. Diese Fassung muss noch einmal vom Rechner aufs Telefon.

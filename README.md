@@ -51,7 +51,7 @@ follows the computer's language. Key shortcuts: [GUIDE.md](GUIDE.md).
 <table><tr><td><img src="site/bilder/andere/en_480x640_ruhe.png" width="150" alt="Idle screen 480×640"><br><sub>Idle screen 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_menue.png" width="150" alt="Menu 480×640"><br><sub>Menu 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_telefon.png" width="150" alt="Call log 480×640"><br><sub>Call log 480×640</sub></td><td><img src="site/bilder/andere/en_480x640_wiedergabe.png" width="150" alt="Audio 480×640"><br><sub>Audio 480×640</sub></td></tr></table>
 
 ## At a glance
-Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.3** (28 Dec 2026)
+Version history: [CHANGELOG.md](CHANGELOG.md) · latest: **2.3.1** (28 Dec 2026)
 
 **Install levels** (setup assistant on the Mac): 1 · Punkt repaired – Punkt's apps stay, only the bugs are fixed · 2 · Apps of your
 choice – TT9 keyboard and every kuckuck app opt-in, chat included · 3 · Extras – design (like Punkt or with dots), background and signal colour. The apps can be removed
@@ -66,11 +66,11 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Status bar (time, Wi-Fi, signal, battery) | Punkt's status menu | ✓ since 2.1.1 |
 | Idle screen with alarm bell, optional weather / world clock | Punkt's layout | ✓ since 2.1.1 |
 | Chat open line, noise filter, contacts in Chat/Calendar/Maps | ✓ since 2.1 | ✓ since 2.1 |
-| Contacts with iCloud, creating and changing events, ticket inspection with long * | ✓ since 2.3 | ✓ since 2.3 |
-| Quick access while the phone is locked | ✓ since 2.3 | – |
+| Contacts with iCloud, creating and changing events, ticket inspection with long * | ✓ since 2.3.1 | ✓ since 2.3.1 |
+| Quick access while the phone is locked | ✓ since 2.3.1 | – |
 | Colours (green / black / light, signal colour) | ✓ | ✓ |
 | Unlocking in the assistant (experimental) | ✓ since 2.0.3 | not needed |
-| Wi-Fi calling (calls over Wi-Fi where the mobile network is weak), opt-in with the system repair | ✓ since 2.3 – shown on one MP02 with Deutsche Telekom | – (the phone's own setting) |
+| Wi-Fi calling (calls over Wi-Fi where the mobile network is weak), opt-in with the system repair | ✓ since 2.3.1 – shown on one MP02 with Deutsche Telekom | – (the phone's own setting) |
 | Phone's own apps in the Applications folder, # moves one into the menu | – (fixed list) | ✓ since 2.2 (preview) |
 | Installer: asks when the phone already has music, calendar, alarm or weather; lifts a network block for apps on request (undone by deinstallieren.sh) | – | ✓ since 2.2 (preview) |
 
@@ -90,14 +90,14 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Battery | Doze (deep sleep) switched off completely | on – confirmed |
 | Battery | Battery warning only at 15 % | 20 % – confirmed |
 | Battery | GPS keep-alive, update, ANT, eMBMS, Kika, BlackBerry check service running for nothing | off – confirmed |
-| Battery | Punkt's updater SystemFota woke the phone about every 67 minutes | off – measured on one MP02, since 2.3 |
+| Battery | Punkt's updater SystemFota woke the phone about every 67 minutes | off – measured on one MP02, since 2.3.1 |
 | Battery | BlackBerry snapshot at power-on blocks KeyChain: the phone never sleeps again (CPU 100 % awake, 1.8 %/h with the screen off) | the assistant detects and clears it; removing BIDE (step 4, opt-in, *untested*) stops it – measured: 0.9 % awake |
 | Calls | Call log: phone book queried per entry, queries never closed | Android number lookup – *testing* |
 | Calls | Call volume hidden behind pressing up twice | up/down directly – *testing* |
 | Calls | USB-C headsets not registered for calls | audio policy – *testing* |
 | Calls | The hang-up key also closed the kuckuck home screen | `sys/auflegen.sh` (system image; in the repository, not in the package) – confirmed |
 | Calls | No proximity sensor: screen on at the ear | motion sensor locks screen and keys – *testing* |
-| Storage | After an erase Android 8.1 creates /data with 1.6 GB instead of 13 GB | `speicher.sh`, experimental – done by hand on one MP02, since 2.3 |
+| Storage | After an erase Android 8.1 creates /data with 1.6 GB instead of 13 GB | `speicher.sh`, experimental – done by hand on one MP02, since 2.3.1 |
 
 **Known issues**
 - Audio: on the MP02 music can go silent after a track change (offload output reopened). The app works around it; the cost is that the CPU stays awake during playback (more battery use).
@@ -140,7 +140,7 @@ What still needs checking on a device is in [TESTING.md](TESTING.md) (German).
 | `common/` | – | shared UI (`Punkt`, `Zeichen`, full screens on `Schirm`), input, network, location, `Apps` (own app first) |
 | `overlay/` | Translations | German texts for Punkt's apps as fixed overlays in the vendor image |
 
-## New in 2.3
+## New in 2.3.1
 Details in [CHANGELOG.md](CHANGELOG.md).
 
 - **Update:** new versions of the apps arrive over Wi-Fi, without a computer, only when you ask. This version still has to go on from the computer once.

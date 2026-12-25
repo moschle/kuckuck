@@ -4,7 +4,7 @@
 
 | Version | Datum | Kurz |
 |---|---|---|
-| [2.3](https://github.com/moschle/kuckuck/releases/tag/v2.3) | 28.12.2026 | Entsperren aus dem Fenster-Assistenten, Karte ohne Netz und Wanderwege, Kontakte mit iCloud, Anrufe und Nachrichten wie bei Punkt, Schnellzugriff |
+| [2.3.1](https://github.com/moschle/kuckuck/releases/tag/v2.3.1) | 28.12.2026 | Entsperren aus dem Fenster-Assistenten, Karte ohne Netz und Wanderwege, Kontakte mit iCloud, Anrufe und Nachrichten wie bei Punkt, Schnellzugriff |
 | [2.2.1](https://github.com/moschle/kuckuck/releases/tag/v2.2.1) | 22.12.2026 | Wichtige Korrektur für `zurueck.sh` (cache), `retten.sh` für ein hängendes MP02 |
 | [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18.12.2026 | Andere Telefone: eigene Apps im Ordner, Dopplungsfrage, Netzsperre; Prozessorprüfung |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17.12.2026 | Andere Telefone: Statusbalken, Ruhebildschirm wie bei Punkt, Beispieltelefone |
@@ -19,11 +19,12 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14.12.2026 | Zuhause in der Karte, erste Apps zweisprachig |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
-## 2.3 – 28.12.2026
+## 2.3.1 – 28.12.2026
 - **Behoben – Ladeanzeige:** Statusmenü und Ruhebildschirm meldeten „Wird aufgeladen“, sobald ein Kabel erkannt war. Jetzt nur, wenn Android wirklich Laden meldet, sonst „Kabel, lädt nicht“; am Rechner oder an einem Netzteil, das das Telefon dafür hält, „Lädt langsam“.
 - **Neu – Aktualisieren:** Neue Fassungen der Apps und der Tastatur kommen über das WLAN, ohne Rechner. Statusmenü (Taste hoch) › „kuckuck … ist da“ oder die App „Aktualisieren“. Geladen wird nur auf Knopfdruck, nur im WLAN, ab 50 % Akku und nur, was sich geändert hat; jede Datei wird geprüft, und Android fragt bei jeder App nach. Bricht etwas ab, bleibt die alte Fassung, der nächste Durchgang macht dort weiter. Einmal muss diese Fassung noch vom Rechner aufs Telefon. Das System selbst bleibt am Rechner. **Bisher nur im Emulator gelaufen (Android 8.1 und 11).**
 - **Behoben – Entsperren aus dem Fenster-Assistenten:** „MP02 einrichten.app“ verwies nur auf eine Anleitung, wenn das Telefon noch keine Apps zuließ; das Skript zum Entsperren war nur über das Terminal erreichbar. Jetzt startet es „Jetzt entsperren …“ (`MP02 entsperren.command`). Vor jedem Löschen fragt es weiterhin.
 - **Behoben – Entsperren:** Sagt der Bootloader nein, obwohl „OEM-Entsperrung“ an ist, bittet das Skript, sie einmal aus- und wieder einzuschalten, zeigt dann die Antwort des Bootloaders und versucht es nur weiter, wenn du es bestätigst. Vorher hätte es das Telefon im Kreis neu gestartet (nie veröffentlicht). Bleibt das erste Schloss nach einem Versuch zu, hält das Skript an und rät von einem zweiten ab, der das Telefon nur noch einmal löschen würde. An einem betroffenen Telefon noch nicht erprobt.
+- **Behoben – Fenster-Assistent:** Er trägt die aufgespielte Version jetzt ins Telefon ein, wie die Fassung im Terminal. Vorher meldete das Statusmenü nie eine neue Version, wenn man nur das Fenster benutzt hatte.
 - **Behoben – Fenster-Assistent an anderen Telefonen:** AnkiDroid wird mit Hinweis übersprungen, wenn der Prozessor des Telefons es nicht ausführen kann, wie in der Fassung im Terminal. Die Meldung, die Tastensteuerung ließ sich nicht einschalten, entfällt dort; sie bleibt an anderen Telefonen absichtlich aus.
 - **Behoben – Installer:** Der Fenster-Assistent prüft vor dem Aufspielen Sicherung, Akku und `lk2nd.img`, wie die Fassung im Terminal. Eine Sicherung, die sich nicht prüfen lässt, wird beiseitegelegt statt überschrieben. Die Prüfung des Dateisystems wirkt auch an einem deutschen Rechner. Strg+C unterbricht das Zurückspielen des Systems mit BIDE nicht mehr.
 - **Geändert – Ruhemodus, Schlafenszeit:** Sind WLAN-Anrufe eingeschaltet, bleibt das WLAN an, damit du erreichbar bist. Bisher ging es immer aus.
