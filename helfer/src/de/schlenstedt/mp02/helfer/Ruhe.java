@@ -16,6 +16,7 @@ import de.schlenstedt.mp02.ui.Stille;
  * alle anderen Anrufe kommen still an und stehen danach in der Anrufliste.
  * Beim Ausschalten wird der vorherige Zustand wiederhergestellt.
  * Mobile Daten schalten darf nur eine System-App; als normale App bleibt dieser Teil wirkungslos (wird abgefangen).
+ * Sind WLAN-Anrufe eingeschaltet, bleibt das WLAN an: wer nur darueber telefonieren kann, waere sonst nicht erreichbar.
  */
 final class Ruhe {
     static SharedPreferences st(Context c) { return c.getSharedPreferences("ruhe", Context.MODE_PRIVATE); }
@@ -46,12 +47,26 @@ final class Ruhe {
             .putBoolean("wifi", wifi.isWifiEnabled())
             .putBoolean("bt", bt != null && bt.isEnabled())
             .putBoolean("data", data).apply();
-        try { wifi.setWifiEnabled(false); } catch (Exception ignored) { }
+        if (!wlanAnrufe(c)) try { wifi.setWifiEnabled(false); } catch (Exception ignored) { }
         try { if (bt != null) bt.disable(); } catch (Exception ignored) { }
         try { tm.setDataEnabled(false); } catch (Exception ignored) { } // nur als System-App wirksam
         sparen(c, true);
         if (filtern) filter(c, true);
         buzz(c, new long[]{0, 60, 90, 60, 90, 60});
+    }
+
+    /**
+     * WLAN-Anrufe in Androids Einstellungen eingeschaltet? Der Schalter steht in Settings.Global unter wfc_ims_enabled,
+     * bei manchen Firmwares mit der Nummer der SIM-Karte dahinter (so auch am MP02, siehe wlancall_einschalten im Assistenten).
+     */
+    static boolean wlanAnrufe(Context c) {
+        try (android.database.Cursor k = c.getContentResolver().query(Settings.Global.CONTENT_URI, new String[]{"name", "value"}, null, null, null)) {
+            while (k != null && k.moveToNext()) {
+                String n = k.getString(0);
+                if (n != null && n.startsWith("wfc_ims_enabled") && "1".equals(k.getString(1))) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
     }
 
     static void aus(Context c) {
