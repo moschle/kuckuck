@@ -80,8 +80,6 @@ abgelehnt() {
 oem_nein_stopp() {
   local wann; wann=$(tx "In diesem Lauf wurde kein Schloss geoeffnet und nichts geloescht." "No lock was opened and nothing was erased in this run.")
   [ $((V1+V2)) -gt 0 ] && wann=$(tx "Das Telefon wurde in diesem Lauf bereits geloescht, das Systemabbild ist unveraendert." "The phone has already been erased in this run; its system image is unchanged.")
-  tx "  Antwort des Bootloaders:" "  What the bootloader answered:"
-  printf '%s\n' "$ENTSPERR_ROH" | sed 's/^/    /'
   tx "  Firmware: $VER" "  Firmware: $VER"
   stopp "$(tx "Der Bootloader erlaubt das Entsperren nicht, obwohl „OEM-Entsperrung“ an ist. $wann" \
              "The bootloader does not allow unlocking although “OEM unlocking” is on. $wann")" \
@@ -95,8 +93,8 @@ schloss_oeffnen() {
   case "$aus" in
     *FAILED*|*error*) printf '%s\n' "$aus" | sed 's/^/      /'
                       fastboot reboot >/dev/null 2>&1
-                      stopp "$(tx "Der Bootloader hat „fastboot flashing $1“ abgelehnt. Das Schloss bleibt zu, dabei wurde nichts geloescht." \
-                                 "The bootloader refused “fastboot flashing $1”. The lock stays closed, nothing was erased by this.")" \
+                      stopp "$(tx "Der Bootloader hat „fastboot flashing $1“ abgelehnt. Das Schloss bleibt zu. Ob das Telefon dabei geloescht wurde, siehst du nach dem Neustart." \
+                                 "The bootloader refused “fastboot flashing $1”. The lock stays closed. Whether this erased the phone shows after the restart.")" \
                         "$(tx "Steht oben „not allowed“: am MP02 „OEM-Entsperrung“ einschalten (Einstellungen › System › Entwickleroptionen)." \
                               "If it says “not allowed” above: turn on “OEM unlocking” on the MP02 (Settings › System › Developer options).")" \
                         "$(nochmal)" "$(melden)" ;;
@@ -245,7 +243,8 @@ if [ -f apps/helfer.apk ]; then
   esac
 fi
 if [ "$(g ro.boot.flash.locked)" != 0 ]; then
-  [ "$(g ro.oem_unlock_supported)" = true ] || stopp "$(tx "Dieses Geraet erlaubt kein Entsperren. Es wurde nichts veraendert." "This device does not allow unlocking. Nothing was changed.")"
+  [ "$(g ro.oem_unlock_supported)" = true ] || stopp "$(tx "Dieses Geraet erlaubt kein Entsperren. Es wurde nichts veraendert." "This device does not allow unlocking. Nothing was changed.")" \
+    "$(tx "Gemeldet hat das Telefon: ro.oem_unlock_supported=$(g ro.oem_unlock_supported), Firmware $VER. Fuer dieses Telefon gibt es hier noch keinen Weg." "The phone reported: ro.oem_unlock_supported=$(g ro.oem_unlock_supported), firmware $VER. There is no way for this phone here yet.")" "$(melden)"
 fi
 
 # --- 3 Bootloader -----------------------------------------------------------------------------
@@ -293,16 +292,20 @@ while :; do
   # Ein Schloss muss auf: das geht nur mit eingeschalteter OEM-Entsperrung
   case "$ENTSPERR_STATUS" in
     ja) ;;
-    nein) warn "Der Bootloader erlaubt das Entsperren gerade nicht. Sehe am Telefon nach, ob „OEM-Entsperrung“ an ist." \
-               "The bootloader does not allow unlocking right now. Checking on the phone whether “OEM unlocking” is on."
-          zu_android
-          # Der Schalter steht am Telefon schon auf an, der Bootloader sagt trotzdem nein: einmal umlegen lassen, dann aufhoeren.
-          # Ohne diese Zaehlung startete das Telefon endlos zwischen Android und Bootloader hin und her.
-          if oem_ist_an; then
-            NEIN=$((NEIN+1)); [ "$NEIN" -gt 1 ] && oem_nein_stopp
-            oem_umlegen
-          else oem_an_warten; fi
-          continue ;;
+    nein) if [ "$NEIN" = 0 ]; then
+            warn "Der Bootloader erlaubt das Entsperren gerade nicht. Sehe am Telefon nach, ob „OEM-Entsperrung“ an ist." \
+                 "The bootloader does not allow unlocking right now. Checking on the phone whether “OEM unlocking” is on."
+            zu_android
+            # Steht der Schalter am Telefon auf an und der Bootloader sagt trotzdem nein: einmal umlegen lassen, danach unten fragen.
+            # Ohne diese Zaehlung startete das Telefon endlos zwischen Android und Bootloader hin und her.
+            if oem_ist_an; then NEIN=1; oem_umlegen; else oem_an_warten; fi
+            continue
+          fi
+          fastboot_diagnose
+          warn "Der Bootloader sagt weiter nein, obwohl „OEM-Entsperrung“ an war. Ein Versuch kann trotzdem das Telefon LOESCHEN, ohne das Schloss zu oeffnen." \
+               "The bootloader still says no although “OEM unlocking” was on. Trying anyway may ERASE the phone without opening the lock."
+          if frage "$(tx "Trotzdem versuchen? (kann alle Daten loeschen)" "Try anyway? (may erase all data)")"; then BESTAETIGT=   # vor diesem Versuch noch einmal ausdruecklich bestaetigen lassen
+          else fastboot reboot >/dev/null 2>&1; oem_nein_stopp; fi ;;
     *) fastboot_diagnose
        warn "Der Bootloader beantwortet die Frage nicht eindeutig. Aeltere Fassungen kennen sie einfach nicht." \
             "The bootloader does not answer that question clearly. Older versions simply do not know it."
@@ -329,7 +332,7 @@ while :; do
   fi
 
   if [ "$S1" = zu ]; then
-    V1=$((V1+1)); [ "$V1" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Schloss 1 ist nach dem Entsperren noch zu. Nichts aufgespielt, das Telefon startet neu." "Lock 1 is still closed after unlocking. Nothing was flashed, the phone is restarting.")" "$(nochmal)" "$(melden)"; }
+    V1=$((V1+1)); [ "$V1" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Schloss 1 ist nach dem Entsperren noch zu. Das Telefon wurde dabei geloescht, aufgespielt wurde nichts, das Telefon startet neu." "Lock 1 is still closed after unlocking. The phone was erased by this, nothing was flashed, the phone is restarting.")" "$(nochmal)" "$(melden)"; }
     tx "  Oeffne Schloss 1 …" "  Opening lock 1 …"
     schloss_oeffnen unlock
   else
