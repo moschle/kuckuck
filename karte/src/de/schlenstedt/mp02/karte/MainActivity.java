@@ -152,6 +152,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     };
     final ThreadPoolExecutor kachelPool = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, warte);
     File kacheln;
+    Offline offline; // Karte aus Dateien auf dem Telefon, nur im Kachel-Thread
+    final Set<String> ausDatei = Collections.synchronizedSet(new HashSet<String>()); // Kacheln daraus (fuer die Quellenangabe)
 
     Karte karte; Punkt.Liste liste; Eingabe eingabe; LinearLayout suchBox;
 
@@ -212,6 +214,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         leseFavs();
         kacheln = new File(getCacheDir(), "esri");
         kacheln.mkdirs();
+        offline = new Offline(getApplication(), () -> h.post(() -> { cache.evictAll(); namen.evictAll(); fehler.clear(); karte.invalidate(); }));
         lm = (LocationManager) getSystemService(LOCATION_SERVICE);
 
         karte = new Karte(this);
@@ -265,6 +268,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         Punkt.fenster(this);
         karte.invalidate(); liste.invalidate();
         kachelnAb = android.os.SystemClock.uptimeMillis() + 1000;
+        kachelPool.execute(offline::neuSuchen);
         if (gpsMeldung) { meldung = ""; gpsMeldung = false; }
         try {
             Location l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
@@ -297,7 +301,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         if (ortungAus != null) { ortungAus.run(); ortungAus = null; }
         lm.removeUpdates(this);
         h.removeCallbacksAndMessages(null);
-        pool.shutdownNow(); kachelPool.shutdownNow();
+        pool.shutdownNow();
+        kachelPool.getQueue().clear();
+        kachelPool.execute(offline::zu); // im selben Thread wie das Zeichnen, damit nichts mitten im Lesen schliesst
+        kachelPool.shutdown();
         super.onDestroy();
     }
 
@@ -1520,43 +1527,65 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
      *  Ist die Karte in Gehrichtung gedreht, bleiben die Namen weg (sie stuenden schief oder auf dem Kopf). */
     final class Lade implements Runnable {
         final String k; final int z, x, y;
+        boolean notbehelf; // aus der Datei, weil das Netz fehlt: spaeter noch einmal versuchen
         Lade(String k, int z, int x, int y) { this.k = k; this.z = z; this.x = x; this.y = y; }
         @Override public void run() {
+            Bitmap[] b = null;
+            try { b = hole(); } catch (Exception ignored) { }
+            final Bitmap fb = b == null ? null : b[0], fn = b == null ? null : b[1];
+            final boolean halb = notbehelf;
+            if (!zu) h.post(() -> geladen(k, fb, fn, halb));
+            else laedt.remove(k);
+        }
+
+        /** {Grundkarte, Namen} oder null. Was ganz in einer Kartendatei liegt, kommt von dort und braucht kein Netz. */
+        Bitmap[] hole() {
+            if (zu || !sichtbar.contains(k)) return null; // inzwischen weggeschoben oder anderer Zoom: nicht laden
+            if (offline.ganz(z, x, y)) return ausDatei();
+            Bitmap[] b = null;
+            try { b = vonEsri(); } catch (Exception ignored) { }
+            if (b == null && !zu && offline.teils(z, x, y)) { b = ausDatei(); notbehelf = true; } // am Rand der Datei ohne Netz: lieber halb als leer
+            return b;
+        }
+
+        Bitmap[] ausDatei() {
+            Bitmap[] b = offline.kachel(z, x, y);
+            if (b[0] != null) { if (ausDatei.size() > 200) ausDatei.clear(); ausDatei.add(k); }
+            return b;
+        }
+
+        Bitmap[] vonEsri() throws Exception {
             Bitmap bm = null, nm = null;
-            try {
-                if (zu || !sichtbar.contains(k)) return; // inzwischen weggeschoben oder anderer Zoom: nicht laden
-                File g = new File(kacheln, k + "_g.png"), n = new File(kacheln, k + "_n.png");
-                if (g.exists() && System.currentTimeMillis() - g.lastModified() < 30L * 86400000L) {
-                    bm = BitmapFactory.decodeFile(g.getPath());
-                    if (bm != null && n.exists()) nm = BitmapFactory.decodeFile(n.getPath());
-                }
-                if (bm == null) {
-                    byte[] gb = bytes(get(String.format(Locale.ROOT, ESRI, "World_Dark_Gray_Base", z, y, x)));
-                    bm = BitmapFactory.decodeByteArray(gb, 0, gb.length);
-                    if (bm != null) try {
-                        byte[] nb = bytes(get(String.format(Locale.ROOT, ESRI, "World_Dark_Gray_Reference", z, y, x)));
-                        nm = BitmapFactory.decodeByteArray(nb, 0, nb.length);
-                        if (nm != null) { schreibe(n, nb); schreibe(g, gb); } // nur vollstaendige Kacheln auf Dauer speichern
-                    } catch (Exception ignored) { } // ohne Namen ist die Karte trotzdem brauchbar (dann nur im Speicher)
-                }
-            } catch (Exception ignored) { bm = null;
-            } finally {
-                final Bitmap fb = bm, fn = nm;
-                if (!zu) h.post(() -> geladen(k, fb, fn));
-                else laedt.remove(k);
+            File g = new File(kacheln, k + "_g.png"), n = new File(kacheln, k + "_n.png");
+            if (g.exists() && System.currentTimeMillis() - g.lastModified() < 30L * 86400000L) {
+                bm = BitmapFactory.decodeFile(g.getPath());
+                if (bm != null && n.exists()) nm = BitmapFactory.decodeFile(n.getPath());
             }
+            if (bm == null) {
+                byte[] gb = bytes(get(String.format(Locale.ROOT, ESRI, "World_Dark_Gray_Base", z, y, x)));
+                bm = BitmapFactory.decodeByteArray(gb, 0, gb.length);
+                if (bm != null) try {
+                    byte[] nb = bytes(get(String.format(Locale.ROOT, ESRI, "World_Dark_Gray_Reference", z, y, x)));
+                    nm = BitmapFactory.decodeByteArray(nb, 0, nb.length);
+                    if (nm != null) { schreibe(n, nb); schreibe(g, gb); } // nur vollstaendige Kacheln auf Dauer speichern
+                } catch (Exception ignored) { } // ohne Namen ist die Karte trotzdem brauchbar (dann nur im Speicher)
+            }
+            if (bm == null) return null;
+            ausDatei.remove(k);
+            return new Bitmap[]{bm, nm};
         }
     }
 
     /** Im UI-Thread: Ergebnis eintragen. Nur bei Erfolg neu zeichnen; Fehler merken und erst spaeter erneut versuchen. */
-    void geladen(String k, Bitmap b, Bitmap n) {
+    void geladen(String k, Bitmap b, Bitmap n, boolean notbehelf) {
         laedt.remove(k);
         if (b != null) {
-            fehler.remove(k);
+            if (!notbehelf) fehler.remove(k);
             cache.put(k, b);
             if (n != null) namen.put(k, n);
             if (sichtbar.contains(k)) karte.invalidate();
-        } else if (sichtbar.contains(k)) { // uebersprungene (unsichtbare) Kacheln zaehlen nicht als Fehler
+        }
+        if ((b == null || notbehelf) && sichtbar.contains(k)) { // uebersprungene (unsichtbare) Kacheln zaehlen nicht als Fehler
             long[] f = fehler.get(k);
             long pause = f == null ? 10000 : Math.min(300000, f[1] * 2); // 10 s, 20 s, 40 s ... hoechstens 5 min
             fehler.put(k, new long[]{android.os.SystemClock.uptimeMillis() + pause, pause});
@@ -1569,14 +1598,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     Bitmap kachel(final int z, final int x, final int y) {
         final String k = z + "_" + x + "_" + y;
         Bitmap b = cache.get(k);
-        if (b != null || zu) return b;
-        long jetzt = android.os.SystemClock.uptimeMillis();
         long[] f = fehler.get(k);
-        if (f != null && jetzt < f[0]) return null; // fehlgeschlagen: Pause abwarten, nicht bei jedem Zeichnen neu
-        if (jetzt < kachelnAb) { h.removeCallbacks(spaeter); h.postAtTime(spaeter, kachelnAb); return null; }
-        if (!laedt.add(k)) return null;
+        if (b != null && f == null || zu) return b;  // mit Eintrag: nur ein Notbehelf aus der Datei, das Netz kann mehr
+        long jetzt = android.os.SystemClock.uptimeMillis();
+        if (f != null && jetzt < f[0]) return b; // fehlgeschlagen: Pause abwarten, nicht bei jedem Zeichnen neu
+        if (jetzt < kachelnAb) { h.removeCallbacks(spaeter); h.postAtTime(spaeter, kachelnAb); return b; }
+        if (!laedt.add(k)) return b;
         try { kachelPool.execute(new Lade(k, z, x, y)); } catch (Exception e) { laedt.remove(k); }
-        return null;
+        return b;
     }
 
     // ---------- Tasten ----------
@@ -2001,7 +2030,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             } else if (arbeitet) { Punkt.puls(c, p, W / 2f, H - 14 * k, k); postInvalidateDelayed(50); } // arbeitet: nur der Punkt
             else {
                 p.setTextSize(10 * k); p.setColor(Punkt.DIM);
-                String q = "Esri, HERE, Garmin, © OpenStreetMap";
+                boolean datei = false, netz = false;
+                for (String s : sichtbar) if (ausDatei.contains(s)) datei = true; else netz = true;
+                String q = datei && !netz ? "OpenAndroMaps, © OpenStreetMap" : datei ? "Esri, HERE, Garmin, OpenAndroMaps, © OpenStreetMap" : "Esri, HERE, Garmin, © OpenStreetMap";
                 c.drawText(q, W - p.measureText(q) - 4, H - 4, p);
             }
         }

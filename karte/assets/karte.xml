@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Karte ohne Netz fuer OpenAndroMaps V5 (Mapsforge). Graustufen wie Esri Dark Gray: MainActivity.farben() macht daraus
+     Punkts Farben (72 = Grundfarbe, ab 132 = weiss). Namen stehen in namen.xml, weil sie auf der gedrehten Karte wegfallen. -->
+<rendertheme xmlns="http://mapsforge.org/renderTheme" version="4" map-background="#484848" map-background-outside="#484848">
+ <!-- OpenAndroMaps malt erst ueberall Meer und legt das Land darueber -->
+ <rule e="way" k="natural" v="sea"><area fill="#545454"/></rule>
+ <rule e="way" k="natural" v="nosea"><area fill="#484848"/></rule>
+ <rule e="way" k="landuse|natural|leisure" v="forest|wood|park"><area fill="#4c4c4c"/></rule>
+ <rule e="way" k="natural" v="water"><area fill="#545454"/></rule>
+ <rule e="way" k="waterway" v="riverbank"><area fill="#545454"/></rule>
+ <rule e="way" k="waterway" v="river|canal"><line stroke="#545454" stroke-width="1.2"/></rule>
+ <rule e="way" k="waterway" v="stream" zoom-min="14"><line stroke="#525252" stroke-width="0.4"/></rule>
+ <rule e="way" k="contour_ext" v="elevation_major" zoom-min="13"><line stroke="#5c5c5c" stroke-width="0.3"/></rule>
+ <rule e="way" k="contour_ext" v="elevation_medium" zoom-min="14"><line stroke="#555555" stroke-width="0.25"/></rule>
+ <rule e="way" k="building" v="*" zoom-min="16"><area fill="#4f4f4f"/></rule>
+ <rule e="way" k="highway" v="path|footway|track|cycleway|bridleway|steps" zoom-min="14"><line stroke="#5f5f5f" stroke-width="0.3" stroke-dasharray="4,3" stroke-linecap="butt"/></rule>
+ <rule e="way" k="railway" v="rail|light_rail|subway|tram" zoom-min="12"><line stroke="#5a5a5a" stroke-width="0.5" stroke-dasharray="6,4" stroke-linecap="butt"/></rule>
+ <rule e="way" k="highway" v="residential|unclassified|living_street|pedestrian|service|road" zoom-min="13"><line stroke="#585858" stroke-width="0.6"/></rule>
+ <rule e="way" k="highway" v="tertiary|secondary|secondary_link|tertiary_link" zoom-min="11"><line stroke="#606060" stroke-width="0.7"/></rule>
+ <rule e="way" k="highway" v="primary|trunk|motorway|primary_link|trunk_link|motorway_link"><line stroke="#6a6a6a" stroke-width="0.9"/></rule>
+ <rule e="way" k="hknetwork" v="rwn|lwn" zoom-min="12"><line stroke="#727272" stroke-width="0.7"/></rule>
+ <rule e="way" k="hknetwork" v="iwn|nwn"><line stroke="#7c7c7c" stroke-width="1.1"/></rule>
+</rendertheme>
