@@ -16,7 +16,7 @@ import java.util.List;
  * Androids Nachfrage beim Aktualisieren („Abbrechen“ und „Installieren“ nebeneinander) ist mit den Tasten des MP02 nicht zu
  * bestaetigen: hoch und runter erreichen nur „Abbrechen“, nach rechts gibt es keine Taste. Darum stellt der Helfer die
  * Auswahl auf „Installieren“. Er drueckt nicht: das macht der Mensch mit der Punkt-Taste, Zurueck lehnt ab.
- * Nur auf Ruf der App „Aktualisieren“ (gleiche Signatur), fuer genau eine Nachfrage.
+ * Nur auf Ruf der App „Aktualisieren“ (gleiche Signatur), fuer genau eine Nachfrage und nur, wenn darin die angekuendigte App steht.
  */
 final class Nachfrage extends BroadcastReceiver {
     static final String KOMMT = "de.schlenstedt.mp02.helfer.NACHFRAGE", RECHT = Flug.RECHT;
@@ -28,6 +28,7 @@ final class Nachfrage extends BroadcastReceiver {
     private final Runnable schritt = this::schritt;
     private boolean laeuft;
     private long bis;
+    private String name;    // App, um die es gehen muss
 
     Nachfrage(AccessibilityService d) {
         dienst = d;
@@ -43,6 +44,9 @@ final class Nachfrage extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         AccessibilityServiceInfo info = dienst.getServiceInfo();
         if (!Punkt.MP02 || info == null || (info.getCapabilities() & AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT) == 0) return;
+        String n = i.getStringExtra("name");
+        if (n == null || n.trim().isEmpty()) return;
+        name = n.trim();
         bis = SystemClock.uptimeMillis() + FRIST;
         if (!laeuft) {
             laeuft = true;
@@ -63,9 +67,16 @@ final class Nachfrage extends BroadcastReceiver {
     private boolean stellen() {
         AccessibilityNodeInfo w = dienst.getRootInActiveWindow();
         if (w == null || !FRAGE.contentEquals(w.getPackageName())) return false;
+        if (!nennt(w)) return false;
         List<AccessibilityNodeInfo> ja = w.findAccessibilityNodeInfosByViewId(JA);
         if (ja == null || ja.isEmpty() || !ja.get(0).isEnabled()) return false;
         return ja.get(0).isFocused() || ja.get(0).performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+    }
+
+    private boolean nennt(AccessibilityNodeInfo w) {
+        for (AccessibilityNodeInfo k : w.findAccessibilityNodeInfosByText(name))
+            if (k.getText() != null && name.equals(k.getText().toString().trim())) return true;
+        return false;
     }
 
     private void fertig() {

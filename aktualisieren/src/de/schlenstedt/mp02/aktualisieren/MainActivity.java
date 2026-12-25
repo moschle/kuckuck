@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
@@ -15,6 +16,7 @@ import android.os.BatteryManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
@@ -39,7 +41,9 @@ import java.util.Locale;
 public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final String AKTION = "de.schlenstedt.mp02.aktualisieren.STAND";
     static final int AKKU = 50;                 // darunter schalten alte MP02-Akkus unter Last ab
-    static final long GEDULD_MS = 120000;       // so lange darf eine App nach der Nachfrage brauchen
+    static final long GEDULD_MS = 45000;        // danach steht da, dass es noch dauert (grosse Apps uebersetzt Android beim Aufspielen)
+    static final long GRENZE_MS = 300000;       // erst danach gilt Android als stehen geblieben
+    static final long BLICK_MS = 5000;
 
     Punkt.Liste liste;
     Fortschritt balken;
@@ -47,13 +51,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     Ausgabe ausgabe;
     List<Ausgabe.App> neue = new ArrayList<>();
     volatile int lauf;                          // jeder neue Schritt macht aeltere Threads ungueltig
-    int nr = -1, sitzung = -1;                  // App, die gerade aufgespielt wird
+    int nr = -1;                                // App, die gerade aufgespielt wird
+    volatile int sitzung = -1;                  // ihre Sitzung; gesetzt vom Thread, der sie anlegt
+    long wartetSeit;
+    boolean sitzungWeg;
     boolean laedt, erlaubnisOffen;
 
     final BroadcastReceiver stand = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { gemeldet(i); }
     };
-    final Runnable zuLange = () -> ende(getString(R.string.no_answer));
+    final Runnable zuLange = this::dauert;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -64,17 +71,23 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         balken = new Fortschritt(this);
         registerReceiver(stand, new IntentFilter(AKTION), getPackageName() + ".STAND", null);
         aufraeumen();
-        String fertig = b == null ? getIntent().getStringExtra("fertig") : null;
+        String fertig = b == null ? fertig(getIntent()) : null;
         if (fertig != null) zeigen(getString(R.string.done, fertig), getString(R.string.quit), "ende"); else suchen();
     }
 
     /** Noch offen vom letzten Mal und wieder aufgerufen: neu suchen, ausser es laeuft gerade etwas. */
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        String fertig = i.getStringExtra("fertig");
+        String fertig = fertig(i);
         if (fertig != null) { zeigen(getString(R.string.done, fertig), getString(R.string.quit), "ende"); return; }
         Punkt.Item it = liste.getParent() != null && !laedt && nr < 0 ? liste.current() : null;
         if (it != null && ("ende".equals(it.tag) || "suchen".equals(it.tag))) suchen();
+    }
+
+    /** Von Erneuert: diese Version ist aufgespielt. Der Aufruf kann von jeder App kommen, darum zaehlt nur, was wirklich eingetragen ist. */
+    String fertig(Intent i) {
+        String v = i.getStringExtra("fertig");
+        return v != null && v.matches("[0-9.]{1,20}") && v.equals(Ausgabe.hat(this)) ? v : null;
     }
 
     @Override protected void onResume() {
@@ -231,7 +244,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void fragen(Intent frage, int ich, int versuche) {
         if (ich != lauf) return;
         if (!Punkt.MP02) { oeffne(frage); return; }
-        sendOrderedBroadcast(new Intent("de.schlenstedt.mp02.helfer.NACHFRAGE").setPackage("de.schlenstedt.mp02.helfer"), null, new BroadcastReceiver() {
+        sendOrderedBroadcast(new Intent("de.schlenstedt.mp02.helfer.NACHFRAGE").setPackage("de.schlenstedt.mp02.helfer").putExtra("name", nameNeu(neue.get(nr))), null, new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
                 if (ich != lauf) return;
                 if (getResultCode() == RESULT_OK) oeffne(frage);
@@ -245,11 +258,23 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         try { startActivity(frage); } catch (RuntimeException e) { ende(getString(R.string.not_installed, name(neue.get(nr)))); }
     }
 
-    /** Nach der Nachfrage wieder vorn: kommt keine Antwort, haengt der Bildschirm nicht fest. */
+    /**
+     * Nach der Nachfrage wieder vorn und noch keine Antwort. Gibt es die Sitzung noch, arbeitet Android daran: das steht dann da.
+     * Ist sie weg oder dauert es viel zu lange, haengt der Bildschirm nicht fest.
+     */
+    void dauert() {
+        if (nr < 0 || nr >= neue.size()) return;
+        boolean da = getPackageManager().getPackageInstaller().getSessionInfo(sitzung) != null;
+        if (!da && sitzungWeg || SystemClock.uptimeMillis() - wartetSeit > GRENZE_MS) { ende(getString(R.string.no_answer)); return; }
+        sitzungWeg = !da;   // die Antwort kann noch unterwegs sein: einmal mehr hinsehen
+        if (da) balken.zeige(name(neue.get(nr)), nr, neue.size(), getString(R.string.still_working), true);
+        h.postDelayed(zuLange, BLICK_MS);
+    }
+
     @Override public void onWindowFocusChanged(boolean da) {
         super.onWindowFocusChanged(da);
         h.removeCallbacks(zuLange);
-        if (da && nr >= 0 && nr < neue.size()) h.postDelayed(zuLange, GEDULD_MS);
+        if (da && nr >= 0 && nr < neue.size()) { wartetSeit = SystemClock.uptimeMillis(); sitzungWeg = false; h.postDelayed(zuLange, GEDULD_MS); }
     }
 
     /** Fertig (grund null) oder stehen geblieben; ein neuer Durchgang macht beim Rest weiter. */
@@ -289,6 +314,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     String name(Ausgabe.App a) {
         PackageManager pm = getPackageManager();
         try { return pm.getApplicationInfo(a.paket, 0).loadLabel(pm).toString(); } catch (PackageManager.NameNotFoundException e) { return a.paket; }
+    }
+
+    /** Name, wie ihn Androids Nachfrage zeigt: aus der neuen Datei, er kann sich geaendert haben. */
+    String nameNeu(Ausgabe.App a) {
+        PackageManager pm = getPackageManager();
+        PackageInfo p = a.lokal == null ? null : pm.getPackageArchiveInfo(a.lokal.getPath(), 0);
+        if (p == null) return name(a);
+        p.applicationInfo.sourceDir = p.applicationInfo.publicSourceDir = a.lokal.getPath();
+        return p.applicationInfo.loadLabel(pm).toString();
     }
 
     boolean wlan() {

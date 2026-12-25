@@ -116,7 +116,9 @@ Vorbereitung am Rechner: dieses Paket normal aufspielen. Dann in einem Probe-Rel
 - [ ] Laden: Punkte füllen sich, Zurück bricht ab, danach ist nichts verändert
 - [ ] Androids Nachfrage erscheint, **die Auswahl steht auf „Installieren“**, die Punkt-Taste bestätigt, ohne Rechts-Taste
 - [ ] Zurück in der Nachfrage: „Bei … angehalten“, noch einmal macht bei dieser App weiter
-- [ ] Nach dem Helfer kommt die nächste Nachfrage wieder mit der richtigen Auswahl (sein Dienst startet neu, das kann einige Sekunden dauern)
+- [ ] Suchen und Laden gehen wirklich über GitHub und seinen Dateiserver (Android 8.1 kann kein TLS 1.3 und hat alte Zertifikate)
+- [ ] Nach dem Helfer kommt die nächste Nachfrage wieder mit der richtigen Auswahl; Zeit messen, sein Dienst muss binnen 16 Sekunden wieder da sein
+- [ ] Karte mit aufspielen und die Zeit messen: nach 45 Sekunden steht da „Android spielt noch auf“, erst nach 5 Minuten bricht die App ab
 - [ ] Am Ende „… ist aufgespielt“, der Hinweis im Statusmenü ist weg
 - [ ] Danach noch da: Notizen, Wecker, Kalender-Zugang, Standard-Apps, Tastatur; Annehmen-Taste und Schnellzugriff gehen
 - [ ] Telefon neu starten, noch einmal kurz prüfen; Akku fällt über Nacht nicht stärker als sonst

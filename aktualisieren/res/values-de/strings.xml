@@ -21,6 +21,7 @@
     <string name="not_installed">%1$s nicht aufgespielt, alte Fassung bleibt</string>
     <string name="stopped">Bei %1$s angehalten</string>
     <string name="no_space">Zu wenig Platz für %1$s</string>
+    <string name="still_working">Android spielt noch auf</string>
     <string name="no_answer">Android antwortet nicht</string>
     <string name="no_helper">Der Tastendienst der Einstellungen ist aus. Bitte einschalten oder den Computer nehmen.</string>
     <string name="cancelled">Abgebrochen, nichts aufgespielt</string>

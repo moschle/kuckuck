@@ -21,6 +21,7 @@
     <string name="not_installed">%1$s not installed, old version stays</string>
     <string name="stopped">Stopped at %1$s</string>
     <string name="no_space">Not enough space for %1$s</string>
+    <string name="still_working">Android is still installing</string>
     <string name="no_answer">Android does not answer</string>
     <string name="no_helper">The key service of Settings is off. Please turn it on or use your computer.</string>
     <string name="cancelled">Cancelled, nothing was installed</string>
