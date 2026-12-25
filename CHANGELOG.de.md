@@ -4,7 +4,7 @@
 
 | Version | Datum | Kurz |
 |---|---|---|
-| Unveröffentlicht | | Entsperren: zweites Bootloader-Schloss, klarere Ausgabe, `unlock.sh` |
+| [2.3](https://github.com/moschle/kuckuck/releases/tag/v2.3) | 28.12.2026 | Entsperren aus dem Fenster-Assistenten, Karte ohne Netz und Wanderwege, Kontakte mit iCloud, Anrufe und Nachrichten wie bei Punkt, Schnellzugriff |
 | [2.2.1](https://github.com/moschle/kuckuck/releases/tag/v2.2.1) | 22.12.2026 | Wichtige Korrektur für `zurueck.sh` (cache), `retten.sh` für ein hängendes MP02 |
 | [2.2](https://github.com/moschle/kuckuck/releases/tag/v2.2) | 18.12.2026 | Andere Telefone: eigene Apps im Ordner, Dopplungsfrage, Netzsperre; Prozessorprüfung |
 | [2.1.1](https://github.com/moschle/kuckuck/releases/tag/v2.1.1) | 17.12.2026 | Andere Telefone: Statusbalken, Ruhebildschirm wie bei Punkt, Beispieltelefone |
@@ -19,7 +19,7 @@
 | [1.1](https://github.com/moschle/kuckuck/releases/tag/v1.1-preview) | 14.12.2026 | Zuhause in der Karte, erste Apps zweisprachig |
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
-## Unveröffentlicht
+## 2.3 – 28.12.2026
 - **Behoben – Entsperren aus dem Fenster-Assistenten:** „MP02 einrichten.app“ verwies nur auf eine Anleitung, wenn das Telefon noch keine Apps zuließ; das Skript zum Entsperren war nur über das Terminal erreichbar. Jetzt startet es „Jetzt entsperren …“ (`MP02 entsperren.command`). Vor jedem Löschen fragt es weiterhin.
 - **Behoben – Entsperren:** Sagt der Bootloader nein, obwohl „OEM-Entsperrung“ an ist, bittet das Skript, sie einmal aus- und wieder einzuschalten, zeigt dann die Antwort des Bootloaders und versucht es nur weiter, wenn du es bestätigst. Vorher hätte es das Telefon im Kreis neu gestartet (nie veröffentlicht). Bleibt das erste Schloss nach einem Versuch zu, hält das Skript an und rät von einem zweiten ab, der das Telefon nur noch einmal löschen würde. An einem betroffenen Telefon noch nicht erprobt.
 - **Behoben – Installer:** Der Fenster-Assistent prüft vor dem Aufspielen Sicherung, Akku und `lk2nd.img`, wie die Fassung im Terminal. Eine Sicherung, die sich nicht prüfen lässt, wird beiseitegelegt statt überschrieben. Die Prüfung des Dateisystems wirkt auch an einem deutschen Rechner. Strg+C unterbricht das Zurückspielen des Systems mit BIDE nicht mehr.
