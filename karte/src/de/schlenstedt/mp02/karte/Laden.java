@@ -163,6 +163,11 @@ public final class Laden extends Service {
                 if (e.getMessage() != null) fehler = e.getMessage();
                 weg(this, g.pfad);
             } catch (Exception e) {         // Netz weg: spaeter an derselben Stelle weiter
+                if (voll(e)) {              // Speicher voll: Warten hilft nicht, Platz wieder freigeben
+                    fehler = getString(R.string.maps_no_space);
+                    weg(this, g.pfad);
+                    continue;               // finally raeumt die halben Dateien weg
+                }
                 android.util.Log.i("Karten", "Laden wartet: " + e);
                 gewartet = zip(g.pfad).length() > vorher ? 1 : gewartet + 1;
                 melde(WARTET, prozent);
@@ -174,13 +179,20 @@ public final class Laden extends Service {
         }
     }
 
+    private static boolean voll(Throwable t) {
+        for (; t != null; t = t.getCause())
+            if (t instanceof android.system.ErrnoException && ((android.system.ErrnoException) t).errno == android.system.OsConstants.ENOSPC) return true;
+        return false;
+    }
+
     private static final class Abbruch extends Exception { Abbruch(String m) { super(m); } }
 
     private Network wlan() {
         ConnectivityManager m = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         for (Network n : m.getAllNetworks()) {
             NetworkCapabilities k = m.getNetworkCapabilities(n);
-            if (k != null && k.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && k.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return n;
+            if (k != null && k.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && k.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && k.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) return n;   // Hotspot eines Handys: das waeren Mobildaten
         }
         return null;
     }

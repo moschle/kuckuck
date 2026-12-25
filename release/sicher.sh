@@ -157,7 +157,7 @@ lk2nd_stopp() {
 # Im Bootloader: Flashen erlaubt? Dann lk2nd starten und pruefen, dass es wirklich laeuft. Sonst zurueck ins Android.
 bootloader_vorbereiten() {
   # lk2nd laeuft schon (abgebrochener Lauf, Rettung): nicht noch einmal starten, es kennt „unlocked“ nicht.
-  fastboot getvar product 2>&1 | grep -q lk2nd && { meld_ok "lk2nd laeuft" "lk2nd is running"; return 0; }
+  lk2nd_laeuft && { meld_ok "lk2nd laeuft" "lk2nd is running"; return 0; }
   # Ein entsperrter Bootloader flasht – unabhaengig von der OEM-Entsperrung. Das ist hier die richtige Frage:
   # „fastboot flashing unlock“ setzt das Telefon zurueck, und danach steht die OEM-Entsperrung wieder auf aus.
   case "$(fastboot getvar unlocked 2>&1)" in

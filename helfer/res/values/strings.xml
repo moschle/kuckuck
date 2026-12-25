@@ -54,7 +54,7 @@
     <string name="lock_sounds">Lock sounds</string>
     <string name="backup_sms">Back up SMS</string>
     <string name="no_brightness_permission">Not allowed to change brightness</string>
-    <string name="no_permission">No permission</string>
+    <string name="no_permission">Run the kuckuck installer once</string>
     <string name="saving">Saving …</string>
     <string name="backup_failed">Backup not possible</string>
     <string name="sms_server">SMS to your own server</string>

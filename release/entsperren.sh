@@ -59,14 +59,42 @@ oem_an_warten() {
   ok "„OEM-Entsperrung“ ist an" "“OEM unlocking” is on"
 }
 
+oem_ist_aus() { [ "$(adb shell getprop sys.oem_unlock_allowed 2>/dev/null | tr -d '\r')" = 0 ]; }
+# „OEM-Entsperrung“ steht auf an, der Bootloader meldet aber get_unlock_ability: 0. Aus- und Einschalten schreibt den
+# Wert neu, den der Bootloader liest. Ob das an solchen Telefonen reicht, ist nicht belegt; geloescht wird dabei nichts.
+oem_umlegen() {
+  kasten "$C_Y" \
+    "$(tx "„OEM-Entsperrung“ ist an, der Bootloader sagt trotzdem nein. Bitte am MP02 einmal AUS und wieder AN schalten:" \
+          "“OEM unlocking” is on, but the bootloader still says no. Please turn it OFF and ON again on the MP02:")" \
+    "$(tx "Einstellungen › System › Entwickleroptionen › „OEM-Entsperrung“. Das Skript macht danach von selbst weiter." \
+          "Settings › System › Developer options › “OEM unlocking”. The script then carries on by itself.")"
+  warte_bis 0 "$(tx "Warte, bis du „OEM-Entsperrung“ ausschaltest" "Waiting for you to turn “OEM unlocking” off")" oem_ist_aus
+  oem_an_warten
+}
+# Nach „n“: die Wahrheit sagen, wenn in diesem Lauf schon ein Schloss geoeffnet (und damit geloescht) wurde
+abgelehnt() {
+  if [ $((V1+V2)) -gt 0 ]; then tx "  Abgebrochen. Ein Schloss ist schon offen, das Telefon wurde dabei geloescht. Das System ist unveraendert." \
+                                   "  Cancelled. One lock is already open, which erased the phone. The system itself is unchanged."
+  else tx "  Abgebrochen, nichts veraendert." "  Cancelled, nothing changed."; fi
+}
+oem_nein_stopp() {
+  local wann; wann=$(tx "In diesem Lauf wurde kein Schloss geoeffnet und nichts geloescht." "No lock was opened and nothing was erased in this run.")
+  [ $((V1+V2)) -gt 0 ] && wann=$(tx "Das Telefon wurde in diesem Lauf bereits geloescht, das Systemabbild ist unveraendert." "The phone has already been erased in this run; its system image is unchanged.")
+  tx "  Firmware: $VER" "  Firmware: $VER"
+  stopp "$(tx "Der Bootloader erlaubt das Entsperren nicht, obwohl „OEM-Entsperrung“ an ist. $wann" \
+             "The bootloader does not allow unlocking although “OEM unlocking” is on. $wann")" \
+    "$(tx "Bitte die Ausgabe oben melden, vor allem die Firmware. Noch einmal versuchen aendert vermutlich nichts." \
+          "Please report the output above, above all the firmware. Trying again will probably not change anything.")" "$(melden)"
+}
+
 # schloss_oeffnen <unlock|unlock_critical>: Telefon ist im Bootloader und erlaubt das Entsperren
 schloss_oeffnen() {
   local aus; aus=$(fastboot flashing "$1" 2>&1)
   case "$aus" in
     *FAILED*|*error*) printf '%s\n' "$aus" | sed 's/^/      /'
                       fastboot reboot >/dev/null 2>&1
-                      stopp "$(tx "Der Bootloader hat „fastboot flashing $1“ abgelehnt. Das Schloss bleibt zu, dabei wurde nichts geloescht." \
-                                 "The bootloader refused “fastboot flashing $1”. The lock stays closed, nothing was erased by this.")" \
+                      stopp "$(tx "Der Bootloader hat „fastboot flashing $1“ abgelehnt. Das Schloss bleibt zu. Ob das Telefon dabei geloescht wurde, siehst du nach dem Neustart." \
+                                 "The bootloader refused “fastboot flashing $1”. The lock stays closed. Whether this erased the phone shows after the restart.")" \
                         "$(tx "Steht oben „not allowed“: am MP02 „OEM-Entsperrung“ einschalten (Einstellungen › System › Entwickleroptionen)." \
                               "If it says “not allowed” above: turn on “OEM unlocking” on the MP02 (Settings › System › Developer options).")" \
                         "$(nochmal)" "$(melden)" ;;
@@ -132,7 +160,7 @@ VDEX="$(command -v vdexExtractor || echo "$PWD/tools/vdexExtractor")"
 ARB="${ARBEIT:-arbeit}"
 # e2fsck ohne Schreiben; Androids eigene Abbilder melden immer „Padding at end of inode bitmap is not set“ – das ist harmlos
 fs_sauber() {
-  local out rc; out=$("$FSCK" -fn "$1" 2>&1); rc=$?
+  local out rc; out=$(LC_ALL=C "$FSCK" -fn "$1" 2>&1); rc=$?
   [ $rc = 0 ] && return 0
   [ $rc = 4 ] && ! printf '%s\n' "$out" | grep -E "\? no$" | grep -vq "Padding at end of inode bitmap is not set"
 }
@@ -215,7 +243,8 @@ if [ -f apps/helfer.apk ]; then
   esac
 fi
 if [ "$(g ro.boot.flash.locked)" != 0 ]; then
-  [ "$(g ro.oem_unlock_supported)" = true ] || stopp "$(tx "Dieses Geraet erlaubt kein Entsperren. Es wurde nichts veraendert." "This device does not allow unlocking. Nothing was changed.")"
+  [ "$(g ro.oem_unlock_supported)" = true ] || stopp "$(tx "Dieses Geraet erlaubt kein Entsperren. Es wurde nichts veraendert." "This device does not allow unlocking. Nothing was changed.")" \
+    "$(tx "Gemeldet hat das Telefon: ro.oem_unlock_supported=$(g ro.oem_unlock_supported), Firmware $VER. Fuer dieses Telefon gibt es hier noch keinen Weg." "The phone reported: ro.oem_unlock_supported=$(g ro.oem_unlock_supported), firmware $VER. There is no way for this phone here yet.")" "$(melden)"
 fi
 
 # --- 3 Bootloader -----------------------------------------------------------------------------
@@ -224,7 +253,7 @@ erklaer "Der Bootloader des MP02 hat zwei Schloesser. Schloss 1 („unlocked“)
         "The MP02's bootloader has two locks. Lock 1 (“unlocked”) allows flashing. Some phones also"
 erklaer "verlangen manche Telefone fuer den Start von lk2nd. Es wird nur geoeffnet, wenn der Bootloader lk2nd verweigert." \
         "need lock 2 (“critical”) to start lk2nd. It is only opened if the bootloader refuses to start lk2nd."
-BESTAETIGT=; V1=0; V2=0
+BESTAETIGT=; V1=0; V2=0; NEIN=0
 while :; do
   ins_bootloader
   tx "  Lese den Zustand der Schloesser (bis 15 Sekunden) …" "  Reading the state of the locks (up to 15 seconds) …"
@@ -263,14 +292,24 @@ while :; do
   # Ein Schloss muss auf: das geht nur mit eingeschalteter OEM-Entsperrung
   case "$ENTSPERR_STATUS" in
     ja) ;;
-    nein) warn "„OEM-Entsperrung“ ist aus – ohne sie oeffnet der Bootloader kein Schloss („oem unlock is not allowed“)." \
-               "“OEM unlocking” is off – without it the bootloader opens no lock (“oem unlock is not allowed”)."
-          zu_android; oem_an_warten; continue ;;
+    nein) if [ "$NEIN" = 0 ]; then
+            warn "Der Bootloader erlaubt das Entsperren gerade nicht. Sehe am Telefon nach, ob „OEM-Entsperrung“ an ist." \
+                 "The bootloader does not allow unlocking right now. Checking on the phone whether “OEM unlocking” is on."
+            zu_android
+            # Steht der Schalter am Telefon auf an und der Bootloader sagt trotzdem nein: einmal umlegen lassen, danach unten fragen.
+            # Ohne diese Zaehlung startete das Telefon endlos zwischen Android und Bootloader hin und her.
+            if oem_ist_an; then NEIN=1; oem_umlegen; else oem_an_warten; fi
+            continue
+          fi
+          fastboot_diagnose
+          warn "Der Bootloader sagt weiter nein, obwohl „OEM-Entsperrung“ an war. Ein Versuch kann trotzdem das Telefon LOESCHEN, ohne das Schloss zu oeffnen." \
+               "The bootloader still says no although “OEM unlocking” was on. Trying anyway may ERASE the phone without opening the lock."
+          if frage "$(tx "Trotzdem versuchen? (kann alle Daten loeschen)" "Try anyway? (may erase all data)")"; then BESTAETIGT=   # vor diesem Versuch noch einmal ausdruecklich bestaetigen lassen
+          else fastboot reboot >/dev/null 2>&1; oem_nein_stopp; fi ;;
     *) fastboot_diagnose
        warn "Der Bootloader beantwortet die Frage nicht eindeutig. Aeltere Fassungen kennen sie einfach nicht." \
             "The bootloader does not answer that question clearly. Older versions simply do not know it."
-       frage "$(tx "Trotzdem entsperren versuchen? (loescht alle Daten)" "Try unlocking anyway? (erases all data)")" || {
-         fastboot reboot >/dev/null 2>&1; tx "  Abgebrochen, nichts veraendert." "  Cancelled, nothing changed."; exit 0; } ;;
+       frage "$(tx "Trotzdem entsperren versuchen? (loescht alle Daten)" "Try unlocking anyway? (erases all data)")" || { fastboot reboot >/dev/null 2>&1; abgelehnt; exit 0; } ;;
   esac
 
   if [ -z "$BESTAETIGT" ]; then
@@ -288,12 +327,12 @@ while :; do
       "$(tx "Vorher sichern, was du behalten willst. Das Skript fuehrt dich durch jedes Neueinrichten." \
             "Back up what you want to keep first. The script walks you through each setup.")"
     read -r -p "  $(tx "Zum Bestaetigen ENTSPERREN tippen:" "Type UNLOCK to confirm:") " x
-    case "$x" in ENTSPERREN|UNLOCK) ;; *) fastboot reboot >/dev/null 2>&1; tx "  Abgebrochen, nichts veraendert." "  Cancelled, nothing changed."; exit 0 ;; esac
+    case "$x" in ENTSPERREN|UNLOCK) ;; *) fastboot reboot >/dev/null 2>&1; abgelehnt; exit 0 ;; esac
     BESTAETIGT=1
   fi
 
   if [ "$S1" = zu ]; then
-    V1=$((V1+1)); [ "$V1" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Schloss 1 ist nach dem Entsperren noch zu. Nichts aufgespielt, das Telefon startet neu." "Lock 1 is still closed after unlocking. Nothing was flashed, the phone is restarting.")" "$(nochmal)" "$(melden)"; }
+    V1=$((V1+1)); [ "$V1" -gt 1 ] && { fastboot_diagnose; fastboot reboot >/dev/null 2>&1; stopp "$(tx "Schloss 1 ist nach dem Entsperren noch zu. Das Telefon wurde dabei geloescht, aufgespielt wurde nichts, das Telefon startet neu." "Lock 1 is still closed after unlocking. The phone was erased by this, nothing was flashed, the phone is restarting.")" "$(nochmal)" "$(melden)"; }
     tx "  Oeffne Schloss 1 …" "  Opening lock 1 …"
     schloss_oeffnen unlock
   else
@@ -314,12 +353,23 @@ erledigt "lk2nd startet (fastboot boot, nur im Arbeitsspeicher)" "lk2nd starts (
 # --- 5 Sicherung -----------------------------------------------------------------------------------------------------
 schritt 5 "Vollsicherung" "Full backup"
 mkdir -p "$SICHERUNG" "$ARB"
+abbruch_sicherung() {
+  fastboot reboot >/dev/null 2>&1
+  stopp "$(tx "Der Ordner $SICHERUNG laesst sich nicht umbenennen. Nichts aufgespielt, das Telefon startet neu." "Could not rename the folder $SICHERUNG. Nothing was flashed, the phone is restarting.")" "$(nochmal)"
+}
 sicherung_stimmt() { ( cd "$SICHERUNG" && _sha -c pruefsummen.txt ); }
 pruefsummen_schreiben() { ( cd "$SICHERUNG" && _sha system.img vendor.img boot.img recovery.img $([ -s boot-anfang.img ] && echo boot-anfang.img) > pruefsummen.txt ); }
 if [ -s "$SICHERUNG/pruefsummen.txt" ] && laeuft "$(tx "Pruefe die vorhandene Sicherung" "Checking the existing backup")" sicherung_stimmt; then
   ok "Sicherung liegt schon vor in $SICHERUNG/ (Pruefsummen stimmen)" "Backup already in $SICHERUNG/ (checksums match)"
   sicherung_neu=
 else
+  # Eine vorhandene, aber nicht pruefbare Sicherung nie ueberschreiben: sie kann Punkts Original sein, das am Telefon schon fehlt.
+  if ls "$SICHERUNG"/*.img >/dev/null 2>&1; then
+    alt="$SICHERUNG-alt-$(date +%Y%m%d-%H%M%S)"
+    mv "$SICHERUNG" "$alt" && mkdir -p "$SICHERUNG" || abbruch_sicherung
+    warn "Die vorhandene Sicherung liess sich nicht pruefen. Sie bleibt in $alt/ liegen, es wird neu gesichert." \
+         "The existing backup could not be verified. It stays in $alt/, a new one is made."
+  fi
   erklaer "boot, recovery, vendor und system vom Telefon in den Ordner $SICHERUNG/ (zusammen etwa 5 Minuten). Kabel stecken lassen." \
           "boot, recovery, vendor and system from the phone into the folder $SICHERUNG/ (about 5 minutes in total). Leave the cable in."
   for p in boot recovery vendor system; do

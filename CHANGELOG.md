@@ -20,6 +20,13 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **Fixed – unlocking from the window assistant:** "MP02 einrichten.app" only pointed to a guide when the phone did not accept apps yet; the script that unlocks was reachable from the Terminal only. Now "Unlock now …" starts it (`MP02 entsperren.command`). It still asks before anything is erased.
+- **Fixed – unlocking:** If the bootloader refuses although "OEM unlocking" is on, the script asks you to switch it off and on once, then shows the bootloader's answer and only tries on if you confirm. Before, it would have restarted the phone in circles (never released). Not tried on an affected phone yet.
+- **Fixed – installer:** The window assistant checks your backup, the battery and `lk2nd.img` before flashing, like the Terminal version. A backup that cannot be verified is moved aside instead of overwritten. The file system check also works on a computer set to German. Ctrl+C can no longer interrupt putting the system with BIDE back.
+- **Fixed – home screen:** The status menu (up key) slid in again two or three times after opening, whenever signal or battery changed.
+- **Changed – Settings:** "No permission" now says what helps: run the kuckuck installer once.
+- **Fixed – Focus:** Breathing goes on when the screen turns off and stays in step with the circle. **Chat:** without a connection it tries again by itself.
+- **Fixed – Maps:** If the storage fills up while a map is being unpacked, Maps says so and frees the space. Maps are not loaded over another phone's hotspot.
 - **Fixed – airplane mode (MP02):** The entry in the status menu only opened Punkt's connectivity page. Now it switches: Helper operates Punkt's own page and covers it meanwhile. For this, Helper may now read screen content; it does so only during those seconds and only on Punkt's settings page. Without Helper, during a call and on other phones the page still opens.
 - **Fixed – home screen:** If a network was selected by hand and is not available, Android beeps again and again. We did not show the message, so you only heard the sound. It is now among the notifications and opens the network selection.
 - **New – home screen:** If the SIM PIN is still missing, it says so. The home screen also notices when the card is swapped while the phone is on.

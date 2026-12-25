@@ -20,6 +20,13 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14.12.2026 | Erste Vorschau („MP02 Rebirth“) |
 
 ## Unveröffentlicht
+- **Behoben – Entsperren aus dem Fenster-Assistenten:** „MP02 einrichten.app“ verwies nur auf eine Anleitung, wenn das Telefon noch keine Apps zuließ; das Skript zum Entsperren war nur über das Terminal erreichbar. Jetzt startet es „Jetzt entsperren …“ (`MP02 entsperren.command`). Vor jedem Löschen fragt es weiterhin.
+- **Behoben – Entsperren:** Sagt der Bootloader nein, obwohl „OEM-Entsperrung“ an ist, bittet das Skript, sie einmal aus- und wieder einzuschalten, zeigt dann die Antwort des Bootloaders und versucht es nur weiter, wenn du es bestätigst. Vorher hätte es das Telefon im Kreis neu gestartet (nie veröffentlicht). An einem betroffenen Telefon noch nicht erprobt.
+- **Behoben – Installer:** Der Fenster-Assistent prüft vor dem Aufspielen Sicherung, Akku und `lk2nd.img`, wie die Fassung im Terminal. Eine Sicherung, die sich nicht prüfen lässt, wird beiseitegelegt statt überschrieben. Die Prüfung des Dateisystems wirkt auch an einem deutschen Rechner. Strg+C unterbricht das Zurückspielen des Systems mit BIDE nicht mehr.
+- **Behoben – Startbildschirm:** Das Statusmenü (Taste hoch) schob sich nach dem Öffnen zwei- bis dreimal neu herein, sobald sich Empfang oder Akku änderten.
+- **Geändert – Einstellungen:** Statt „Keine Berechtigung“ steht da, was hilft: einmal den Installer ausführen.
+- **Behoben – Fokus:** Atmen läuft bei ausgeschaltetem Bildschirm weiter und bleibt im Takt mit dem Kreis. **Chat:** versucht es ohne Verbindung von selbst wieder.
+- **Behoben – Karten:** Wird der Speicher beim Entpacken einer Karte voll, sagt Karten das und gibt den Platz frei. Über den Hotspot eines anderen Telefons werden keine Karten geladen.
 - **Behoben – Flugmodus (MP02):** Der Eintrag im Statusmenü öffnete nur Punkts Verbindungsseite. Jetzt schaltet er: Der Helfer bedient dafür Punkts eigene Seite während das Statusmenü stehen bleibt. Dazu darf er seit dieser Fassung Bildschirminhalte lesen; er tut es nur in diesen Sekunden und nur auf Punkts Einstellungsseite. Ohne Helfer, im Gespräch und auf anderen Telefonen öffnet sich weiter die Seite.
 - **Behoben – Startbildschirm:** Ist ein Netz von Hand gewählt und gerade nicht da, piept Android immer wieder. Die Meldung dazu fehlte bei uns, man hörte nur den Ton. Jetzt steht sie unter den Benachrichtigungen und öffnet die Netzwahl.
 - **Neu – Startbildschirm:** Fehlt noch die SIM-PIN, steht das dort. Der Startbildschirm merkt auch, wenn die Karte im Betrieb gewechselt wird.

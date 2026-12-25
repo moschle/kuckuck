@@ -311,6 +311,7 @@ _ohnebide_zurueck() {
   for i in $(seq 1 600); do [ -n "$(fastboot devices 2>/dev/null)" ] && break; sleep 1; done
   fastboot_warten
   bootloader_vorbereiten
+  trap '' INT     # waehrend des Aufspielens kein Strg+C: ein halb geschriebenes System startet nicht
   fastboot flash system "$1" || stopp "$(tx "Aufspielen fehlgeschlagen. Kabel stecken lassen, NICHT neu starten: fastboot flash system $1 && fastboot reboot" \
                                             "Flashing failed. Keep the cable in, do NOT restart: fastboot flash system $1 && fastboot reboot")"
   fastboot reboot >/dev/null 2>&1

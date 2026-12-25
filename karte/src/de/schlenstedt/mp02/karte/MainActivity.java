@@ -156,7 +156,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     // Kacheln: ein Thread, neueste zuerst (LIFO), hoechstens 12 warten – aeltere fallen heraus
     final LinkedBlockingDeque<Runnable> warte = new LinkedBlockingDeque<Runnable>() {
         @Override public boolean offer(Runnable r) {
-            while (size() >= 12) { Runnable alt = pollLast(); if (alt instanceof Lade) laedt.remove(((Lade) alt).k); }
+            while (size() >= 12) {   // nur Kacheln fallen heraus, nie „neue Karte suchen“
+                Runnable alt = null;
+                for (java.util.Iterator<Runnable> i = descendingIterator(); alt == null && i.hasNext(); ) { Runnable x = i.next(); if (x instanceof Lade) alt = x; }
+                if (alt == null) break;
+                if (remove(alt)) laedt.remove(((Lade) alt).k);
+            }
             return offerFirst(r);
         }
     };
@@ -804,6 +809,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     schreibe(d, w.json().toString().getBytes("UTF-8"));
                 }
             } catch (Exception ignored) { }
+            catch (OutOfMemoryError e) { w = null; f = gross; }
             final Wanderweg fw = w;
             final String fehlt = f;
             h.post(() -> {
