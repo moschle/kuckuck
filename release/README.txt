@@ -16,9 +16,9 @@ https://github.com/remowashere/punkt-mp02-gen1-unlock
 The assistant checks this at the start and stops if the gate is still active.
 Or let the package do it: choose "Unlock now" when the assistant offers it,
 double-click "MP02 entsperren.command", or in the Terminal run ./unlock.sh (./unlock.sh --help
-explains every step first). It opens both bootloader locks, makes a backup,
-patches and tests. Use a data cable: a charge-only cable charges the phone,
-but the computer never sees it.
+explains every step first). It opens the bootloader (the second lock only if
+your phone needs it), makes a backup, patches and tests. Use a data cable: a
+charge-only cable charges the phone, but the computer never sees it.
 
 Other Android keypad phones (preview)
 kuckuck also runs as a plain app package on other keypad phones with Android

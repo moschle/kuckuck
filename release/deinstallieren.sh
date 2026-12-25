@@ -4,6 +4,7 @@
 cd "$(dirname "$0")"
 [ -d tools ] && export PATH="$PWD/tools:$PATH"   # beigelegtes adb und fastboot, wie in entsperren.sh
 . ./gemeinsam.sh   # App-Liste (apps.txt) und Punkts ersetzte Apps
+[ "$(adb get-state 2>/dev/null </dev/null | tr -d '\r')" = device ] || { tx "Kein Telefon gefunden. Kabel und USB-Debugging pruefen, dann erneut starten. Es wurde nichts veraendert." "No phone found. Check the cable and USB debugging, then start again. Nothing was changed."; exit 1; }
 ist_mp02 && read -r -p "$(tx "Farben im Helfer auf Punkt-Grün gestellt? Enter = weiter " "Colors in Helper set to Punkt green? Enter = continue ")" _
 # Erst Punkts Apps wieder einschalten und zum Standard machen, dann unsere entfernen – nie ohne Startbildschirm/Telefon dastehen
 if ist_mp02; then
