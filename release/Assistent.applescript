@@ -54,7 +54,7 @@ on hauptablauf()
 	if (item 1 of auswahl) is retten then
 		-- Die Rettung fragt im Terminal nach und zeigt dort die Tastenkombination für den Bootloader.
 		if not gibtEs(paketOrdner & "/MP02 retten.command") then error my tx("Im Ordner fehlt „MP02 retten.command“. Bitte das Paket noch einmal vollständig entpacken.", "“MP02 retten.command” is missing from the folder. Please unpack the package again completely.")
-		do shell script "xattr -dr com.apple.quarantine " & quoted form of (paketOrdner & "/tools") & " >/dev/null 2>&1; chmod +x " & quoted form of (paketOrdner & "/MP02 retten.command") & "; open " & quoted form of (paketOrdner & "/MP02 retten.command")
+		do shell script "xattr -dr com.apple.quarantine " & quoted form of (paketOrdner & "/tools") & " " & quoted form of (paketOrdner & "/MP02 retten.command") & " >/dev/null 2>&1; chmod +x " & quoted form of (paketOrdner & "/MP02 retten.command") & "; open " & quoted form of (paketOrdner & "/MP02 retten.command")
 		return
 	end if
 	adbFinden()
@@ -376,7 +376,7 @@ on sperreMelden()
 	set antwort to button returned of (display dialog my tx("Dieses MP02 lässt noch keine eigenen Apps zu.", "This MP02 does not accept your own apps yet.") & linefeed & linefeed & my tx("Punkts Firmware sperrt das Aufspielen. Das Telefon muss einmal entsperrt werden. Das übernimmt ein Skript im Terminal: Es sichert dein System und hebt die Sperre auf.", "Punkt's firmware blocks installing. The phone has to be unlocked once. A script in the Terminal does that: it backs up your system and removes the block.") & linefeed & linefeed & my tx("ACHTUNG: Entsperren löscht alle Daten auf dem Telefon (Kontakte, Nachrichten, Fotos), manchmal zweimal. Vor dem Löschen wirst du noch einmal gefragt.", "WARNING: unlocking erases all data on the phone (contacts, messages, photos), sometimes twice. You are asked again before anything is erased.") & linefeed & linefeed & my tx("Danach den Assistenten erneut starten. Bisher wurden keine Apps aufgespielt.", "Then start the assistant again. No apps have been installed so far.") buttons {my tx("Schließen", "Close"), knopf} default button 1 with title appTitel with icon stop)
 	if antwort is knopf then
 		if kannEntsperren then
-			do shell script "xattr -dr com.apple.quarantine " & quoted form of (paketOrdner & "/tools") & " >/dev/null 2>&1; chmod +x " & quoted form of (paketOrdner & "/MP02 entsperren.command") & "; open " & quoted form of (paketOrdner & "/MP02 entsperren.command")
+			do shell script "xattr -dr com.apple.quarantine " & quoted form of (paketOrdner & "/tools") & " " & quoted form of (paketOrdner & "/MP02 entsperren.command") & " >/dev/null 2>&1; chmod +x " & quoted form of (paketOrdner & "/MP02 entsperren.command") & "; open " & quoted form of (paketOrdner & "/MP02 entsperren.command")
 		else
 			open location entsperrSeite
 		end if

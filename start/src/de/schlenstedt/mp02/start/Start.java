@@ -542,7 +542,10 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
     String tagVon(long t) {
         Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
         b.setTimeInMillis(t);
-        int d = b.get(Calendar.DAY_OF_YEAR) - a.get(Calendar.DAY_OF_YEAR) + 365 * (b.get(Calendar.YEAR) - a.get(Calendar.YEAR));
+        // Kalendertage, nicht 365 je Jahr: sonst stand am 31.12. eines Schaltjahres fuer den 1.1. „Heute“
+        Calendar m = (Calendar) b.clone();
+        for (Calendar x : new Calendar[]{a, m}) { x.set(Calendar.HOUR_OF_DAY, 12); x.set(Calendar.MINUTE, 0); x.set(Calendar.SECOND, 0); x.set(Calendar.MILLISECOND, 0); }
+        int d = (int) Math.round((m.getTimeInMillis() - a.getTimeInMillis()) / 86400000.0);
         if (d == 0) return getString(R.string.today);
         if (d == 1) return getString(R.string.tomorrow);
         return new SimpleDateFormat(getString(R.string.long_date_pattern), Locale.getDefault()).format(new Date(t));

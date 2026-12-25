@@ -37,6 +37,7 @@
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
     <string name="alarm">Alarm</string>
+    <string name="missed_alarm">Wecker verpasst</string>
     <string name="timer">Timer</string>
     <string name="stopwatch">Stoppuhr</string>
     <string name="bedtime">Schlafenszeit</string>

@@ -966,7 +966,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             else {
                 von.set(Calendar.HOUR_OF_DAY, fBeginn / 60); von.set(Calendar.MINUTE, fBeginn % 60);
                 bis.set(Calendar.HOUR_OF_DAY, fEnde / 60); bis.set(Calendar.MINUTE, fEnde % 60);
-                if (fBis == null && fEnde <= fBeginn) {   // ueber Mitternacht
+                if (fBis == null && fEnde < fBeginn) {   // ueber Mitternacht; Ende = Beginn ist ein Termin ohne Dauer (etwa aus iCloud)
                     bis.add(Calendar.DAY_OF_MONTH, 1);
                     if (bis.getTimeInMillis() - von.getTimeInMillis() > NACHT) { waehle(ENDE); meldung(R.string.ed_end_before); return; }
                 }

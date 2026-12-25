@@ -107,7 +107,7 @@ machen“ im Assistenten.
 
 ## Skripte
 - [ ] `bash einrichten.sh` auf frischem Telefon: alle Apps aus apps.txt, keine Rechte-Abfrage beim ersten Öffnen einer App
-- [ ] `release/bauen.sh` → Paket enthält 18 Apps (+ AnkiDroid, falls `ANKIDROID_APK` gesetzt), apps.txt, gemeinsam.sh; `installer.sh` aus dem entpackten Paket läuft durch
+- [ ] `release/bauen.sh` → Paket enthält 19 Apps (+ AnkiDroid, falls `ANKIDROID_APK` gesetzt), apps.txt, gemeinsam.sh; `installer.sh` aus dem entpackten Paket läuft durch
 - [ ] `release/deinstallieren.sh`: danach Punkts Startbildschirm, Telefon, SMS wieder da und Standard
 
 ## Aktualisieren am MP02 (vor dem Release, etwa 10 Minuten)

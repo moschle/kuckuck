@@ -60,23 +60,49 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void hint(String s) { liste.hint = s; liste.invalidate(); } // Tastenhinweis (nur mit Tastenhilfe)
     void status(String s) { liste.status(s); }               // Meldung, immer sichtbar
 
-    /** Netzaufruf im Hintergrund, danach Listen neu holen. */
-    final java.util.ArrayDeque<String[]> warte = new java.util.ArrayDeque<>(); // Aenderungen waehrend eines Abrufs
+    /**
+     * Netzaufruf im Hintergrund, danach Listen neu holen. Aenderungen kommen zuerst in den Ausgang (gespeichert) und bleiben
+     * dort, bis der Server sie angenommen hat: ohne Netz gehen sie nicht verloren, sondern beim naechsten Abruf hinaus.
+     * Der Server nimmt jede Aenderung auch doppelt hin (add ohne Dublette, toggle nur vom erwarteten Zustand aus).
+     */
+    final Object schloss = new Object();
+    boolean nochmal;   // waehrend eines Abrufs kam eine Aenderung dazu
+
+    JSONArray ausgang() { try { return new JSONArray(cache.getString("ausgang", "[]")); } catch (Exception e) { return new JSONArray(); } }
 
     void netz(String msg, String[] form) {
-        if (busy) { if (form != null) warte.add(form); return; } // nicht verwerfen, danach senden
+        if (form != null) synchronized (schloss) {
+            JSONArray a = ausgang(); a.put(new JSONArray(java.util.Arrays.asList(form)));
+            cache.edit().putString("ausgang", a.toString()).commit();
+        }
+        if (busy) { nochmal = true; return; }
         busy = true;
         status(msg);
         new Thread(() -> {
             String err = "";
             try {
-                if (form != null) Netz.call(this, null, form);
+                for (;;) {
+                    String[] f;
+                    synchronized (schloss) {
+                        JSONArray a = ausgang();
+                        if (a.length() == 0) break;
+                        JSONArray x = a.getJSONArray(0); f = new String[x.length()];
+                        for (int k = 0; k < f.length; k++) f[k] = x.getString(k);
+                    }
+                    Netz.call(this, null, f);
+                    synchronized (schloss) { JSONArray a = ausgang(); a.remove(0); cache.edit().putString("ausgang", a.toString()).commit(); }
+                }
                 JSONObject o = new JSONObject(Netz.call(this, "a=listen"));
                 data = o.getJSONArray("listen");
                 cache.edit().putString("daten", data.toString()).apply();
             } catch (Exception e) { err = getString(e.getMessage() != null && e.getMessage().startsWith(getString(R.string.common_no_access)) ? R.string.no_connection_no_access : R.string.common_no_connection); }
-            final String m = err;
-            runOnUiThread(() -> { busy = false; show(); status(m); if (!warte.isEmpty()) netz(getString(R.string.saving), warte.poll()); });
+            final boolean wartet; synchronized (schloss) { wartet = ausgang().length() > 0; }
+            final String m = err.isEmpty() || !wartet ? err : err + ". " + getString(R.string.sent_later);
+            runOnUiThread(() -> {
+                busy = false; show(); status(m);
+                boolean n = nochmal; nochmal = false;
+                if (n && m.isEmpty()) netz(getString(R.string.saving), null);
+            });
         }).start();
     }
 

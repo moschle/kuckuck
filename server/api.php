@@ -221,6 +221,7 @@ function frage(string $q, array &$d): string {
         if (($r['stop_reason'] ?? '') !== 'tool_use' || !$calls) return trim($text);
         $messages[] = ['role' => 'assistant', 'content' => $r['content']];
         $results = [];
+        $d = load();   // der Aufruf oben dauert Sekunden: Eintraege, die inzwischen vom Telefon kamen, nicht ueberschreiben
         foreach ($calls as $c) {
             add($d, (string)($c['input']['liste'] ?? 'Einkauf'), (string)($c['input']['eintrag'] ?? ''));
             $results[] = ['type' => 'tool_result', 'tool_use_id' => $c['id'], 'content' => 'eingetragen'];

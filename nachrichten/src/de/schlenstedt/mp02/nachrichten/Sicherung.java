@@ -61,7 +61,7 @@ public class Sicherung extends JobService {
             planen(c);
             // Ausschalten vergisst den Stand: Wer danach wieder einschaltet (etwa nach einem neu aufgesetzten Server unter
             // derselben Adresse), laedt alles noch einmal hoch. Bekanntes ueberspringt der Server.
-            if (!an(c)) c.getSharedPreferences("sicherung", MODE_PRIVATE).edit().clear().commit();
+            if (!an(c)) { c.getSharedPreferences("sicherung", MODE_PRIVATE).edit().clear().commit(); stoerung(c, null); }
             // als Auftrag, nicht hier im Empfaenger: das erste Hochladen dauert laenger, als Android einem Empfaenger laesst
             if (an(c)) c.getSystemService(JobScheduler.class).schedule(new JobInfo.Builder(JETZT, new ComponentName(c, Sicherung.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
@@ -73,7 +73,7 @@ public class Sicherung extends JobService {
         new Thread(() -> {
             boolean nochmal = false;
             try { abgleichen(this); }
-            catch (Ablehnung e) { android.util.Log.w("Sicherung", "Server: " + e.getMessage()); }   // Wiederholen hilft nicht, der naechste Lauf fragt wieder
+            catch (Ablehnung e) { android.util.Log.w("Sicherung", "Server: " + e.getMessage()); stoerung(this, getString(R.string.backup_rejected, e.getMessage())); }   // Wiederholen hilft nicht, der naechste Lauf fragt wieder
             catch (Exception e) { nochmal = p.getJobId() != REGELMAESSIG; }
             if (!nochmal) try { if (p.getJobId() == BEI_AENDERUNG) beiAenderung(this); else planen(this); } catch (Exception ignored) { }
             jobFinished(p, nochmal);
@@ -83,6 +83,23 @@ public class Sicherung extends JobService {
 
     @Override public boolean onStopJob(JobParameters p) { return true; }
 
+    /**
+     * Der Schalter steht auf an, aber es kommt nichts an (Server lehnt ab, „Chat“ nicht eingerichtet): als Benachrichtigung
+     * sagen, sonst merkt es niemand. Einmal je Stoerung; null = es laeuft wieder, die Meldung verschwindet.
+     */
+    static void stoerung(Context c, String text) {
+        try {
+            SharedPreferences p = c.getSharedPreferences("sicherung_meldung", MODE_PRIVATE);
+            if (String.valueOf(text).equals(p.getString("text", "null"))) return;
+            p.edit().putString("text", String.valueOf(text)).commit();
+            android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
+            if (text == null) { nm.cancel("sicherung", 1); return; }
+            nm.createNotificationChannel(new android.app.NotificationChannel("sicherung", c.getString(R.string.backup_title), android.app.NotificationManager.IMPORTANCE_DEFAULT));
+            nm.notify("sicherung", 1, new android.app.Notification.Builder(c, "sicherung").setSmallIcon(android.R.drawable.stat_notify_error)
+                .setContentTitle(c.getString(R.string.backup_title)).setContentText(text).setAutoCancel(true).build());
+        } catch (Exception ignored) { }
+    }
+
     static final class Ablehnung extends Exception { Ablehnung(int code) { super("HTTP " + code); } }
 
     static final String[] SPALTEN = {Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.DATE, Telephony.Sms.TYPE, Telephony.Sms.BODY};
@@ -91,7 +108,7 @@ public class Sicherung extends JobService {
     static void abgleichen(Context c) throws Exception {
         synchronized (EINER) {
             Bundle z = c.getContentResolver().call(Uri.parse("content://de.schlenstedt.mp02.chat.zugang"), "zugang", null, null);
-            if (z == null) return;   // „Chat“ ist nicht eingerichtet
+            if (z == null) { stoerung(c, c.getString(R.string.backup_no_chat)); return; }   // „Chat“ ist nicht eingerichtet
             SharedPreferences p = c.getSharedPreferences("sicherung", MODE_PRIVATE);
             if (!z.getString("url", "").equals(p.getString("url", ""))) p.edit().clear().putString("url", z.getString("url", "")).commit();   // anderer Server: alles
             long letzte = p.getLong("letzte", 0);
@@ -137,6 +154,7 @@ public class Sicherung extends JobService {
                 l = new JSONArray();
                 if (n < PAKET) break;
             }
+            stoerung(c, null);
         }
     }
 
