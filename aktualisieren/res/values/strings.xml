@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Update</string>
+    <string name="searching">Looking for updates…</string>
+    <string name="no_wifi">Not connected to Wi-Fi</string>
+    <string name="again">Try again</string>
+    <string name="quit">Exit</string>
+    <string name="no_connection">No connection</string>
+    <string name="computer">Please install this one from your computer</string>
+    <string name="bad_list">The update list is damaged</string>
+    <string name="bad_file">A file is not genuine. Nothing was installed.</string>
+    <string name="up_to_date">Everything is up to date</string>
+    <string name="install_version">Install %1$s</string>
+    <string name="battery_low">Battery below %1$d %%. Please charge first.</string>
+    <string name="allow_first">The phone has to allow it once</string>
+    <string name="allow">Allow</string>
+    <string name="downloading">Downloading</string>
+    <string name="n_of_m">%1$d of %2$d</string>
+    <string name="will_ask">Android asks for each app</string>
+    <string name="start">Start</string>
+    <string name="not_installed">%1$s not installed, old version stays</string>
+    <string name="stopped">Stopped at %1$s</string>
+    <string name="no_space">Not enough space for %1$s</string>
+    <string name="still_working">Android is still installing</string>
+    <string name="no_answer">Android does not answer</string>
+    <string name="no_helper">The key service of Settings is off. Please turn it on or use your computer.</string>
+    <string name="cancelled">Cancelled, nothing was installed</string>
+    <string name="done">%1$s is installed</string>
+    <string name="common_no_access">No access</string>
+    <string name="common_no_gps">No GPS</string>
+    <string name="common_no_wifi_no_cell">No Wi-Fi and no network in range</string>
+    <string name="common_not_mapped">This place is not mapped</string>
+    <string name="common_locating_unreachable">Location service unreachable</string>
+    <string name="common_no_connection">No connection</string>
+    <string name="common_home">Home</string>
+    <plurals name="apps_size">
+        <item quantity="one">%1$d app, %2$s MB</item>
+        <item quantity="other">%1$d apps, %2$s MB</item>
+    </plurals>
+</resources>

@@ -68,7 +68,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Schnellzugriff bei gesperrtem Telefon | ✓ seit 2.3 | – |
 | Farben (Grün / Schwarz / Hell, Signalfarbe) | ✓ | ✓ |
 | Entsperren im Assistenten (experimentell) | ✓ seit 2.0.3 | nicht nötig |
-| WLAN-Call (Telefonieren über WLAN, wo das Mobilfunknetz schwach ist), wählbar bei der System-Reparatur | ✓ unveröffentlicht – belegt auf einem MP02 mit deutscher Telekom | – (Einstellung des Telefons) |
+| WLAN-Call (Telefonieren über WLAN, wo das Mobilfunknetz schwach ist), wählbar bei der System-Reparatur | ✓ seit 2.3 – belegt auf einem MP02 mit deutscher Telekom | – (Einstellung des Telefons) |
 | Eigene Apps des Telefons im Ordner Anwendungen, # holt eine ins Menü | – (feste Liste) | ✓ seit 2.2 (Vorschau) |
 | Installer: fragt nach, wenn das Telefon schon Musik, Kalender, Wecker oder Wetter hat; hebt auf Wunsch eine Netzsperre für Apps auf (deinstallieren.sh stellt sie wieder her) | – | ✓ seit 2.2 (Vorschau) |
 
@@ -93,7 +93,7 @@ Wahl – TT9-Tastatur und jede kuckuck-App einzeln, Chat inklusive · 3 · Extra
 | Anrufe | Anrufliste: Telefonbuch je Eintrag abgefragt, Abfragen nie geschlossen | Androids Nummernsuche – *im Test* |
 | Anrufe | Lautstärke im Gespräch hinter zweimal Hoch versteckt | hoch/runter direkt – *im Test* |
 | Anrufe | USB-C-Headsets nicht fürs Telefonieren angemeldet | Audio-Policy – *im Test* |
-| Anrufe | Auflegen beendete auch den Startbildschirm von kuckuck | `sys/auflegen.sh` (Systemabbild) – bestätigt, seit 2.3 |
+| Anrufe | Auflegen beendete auch den Startbildschirm von kuckuck | `sys/auflegen.sh` (Systemabbild; liegt im Repo, nicht im Paket) – bestätigt |
 | Anrufe | Ohne Näherungssensor blieb der Bildschirm am Ohr an | Bewegungssensor sperrt Bildschirm und Tasten – *im Test* |
 | Speicher | Nach dem Löschen legt Android 8.1 /data nur mit 1,6 statt 13 GB an | `speicher.sh`, experimentell – auf einem MP02 von Hand gelungen, seit 2.3 |
 
@@ -117,6 +117,7 @@ Was am Gerät noch zu prüfen ist, steht in [TESTING.md](TESTING.md).
 | `nachrichten/` | Nachrichten | Standard-SMS-App: Sprechblasen, Entwürfe, Vorlagen, mehrere Empfänger; MMS werden nur gemeldet |
 | `wecker/` | Wecker | Wecker (Anschwellen, Vorwecken, Schlummern), Timer, Stoppuhr, Weltuhr, Schlafenszeit, „Guten Morgen“ mit Wetter und Terminen |
 | `notizen/` | Notizen | einfache .txt-Dateien in `/sdcard/Notizen`, mit Erinnerung und „Als SMS senden“ |
+| `aktualisieren/` | Aktualisieren | neue Fassungen der Apps über WLAN, nur auf Knopfdruck |
 | `anmeldung/` | WLAN-Anmeldung | Anmeldeseiten von WLANs (Zug, Bibliothek, Hotel) als Liste mit Tasten bedienen |
 | `rechner/` | Rechner | Taschenrechner nur mit Tasten (für andere Telefone; auf dem MP02 bleibt Punkts eigener) |
 | `kalender/` | Kalender | iCloud oder ein anderer CalDAV-Kalender: ansehen, anlegen, ändern, löschen; Erinnerungen, Geburtstage; im Termin `#` = Verbindung dorthin, `5` = Ort auf der Karte |
@@ -140,6 +141,7 @@ Was am Gerät noch zu prüfen ist, steht in [TESTING.md](TESTING.md).
 ## Neu in 2.3
 Einzelheiten in [CHANGELOG.de.md](CHANGELOG.de.md).
 
+- **Aktualisieren:** Neue Fassungen der Apps kommen über WLAN, ohne Rechner und nur auf Knopfdruck. Diese Fassung muss noch einmal vom Rechner aufs Telefon.
 - **Schnellzugriff:** * lang zeigt sofort den Code für die Fahrkartenkontrolle, Zurück lang das zuletzt Gehörte. Auf dem MP02 geht beides auch bei gesperrtem Telefon.
 - **Kontakte mit iCloud:** Abgleich um 0 und 12 Uhr. Schreiben nach iCloud ist ab Werk aus und sichert vorher beide Seiten.
 - **Kalender:** Termine anlegen, ändern und löschen, Notizen im Termin.

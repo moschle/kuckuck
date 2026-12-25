@@ -70,7 +70,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Quick access while the phone is locked | ✓ since 2.3 | – |
 | Colours (green / black / light, signal colour) | ✓ | ✓ |
 | Unlocking in the assistant (experimental) | ✓ since 2.0.3 | not needed |
-| Wi-Fi calling (calls over Wi-Fi where the mobile network is weak), opt-in with the system repair | ✓ unreleased – shown on one MP02 with Deutsche Telekom | – (the phone's own setting) |
+| Wi-Fi calling (calls over Wi-Fi where the mobile network is weak), opt-in with the system repair | ✓ since 2.3 – shown on one MP02 with Deutsche Telekom | – (the phone's own setting) |
 | Phone's own apps in the Applications folder, # moves one into the menu | – (fixed list) | ✓ since 2.2 (preview) |
 | Installer: asks when the phone already has music, calendar, alarm or weather; lifts a network block for apps on request (undone by deinstallieren.sh) | – | ✓ since 2.2 (preview) |
 
@@ -95,7 +95,7 @@ again with `deinstallieren.sh`. Optional system repair and unlocking: MP02 only,
 | Calls | Call log: phone book queried per entry, queries never closed | Android number lookup – *testing* |
 | Calls | Call volume hidden behind pressing up twice | up/down directly – *testing* |
 | Calls | USB-C headsets not registered for calls | audio policy – *testing* |
-| Calls | The hang-up key also closed the kuckuck home screen | `sys/auflegen.sh` (system image) – confirmed, since 2.3 |
+| Calls | The hang-up key also closed the kuckuck home screen | `sys/auflegen.sh` (system image; in the repository, not in the package) – confirmed |
 | Calls | No proximity sensor: screen on at the ear | motion sensor locks screen and keys – *testing* |
 | Storage | After an erase Android 8.1 creates /data with 1.6 GB instead of 13 GB | `speicher.sh`, experimental – done by hand on one MP02, since 2.3 |
 
@@ -119,6 +119,7 @@ What still needs checking on a device is in [TESTING.md](TESTING.md) (German).
 | `nachrichten/` | Messages | default SMS app: bubbles, drafts, templates, several recipients; MMS are only announced |
 | `wecker/` | Alarms | alarms (fade in, pre-alarm, snooze), timer, stopwatch, world clock, bedtime, "Good morning" with weather and events |
 | `notizen/` | Notes | plain .txt files in `/sdcard/Notizen`, with reminders and "Send as SMS" |
+| `aktualisieren/` | Update | new versions of the apps over Wi-Fi, only when you ask |
 | `anmeldung/` | Wi-Fi sign-in | sign-in pages of Wi-Fi networks (train, library, hotel) as a list, used with the keys |
 | `rechner/` | Calculator | keys-only calculator (for other phones; the MP02 keeps Punkt's own) |
 | `kalender/` | Calendar | iCloud or another CalDAV calendar: view, create, change, delete; reminders, birthdays; in an event `#` = connection there, `5` = place on the map |
@@ -142,6 +143,7 @@ What still needs checking on a device is in [TESTING.md](TESTING.md) (German).
 ## New in 2.3
 Details in [CHANGELOG.md](CHANGELOG.md).
 
+- **Update:** new versions of the apps arrive over Wi-Fi, without a computer, only when you ask. This version still has to go on from the computer once.
 - **Quick access:** long * shows the code for a ticket inspection at once, long Back what you last listened to. On the MP02 both also work while the phone is locked.
 - **Contacts with iCloud:** sync at midnight and noon. Writing to iCloud is off by default and backs up both sides first.
 - **Calendar:** create, change and delete events, notes shown in the event.

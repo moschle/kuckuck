@@ -20,6 +20,8 @@
     <string name="full">Voll</string>
     <string name="charging">Wird aufgeladen</string>
     <string name="not_charging">Wird nicht geladen</string>
+    <string name="plugged_not_charging">Kabel, lädt nicht</string>
+    <string name="charging_slowly">Lädt langsam</string>
     <string name="silent_on">Lautlosmodus ist an</string>
     <string name="silent_off">Lautlosmodus ist aus</string>
     <string name="airplane_on">Flugzeugmodus ist an</string>
@@ -52,6 +54,8 @@
     <string name="n_notifications">%1$d Benachrichtigungen</string>
     <string name="fully_charged">Vollständig geladen</string>
     <string name="charging_percent">Lädt (%1$d%%)</string>
+    <string name="plugged_percent">Kabel, lädt nicht (%1$d%%)</string>
+    <string name="charging_slowly_percent">Lädt langsam (%1$d%%)</string>
     <string name="very_low_battery">Sehr niedriger Akku (%1$d%%)</string>
     <string name="low_battery">Niedriger Akku (%1$d%%)</string>
     <string name="airplane_mode">Flugzeugmodus</string>
@@ -60,6 +64,7 @@
     <string name="no_service">Kein Dienst</string>
     <string name="no_signal">Kein Signal</string>
     <string name="new_version">kuckuck %1$s ist da</string>
+    <string name="new_version_get">Aktualisieren</string>
     <string name="new_version_how">Am Computer aufspielen</string>
     <string name="applications">Anwendungen</string>
     <string name="home_screen">Startseite</string>

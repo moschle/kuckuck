@@ -91,6 +91,7 @@ public class Tasten extends AccessibilityService {
 
     private Schnell schnell;
     private Flug flug;
+    private Nachfrage nachfrage;
     private Ohr ohr;
     private Annehmen heben;
     private volatile boolean ringing, offhook;
@@ -136,6 +137,7 @@ public class Tasten extends AccessibilityService {
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_CALL_STATE); } catch (Exception ignored) { }
         schnell = new Schnell(this, this::filtern);
         if (flug == null) flug = new Flug(this);
+        if (nachfrage == null) nachfrage = new Nachfrage(this);
         filtern();
     }
 
@@ -165,6 +167,7 @@ public class Tasten extends AccessibilityService {
         uhr.removeCallbacks(lautWeg); lautWeg();
         if (schnell != null) schnell.ende();
         if (flug != null) flug.ende();
+        if (nachfrage != null) nachfrage.ende();
         if (ohr != null) ohr.stop();
         if (heben != null) heben.aus(); // Bewegungssensor nicht weiterlaufen lassen
         super.onDestroy();

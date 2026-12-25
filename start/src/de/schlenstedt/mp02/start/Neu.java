@@ -10,7 +10,7 @@ import java.net.URL;
 
 /**
  * Hinweis auf eine neue Version. Einmal in der Woche fragt das Telefon bei GitHub nach der neuesten Ausgabe
- * (eine kleine Abfrage, es wird nichts ueber das Telefon gesendet). Aufspielen geht weiter nur am Computer.
+ * (eine kleine Abfrage, es wird nichts ueber das Telefon gesendet). Aufspielen: App „Aktualisieren“, sonst am Computer.
  * Die aufgespielte Version schreibt der Assistent beim Einrichten ins Telefon (Einstellung mp02_version).
  */
 final class Neu {
