@@ -313,7 +313,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             });
         } else if (an != null) { vonAussen = true; mitText = text; mehrere.clear(); neuAn(an); }
         else if (text != null) { vonAussen = true; mitText = text; kontakte(); }
-        else if (i.getBooleanExtra("liste", false) && modus != LISTE) { mitText = null; umzugVon = -1; kontakteZurueck = null; zeige(LISTE); }   // „2 neue Nachrichten“ am Startbildschirm: zur Liste, nicht ins zuletzt offene Gespraech
+        else if (i.getBooleanExtra("liste", false) && modus != LISTE) { mitText = null; umzugVon = -1; kontakteZurueck = null; gewaehlt = -1; zeige(LISTE); }   // „2 neue Nachrichten“ am Startbildschirm: zur Liste, nicht ins zuletzt offene Gespraech
         setIntent(new Intent()); // nicht noch einmal ausfuehren
     }
 

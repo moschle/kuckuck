@@ -145,7 +145,10 @@ final class Gw {
     void sprache(String raum, File f, long ms, String mime) throws Exception {
         byte[] b;
         try (FileInputStream in = new FileInputStream(f)) { b = lesen(in); }
-        post("/v1/rooms/" + enc(raum) + "/voice?ms=" + ms, mime, b);
+        // Sendekennung aus der Datei selbst: ein neuer Versuch mit derselben Aufnahme (das Ja des Servers ging verloren)
+        // kommt so nicht doppelt an. Aeltere Gateways uebergehen sie.
+        String txn = "v" + Long.toHexString(f.lastModified()) + Long.toHexString(b.length);
+        post("/v1/rooms/" + enc(raum) + "/voice?ms=" + ms + "&txn=" + txn, mime, b);
     }
 
     void gelesen(String raum, String event) throws Exception {

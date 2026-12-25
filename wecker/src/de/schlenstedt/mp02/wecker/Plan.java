@@ -44,7 +44,37 @@ public class Plan extends BroadcastReceiver {
             // (sonst liefe sie spaeter scheinbar von selbst weiter). Angehalten mit dem zuletzt gesicherten Stand.
             if (sp(c).getLong("uhrBasis", 0) != 0) sp(c).edit().putLong("uhrBasis", 0).apply();
         }
+        verpasst(c);
         planen(c);
+    }
+
+    /**
+     * War der naechste Wecker faellig, waehrend das Telefon aus war (oder die Uhr ueber ihn hinweg gestellt wurde), hat ihn
+     * niemand gehoert: als Benachrichtigung melden statt still den naechsten zu stellen. Ein einmaliger Wecker geht dabei aus,
+     * sonst klingelte er einen Tag spaeter. Klingelt ein Wecker normal, stellt Alarm sofort neu: „naechster“ liegt dann vorn.
+     */
+    static void verpasst(Context c) {
+        if (!uhrOk()) return;
+        SharedPreferences sp = sp(c);
+        long war = sp.getLong("naechster", 0);
+        if (war <= 0 || war > System.currentTimeMillis() - 120000) return;
+        int id = sp.getInt("naechsterId", -1);
+        String name = "";
+        if ("wecker".equals(sp.getString("naechsterArt", "")) && id >= 0) {
+            List<W> l = laden(c);
+            for (W w : l) if (w.id == id) { name = w.name; if (w.tage == 0) w.an = false; }
+            speichern(c, l);
+        }
+        sp.edit().putLong("naechster", 0).apply();   // nur einmal melden
+        try {
+            Calendar k = Calendar.getInstance(); k.setTimeInMillis(war);
+            String zeit = de.schlenstedt.mp02.ui.Punkt.uhr(c, k.get(Calendar.HOUR_OF_DAY), k.get(Calendar.MINUTE));
+            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.createNotificationChannel(new android.app.NotificationChannel("verpasst", c.getString(R.string.missed_alarm), android.app.NotificationManager.IMPORTANCE_DEFAULT));
+            nm.notify(6, new android.app.Notification.Builder(c, "verpasst").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(c.getString(R.string.missed_alarm)).setContentText(name.isEmpty() ? zeit : zeit + " " + name)
+                .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0)).setAutoCancel(true).build());
+        } catch (Exception ignored) { }
     }
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("wecker", Context.MODE_PRIVATE); }
@@ -215,7 +245,7 @@ public class Plan extends BroadcastReceiver {
         long sch = sp.getLong("schlummer", 0);
         if (sch > jetzt && sch < best) { best = sch; id = sp.getInt("schlummerId", -1); art = sp.getString("schlummerArt", "wecker"); vor = false; }
         String ton = wirksam(c, id).ton;
-        sp.edit().putLong("naechster", best == Long.MAX_VALUE ? 0 : best).apply();
+        sp.edit().putLong("naechster", best == Long.MAX_VALUE ? 0 : best).putInt("naechsterId", id).putString("naechsterArt", art).apply();
         PendingIntent zeigen = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), 0);
         PendingIntent w = klingeln(c, 1, art, id, ton);
         if (best == Long.MAX_VALUE) am.cancel(w);

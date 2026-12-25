@@ -206,7 +206,12 @@ func (g *gateway) hVoice(w http.ResponseWriter, r *http.Request) {
 	}
 	// the empty voice marker gets lost when marshalling the struct, so set it in Raw
 	full := &event.Content{Parsed: content, Raw: map[string]any{"org.matrix.msc3245.voice": map[string]any{}}}
-	resp, err := g.cli.SendMessageEvent(ctx, rid, event.EventMessage, full)
+	// ?txn= is chosen by the phone from the recording, so a retry does not send it twice
+	var extra []mautrix.ReqSendEvent
+	if txn := r.URL.Query().Get("txn"); txn != "" {
+		extra = append(extra, mautrix.ReqSendEvent{TransactionID: "mp02-" + txn})
+	}
+	resp, err := g.cli.SendMessageEvent(ctx, rid, event.EventMessage, full, extra...)
 	if err != nil {
 		writeErr(w, 502, "sending failed")
 		return

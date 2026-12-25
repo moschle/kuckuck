@@ -272,6 +272,7 @@ final class Abgleich {
         }
         File sicherung = erstes ? datei("icloud", "vcf") : null;
         int geholt = 0;
+        List<Object[]> leer = new ArrayList<>();                  // am Telefon vorhanden, in iCloud jetzt ohne Namen oder Nummer: Eintrag, Pfad, Etag
         for (int i = 0; i < holen.size(); i += 10) {
             Map<String, String[]> karten = dav.hole(buch, holen.subList(i, Math.min(holen.size(), i + 10)));
             ArrayList<ContentProviderOperation> neu = new ArrayList<>();
@@ -286,11 +287,15 @@ final class Abgleich {
                     if (e.basis == null) { e.basis = basis(k); merke(e, null); }
                     continue;
                 }
-                if (!k.brauchbar()) { if (e != null) entferne(e); ohneNeu.put(pfad, etag); continue; }
+                if (!k.brauchbar()) { if (e != null) leer.add(new Object[]{e, pfad, etag}); else ohneNeu.put(pfad, etag); continue; }
                 if (e == null) anlegen(neu, k, pfad, etag); else ersetze(e, k, etag);
             }
             if (!neu.isEmpty()) r.applyBatch(ContactsContract.AUTHORITY, neu);
         }
+        // Karten ohne Namen oder Nummer verschwinden vom Telefon wie geloeschte: mehr als die Grenze (zusammen mit den
+        // verschwundenen) bleiben stehen, bis sie bestaetigt sind. Eine falsch gelesene Antwort raeumt so nicht das Telefon leer.
+        boolean sperreLeer = !leer.isEmpty() && fehlt.size() + leer.size() > Math.max(GRENZE, freiHier);
+        if (!sperreLeer) for (Object[] x : leer) { entferne((Eintrag) x[0]); ohneNeu.put((String) x[1], (String) x[2]); }
         // erst wenn wirklich alles da ist, gilt die Sicherung und duerfen die einmal uebertragenen Kontakte weichen
         if (erstes) {
             if (geholt < holen.size()) throw new Stopp(geholt + "/" + holen.size());
@@ -313,8 +318,8 @@ final class Abgleich {
         else for (Eintrag e : loeschen) if (!loesche(e, dort)) wartet++;
         if (darf) for (List<Eintrag> g : gruppen(eintraege())) if (!zusammenlegen(g, ohneNeu)) wartet++;
 
-        p.edit().putString("stand", sperre ? "" : stand).putString("ohne", ohneNeu.toString())
-            .putInt("fehlt", sperre ? fehlt.size() : 0).putInt("weg", weg).putInt("wartet", wartet).putInt("konflikte", konflikte)
+        p.edit().putString("stand", sperre || sperreLeer ? "" : stand).putString("ohne", ohneNeu.toString())
+            .putInt("fehlt", (sperre ? fehlt.size() : 0) + (sperreLeer ? leer.size() : 0)).putInt("weg", weg).putInt("wartet", wartet).putInt("konflikte", konflikte)
             .remove("frei_telefon").remove("frei_icloud").commit();
         zaehlen(wartet);
     }
