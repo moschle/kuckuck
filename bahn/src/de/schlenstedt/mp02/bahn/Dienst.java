@@ -85,16 +85,33 @@ public class Dienst extends AccessibilityService {
     /** Unser Fenster laege auch ueber der Sperre und naehme ihr die Tasten: beim Ausschalten weg, nach dem Entsperren wieder hin. */
     final android.content.BroadcastReceiver schirm = new android.content.BroadcastReceiver() { @Override public void onReceive(android.content.Context c, Intent i) {
         if (was < 0) return;
-        if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { hell(false); weg(); h.removeCallbacks(neu); h.removeCallbacks(mitte); steht = false; bildDa = false; }
-        else if (!gesperrt()) { hin(); unterwegs = true; liste.invalidate(); nachher(300); }
+        // Kommt schon mit der Taste, bevor sich der Bildschirm dreht. Bleibt der DB Navigator doch vorn, steht der Code gleich wieder da
+        if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(i.getAction())) { if (huelle != null && huelle.loch != null) { huelle.code(null); nachher(400); } return; }
+        if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+            hell(false); weg(); h.removeCallbacks(neu); h.removeCallbacks(mitte); steht = false; bildDa = false;
+            if (vorn() != null) startActivity(new Intent(Dienst.this, Vorhang.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+        } else aufgewacht();
     } };
+    /** Bildschirm an und nicht gesperrt: erst unser Fenster, dann der Vorhang weg. */
+    void aufgewacht() {
+        if (was < 0 || gesperrt() || !((android.os.PowerManager) getSystemService(POWER_SERVICE)).isInteractive()) return;
+        hin(); unterwegs = true; liste.invalidate(); nachher(400); wennSteht(Vorhang::zu);
+    }
+    /** Weiter, sobald unser Fenster gezeichnet ist: Am MP02 dauert das laenger, als der DB Navigator braucht, um nach vorn zu kommen. */
+    void wennSteht(Runnable r) { wennSteht(r, 40); }
+    void wennSteht(Runnable r, int noch) { if (noch > 0 && huelle != null && !huelle.gezeichnet) h.postDelayed(() -> wennSteht(r, noch - 1), 20); else h.postDelayed(r, 40); }
     boolean gesperrt() { return ((android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE)).isKeyguardLocked(); }
     @Override protected void onServiceConnected() {
         da = this; lauschen(false);
-        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_USER_PRESENT);
+        // Ohne Zuhoerer meldet Android 8.1 die Lupe bei jeder Aenderung an den Diensten ab und stellt sie auf 1 zurueck
+        // Und sie wandert von selbst, sobald irgendwo der Fokus springt: gleich zurueck, sonst rutscht der Code zur Seite
+        getMagnificationController().addListener((c, region, scale, x, y) -> {
+            if (lupe != 1 && Math.abs(scale - lupe) < 0.01f && (Math.abs(x - lupeX) > 1 || Math.abs(y - lupeY) > 1)) c.setCenter(lupeX, lupeY, false);
+        });
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); f.addAction(Intent.ACTION_USER_PRESENT); f.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
         registerReceiver(schirm, f);
     }
-    @Override public void onDestroy() { da = null; try { unregisterReceiver(schirm); } catch (Exception ignored) { } weg(); hell(false); super.onDestroy(); }
+    @Override public void onDestroy() { da = null; try { unregisterReceiver(schirm); } catch (Exception ignored) { } weg(); geht = false; fort.run(); h.removeCallbacksAndMessages(null); lupeAus.run(); hell(false); super.onDestroy(); }
     @Override public void onInterrupt() { }
 
     /** Kurzer Hinweis. Ein Toast laege unter unserem Fenster und stuende hochkant. */
@@ -111,7 +128,7 @@ public class Dienst extends AccessibilityService {
         tippVersuche = 0; zumTicket = 0; hochVersuche = 0; geklappt = 0; tiefer = 0; ungueltig.clear(); ausFahrt = false; zurueckZu = null; gleich = null; gleichTicket = false; gemerkt = null; checkin = false; checkinGedrueckt = false; stornoFahrt = null; zweites = false; stornoGefragt = false; abgelehnt = false; stornoSeit = 0; schalterDa = false; meldungDa = false; kaufSeit = 0; zahlungGedrueckt = false; selbstGewaehlt = false; rueck = null; anker = null; nurVerbindungen = false; if (w != MainActivity.FAHRTEN) { neueFahrt = null; vonKarten = false; }
         angebote.clear(); name = null; bedingungen = null; reisen.clear(); vergangene = false; plan = false; mehr = false; offen = null; zahlseite = false; angaben = false;
         was = w; oben = false; schwung = 0; aufTicket = 0; karteGedrueckt = false; seiteDa = false; codeDa = false; bildDa = false; steht = false; fremdVersuche = 0; anmeldung = false; bildVersuche = 0; blatt = 0; leere = 0; runter = 0; begonnen = android.os.SystemClock.uptimeMillis(); tippt = null; einsetzen = null; bewegt = false; gerollt = 0; gesprungen = false; sucht = false; unterwegs = true; geblaettert = 0; leer = 0; name = null; gewaehlt = null; bedingungen = null; regeln.clear(); angebote.clear(); fragtNach = null; preis = null; alt = ""; gedrueckt = 0;
-        startet = true; gesagt = false;
+        startet = true; gesagt = false; Vorhang.zu();
         haengt = false; hell(false);   // das Fenster bleibt, nur leer
         // Liste gleich davor, mit Punkt: Der Kaltstart dauert am MP02 um die 12 s. Ohne ein Fenster, das Tasten annimmt,
         // beendet Android den DB Navigator nach 5 s als „reagiert nicht“, sobald jemand eine Taste drueckt.
@@ -144,6 +161,7 @@ public class Dienst extends AccessibilityService {
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
         if (was < 0) return;
+        if (huelle != null && huelle.loch != null && e.getEventType() != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && faellig > android.os.SystemClock.uptimeMillis() + 80) { nachher(80); return; }   // vielleicht aufgelegt
         if (faellig == 0) nachher(250);   // steht schon ein Termin, bleibt er: eine laufende Animation schoebe ihn sonst endlos hinaus
     }
 
@@ -155,7 +173,8 @@ public class Dienst extends AccessibilityService {
      * drehte er sich fuer die Liste: das kostete am MP02 jedes Mal Sekunden, und dabei sah man die Originalapp.
      */
     void anhaengen() {
-        h.removeCallbacks(abbau);
+        h.removeCallbacks(abbau); h.removeCallbacks(fort);
+        if (geht) { geht = false; fokus(true); }
         if (huelle != null) return;
         liste = new Punkt.Liste(this) {
             final android.graphics.Paint pp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -185,7 +204,19 @@ public class Dienst extends AccessibilityService {
     void weg() {
         h.removeCallbacks(abbau);
         if (huelle == null) return;
-        klein();
+        zeilen = new ArrayList<>(); liste.set(zeilen, 0); unterwegs = false; huelle.zeigeCode(false); klein(); haengt = false; alt = "";
+        long rest = RAHMEN - (android.os.SystemClock.uptimeMillis() - kleinSeit);
+        h.removeCallbacks(fort);
+        if (rest <= 0 && !fest()) { fort.run(); return; }
+        if (!geht) { geht = true; fokus(false); }   // die Tasten gehoeren schon der naechsten App
+        h.postDelayed(fort, Math.max(0, rest));
+    }
+    boolean geht;   // schwarz, bis der Rahmen der Lupe weg ist
+    final Runnable fort = () -> fort();
+    void fort() {
+        if (huelle != null && fest() && geht) { fest(false); h.postDelayed(fort, 400); return; }   // dreht sich jetzt, noch hinter Schwarz
+        geht = false;
+        if (huelle == null) return;
         try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeViewImmediate(huelle); } catch (Exception ignored) { }
         huelle = null; haengt = false; alt = "";
         tastatur(true);
@@ -197,6 +228,13 @@ public class Dienst extends AccessibilityService {
         if (was < 0 && (q.isEmpty() || q.equals(MainActivity.DB)) && android.os.SystemClock.uptimeMillis() - abbauSeit < 5000) { h.postDelayed(this, 150); return; }
         if (was < 0) { weg(); lauschen(false); }
     } };
+
+    boolean fest() { return lp.screenOrientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT; }
+    void fest(boolean an) {
+        if (huelle == null || an == fest()) return;
+        lp.screenOrientation = an ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        ((WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(huelle, lp);
+    }
 
     void fokus(boolean an) {
         if (huelle == null) return;
@@ -269,6 +307,7 @@ public class Dienst extends AccessibilityService {
         if ((huelle == null || huelle.loch == null) && (unterwegs || huelle != null && huelle.zeigtCode && huelle.loch == null) && android.os.SystemClock.uptimeMillis() - geleert > 1500) {
             geleert = android.os.SystemClock.uptimeMillis(); lauschen(true);   // leert Androids Zwischenspeicher: nicht jeden Seitenwechsel meldet die Bahn
         }
+        if (Vorhang.da != null && !startet) { nachher(200); return; }
         AccessibilityNodeInfo w = fenster();
         String paket = w == null ? "" : s(w.getPackageName());
         if (MainActivity.DB.equals(paket)) { if (startet) { startet = false; begonnenDb = android.os.SystemClock.uptimeMillis(); } }
@@ -783,7 +822,6 @@ public class Dienst extends AccessibilityService {
         return false;
     }
     static final int LUFT = 8;   // Punkte, die um den vergroesserten Code frei bleiben: aussen zeichnet Android beim Vergroessern 4 Punkte orange
-    boolean lupeHoert;
     float lupe = 1, lupeX, lupeY;
     /**
      * Den Code so gross zeigen, wie der Bildschirm ist. Der DB Navigator zeichnet ihn am MP02 mit 1,9 Punkten je Kaestchen, das sind
@@ -796,13 +834,18 @@ public class Dienst extends AccessibilityService {
         if (s < 1.02f || g.y > 400) return;
         lupeX = Math.max(g.x / 2f / s, Math.min(g.x - g.x / 2f / s, a.exactCenterX())); lupeY = Math.max(g.y / 2f / s, Math.min(g.y - g.y / 2f / s, a.exactCenterY()));
         MagnificationController m = getMagnificationController();
-        // Ohne Zuhoerer meldet Android 8.1 die Lupe bei jeder Aenderung an den Diensten ab und stellt sie auf 1 zurueck
-        if (!lupeHoert) { lupeHoert = true; m.addListener((c, region, scale, x, y) -> { }); }
+        h.removeCallbacks(lupeAus); fest(true);
         m.setScale(s, false); m.setCenter(lupeX, lupeY, false);   // ihre Rueckgabe heisst nur, ob sich etwas geaendert hat
         if (Math.abs(m.getScale() - s) < 0.01f) { lupe = s; lupeX = m.getCenterX(); lupeY = m.getCenterY(); } else { lupe = 1; m.reset(false); }
         if (BuildDebug.AN) Log.i("BAHN", "Lupe " + lupe + " um " + lupeX + "," + lupeY + " fuer " + a);
     }
-    void klein() { if (lupe != 1) { lupe = 1; getMagnificationController().reset(false); } }
+    /** Android malt um das vergroesserte Bild einen orangeroten Rahmen und blendet ihn nach dem Ausschalten noch eine halbe Sekunde aus.
+     *  Beim Auflegen drehte er sich sichtbar mit: Android nimmt das Bild zum Drehen schon mit der Taste auf. Darum haelt unser Fenster den
+     *  Bildschirm hochkant, solange der Code gross ist, bleibt danach schwarz davor und gibt das Drehen erst frei, wenn der Rahmen weg ist. */
+    static final long RAHMEN = 650;
+    long kleinSeit = -RAHMEN;
+    final Runnable lupeAus = () -> getMagnificationController().reset(false);
+    void klein() { if (lupe != 1) { lupe = 1; kleinSeit = android.os.SystemClock.uptimeMillis(); h.postDelayed(lupeAus, 50); } }   // erst ist das Loch zu
     final Runnable mitte = this::mitte;
     void mitte() {
         if (huelle == null) return;

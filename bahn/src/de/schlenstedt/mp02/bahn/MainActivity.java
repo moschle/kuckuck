@@ -89,7 +89,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Dienst.da.auftrag(was == CHECKIN ? FAHRTEN : was); Dienst.da.checkin = was == CHECKIN;
         // Auflegen beendet am MP02 alles aus der Liste der letzten Apps. Der DB Navigator bleibt draussen und damit im Speicher:
         // ein Kaltstart dauert bis zum Code um die 40 s, sonst sind es 4 bis 7
-        startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
+        Intent start = i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
+        Dienst.da.wennSteht(() -> startActivity(start));   // erst unser Fenster, dann der DB Navigator
     }
 
     void karte(int was, boolean kontrolle) {
