@@ -21,7 +21,7 @@
 
 ## Unreleased
 - **Fixed – unlocking from the window assistant:** "MP02 einrichten.app" only pointed to a guide when the phone did not accept apps yet; the script that unlocks was reachable from the Terminal only. Now "Unlock now …" starts it (`MP02 entsperren.command`). It still asks before anything is erased.
-- **Fixed – unlocking:** If the bootloader refuses although "OEM unlocking" is on, the script asks you to switch it off and on once, then shows the bootloader's answer and only tries on if you confirm. Before, it would have restarted the phone in circles (never released). Not tried on an affected phone yet.
+- **Fixed – unlocking:** If the bootloader refuses although "OEM unlocking" is on, the script asks you to switch it off and on once, then shows the bootloader's answer and only tries on if you confirm. Before, it would have restarted the phone in circles (never released). If the first lock is still closed after one attempt, the script stops and advises against a second one, which would only erase the phone again. Not tried on an affected phone yet.
 - **Fixed – installer:** The window assistant checks your backup, the battery and `lk2nd.img` before flashing, like the Terminal version. A backup that cannot be verified is moved aside instead of overwritten. The file system check also works on a computer set to German. Ctrl+C can no longer interrupt putting the system with BIDE back.
 - **Fixed – home screen:** The status menu (up key) slid in again two or three times after opening, whenever signal or battery changed.
 - **Changed – Settings:** "No permission" now says what helps: run the kuckuck installer once.
