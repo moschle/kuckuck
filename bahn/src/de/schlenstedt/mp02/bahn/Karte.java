@@ -26,7 +26,7 @@ class Karte extends FrameLayout {
     final List<String> angaben = new ArrayList<>();
     Rect loch;            // Lage des Codes auf dem Bildschirm, null = laedt noch
     final Punkt.Liste haupt;
-    boolean zeigtCode;
+    boolean zeigtCode, gezeichnet;
     Punkt.Liste liste;    // Angaben der Fahrkarte, null = der Code steht da
 
     Karte(Dienst d, Punkt.Liste l) {
@@ -78,7 +78,7 @@ class Karte extends FrameLayout {
     void zeigeAngaben(boolean an) {
         if (an == (liste != null) || an && angaben.isEmpty()) return;
         if (!an) { removeView(liste); liste = null; requestFocus(); invalidate(); if (loch != null) dienst.gross(loch); return; }
-        dienst.klein();
+        dienst.klein(); dienst.lupeAus.run();   // gleich, sonst stuenden die Angaben kurz vergroessert da
         liste = new Punkt.Liste(getContext()); liste.setFocusable(false); liste.setBackgroundColor(Punkt.BG);
         List<Punkt.Item> it = new ArrayList<>(); for (String s : angaben) it.add(new Punkt.Item(s));
         liste.set(it, 0); addView(liste); requestFocus(); invalidate();
@@ -95,7 +95,7 @@ class Karte extends FrameLayout {
     }
 
     @Override protected void onDraw(Canvas c) {
-        c.drawColor(Punkt.BG, PorterDuff.Mode.SRC);
+        c.drawColor(Punkt.BG, PorterDuff.Mode.SRC); gezeichnet = true;
         if (!zeigtCode) return;
         float k = Punkt.scale(getContext());
         if (loch == null || liste != null) {
