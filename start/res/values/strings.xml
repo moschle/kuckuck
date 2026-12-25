@@ -20,6 +20,8 @@
     <string name="full">Full</string>
     <string name="charging">Charging</string>
     <string name="not_charging">Not charging</string>
+    <string name="plugged_not_charging">Cable, no charge</string>
+    <string name="charging_slowly">Charging slowly</string>
     <string name="silent_on">Silent mode is on</string>
     <string name="silent_off">Silent mode is off</string>
     <string name="airplane_on">Airplane mode is on</string>
@@ -52,6 +54,8 @@
     <string name="n_notifications">%1$d notifications</string>
     <string name="fully_charged">Fully charged</string>
     <string name="charging_percent">Charging (%1$d%%)</string>
+    <string name="plugged_percent">Cable, no charge (%1$d%%)</string>
+    <string name="charging_slowly_percent">Charging slowly (%1$d%%)</string>
     <string name="very_low_battery">Very low battery (%1$d%%)</string>
     <string name="low_battery">Low battery (%1$d%%)</string>
     <string name="airplane_mode">Airplane mode</string>
