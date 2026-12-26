@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.animation.PathInterpolator;
 import java.util.ArrayList;
@@ -480,6 +481,85 @@ public final class Punkt {
         public static void zurueck() { gedrueckt(true); }
         static void gedrueckt(boolean zurueck) { druckSeit = android.os.SystemClock.uptimeMillis(); druckZurueck = zurueck; }
 
+        // ---------- Die Liste liest ihre Tasten selbst ----------
+        // Nach quorploops mp02-ui (RowList.Listener, RowList.ask, OkGuard in der Liste; https://git.brokenpipes.de/mp02/ui, GPLv3),
+        // einem Umbau dieser Klasse. Hier in die bestehende Liste zurueckgeholt, damit nicht jede App hoch/runter, Mitteltaste,
+        // Zurueck und die Rueckfrage von Hand verdrahtet. Apps ohne Hoerer arbeiten wie bisher.
+
+        /** Was in der Liste geschieht. Nur gewaehlt() ist Pflicht. */
+        public interface Hoerer {
+            /** Mitteltaste auf einer Zeile (nicht waehrend einer Rueckfrage mit Antworten). */
+            void gewaehlt(Liste l, Item it, int i);
+            /** Zurueck, wenn keine Rueckfrage offen ist. true = verbraucht; false = die Activity entscheidet (meist: schliessen). */
+            default boolean zurueck(Liste l) { return false; }
+            /** Jede andere Taste (Ziffern, *, #, Anruftaste). true = verbraucht. */
+            default boolean taste(Liste l, int code, KeyEvent e) { return false; }
+        }
+
+        private Hoerer hoerer;
+        private Runnable beiJa, beiNein;
+        private boolean antworten;
+        private final Druck druck = new Druck();
+
+        /** Mit einem Hoerer liest die Liste, solange sie den Fokus hat, hoch/runter, Mitteltaste und Zurueck selbst. */
+        public void hoerer(Hoerer h) {
+            hoerer = h;
+            setFocusableInTouchMode(h != null);   // Telefone mit Touchscreen: sonst haette die Liste nach einer Beruehrung keinen Fokus und der Druck ginge verloren
+            if (h != null && isShown()) requestFocus();
+        }
+
+        /**
+         * Rueckfrage, die ihre Antwort selbst zustellt: Mitteltaste auf „Ja“ ruft ja, auf „Nein“ und Zurueck rufen nein.
+         * „Nein“ steht vorn. Die Antworten zeigen in aller Regel die naechste Seite (set); tun sie es nicht, bleibt die Frage stehen.
+         */
+        public void rueckfrage(String frage, Runnable ja, Runnable nein) {
+            fragen(frage, null, null);
+            beiJa = ja; beiNein = nein; antworten = true;
+        }
+
+        /** Steht gerade eine Rueckfrage da? */
+        public boolean fragt() { return frage != null; }
+
+        /** Rueckfrage mit Antworten wie mit Zurueck beantworten (z. B. wenn die App in den Hintergrund geht). */
+        public void verneinen() { if (frage != null && antworten) antwort(false); }
+
+        private void antwort(boolean ja) {
+            Runnable r = ja ? beiJa : beiNein;
+            beiJa = null; beiNein = null; antworten = false;
+            gedrueckt(true);   // die Seite, die jetzt kommt, liegt hinter der Frage
+            if (r != null) r.run();
+        }
+
+        /**
+         * Tastendruck fuer die Liste: hoch/runter bewegen, Mitteltaste waehlt oder antwortet, Zurueck verneint oder geht an den Hoerer.
+         * Eine Mitteltaste, die schon vor dem Seitenwechsel gedrueckt war, und die Wiederholungen gehaltener Tasten gelten nicht.
+         * true = verbraucht. Wird mit Hoerer von selbst gerufen; ohne Hoerer kann die Activity sie aus onKeyDown rufen.
+         */
+        public boolean taste(KeyEvent e) {
+            if (e.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (druck.alt(e)) return true;
+            int c = e.getKeyCode();
+            boolean ok = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER;
+            boolean zur = c == KeyEvent.KEYCODE_BACK;
+            if ((ok || zur) && e.getRepeatCount() > 0) return true;
+            if (c == KeyEvent.KEYCODE_DPAD_UP) { move(-1); return true; }
+            if (c == KeyEvent.KEYCODE_DPAD_DOWN) { move(1); return true; }
+            if (frage != null && antworten) {
+                if (ok) { antwort(sel == 1); return true; }
+                if (zur) { antwort(false); return true; }
+                return c >= KeyEvent.KEYCODE_0 && c <= KeyEvent.KEYCODE_POUND;   // Ziffern, * und # gehoeren nicht zur Frage
+            }
+            if (hoerer == null) return false;
+            if (ok) { Item it = current(); if (it != null) hoerer.gewaehlt(this, it, sel); return true; }
+            if (zur) return hoerer.zurueck(this);
+            return hoerer.taste(this, c, e);
+        }
+
+        @Override public boolean onKeyDown(int code, KeyEvent e) {
+            if (hoerer != null && taste(e)) return true;
+            return super.onKeyDown(code, e);
+        }
+
         public Liste(Context c) {
             super(c);
             k = scale(c);
@@ -533,6 +613,8 @@ public final class Punkt {
 
         public void set(List<Item> list, int select) {
             wechsel(list);
+            druck.wechsel();   // die Mitteltaste, die hierher gefuehrt hat, loest auf der neuen Seite nichts aus
+            beiJa = null; beiNein = null; antworten = false;
             frage = null; ueberschrift = null; versatz = 0; obenFrei = 0;
             trenner = -1;
             items.clear();
