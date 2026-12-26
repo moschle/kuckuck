@@ -25,9 +25,15 @@ final class Atem {
         klopfen(c);
     }
 
-    /** Neues Tempo mitten im Atmen; Beginn und Ende bleiben. */
+    /**
+     * Neues Tempo mitten im Atmen; das Ende bleibt. Der Beginn rueckt so, dass man an derselben Stelle des Atemzugs
+     * bleibt: Der Kreis springt nicht, er wird nur schneller oder langsamer, und das Klopfen rechnet aus demselben Wert.
+     */
     static void tempo(Context c, int perMin) {
-        Ende.st(c).edit().putInt("rate", perMin).apply();
+        android.content.SharedPreferences s = Ende.st(c);
+        long jetzt = System.currentTimeMillis(), alt = cycle(s.getInt("rate", 6)), neu = cycle(perMin);
+        long t = Math.floorMod(jetzt - s.getLong("since", 0), alt);
+        s.edit().putInt("rate", perMin).putLong("since", jetzt - t * neu / alt).apply();
         klopfen(c);
     }
 
