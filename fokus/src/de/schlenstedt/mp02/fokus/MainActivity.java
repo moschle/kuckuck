@@ -21,13 +21,15 @@ import java.util.Locale;
 /**
  * Fokus: Atmen, Meditation, Pomodoro und Klangraeume. Liste wie im Punkt-Menue.
  * Klangraeume: Punkt spielt/stoppt, 4/6 Schlaf-Timer (aus/15/30/45/60 min), 0 stoppt, Zurueck = Liste (Klang laeuft weiter).
- * Liste: hoch/runter, Punkt starten; 4/6 aendert Atemtempo bzw. eigene Zeit.
- * Laufend: Punkt = Pause/weiter (Atmen: beenden), 0 = beenden, Zurueck = Liste (laeuft weiter).
+ * Liste: hoch/runter, Punkt starten; 4/6 aendert die Dauer des Atmens bzw. die eigene Zeit.
+ * Laufend: Punkt = Pause/weiter, 0 = beenden, Zurueck = Liste (laeuft weiter).
+ * Atmen: 4/6 Tempo, der Bildschirm bleibt an; Punkt, Zurueck und jedes Verlassen beenden es.
  */
 public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     static final int ATMEN = 0, MED10 = 1, MED20 = 2, POMO = 3, EIGEN = 4, KLANG = 5;
     float k;
-    int custom = 15, rate = 6;
+    int custom = 15, rate = 6, atemMin = 1;
+    long tempoBis; // bis dahin steht statt Ein-/Ausatmen das eben geaenderte Tempo da
     boolean list = true;
     Runnable ja, nein; // Rueckfrage offen: was Ja und was Nein (oder Zurueck) tut; null = keine
     boolean klang; // Liste zeigt die Klangraeume
@@ -39,11 +41,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!list) view.invalidate();
-            boolean breathing = !list && Ende.st(MainActivity.this).getInt("kind", 0) == 2 && Ende.st(MainActivity.this).getBoolean("on", false);
+            boolean breathing = !list && Atem.laeuft(MainActivity.this);
             h.postDelayed(this, breathing ? 80 : 1000); // fluessiger Kreis nur beim Atmen und nur bei offenem Bildschirm
         }
     };
-    final BroadcastReceiver rx = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { view.invalidate(); if (list) { if (ja == null) fill(liste.selected()); } } };
+    final BroadcastReceiver rx = new BroadcastReceiver() { @Override public void onReceive(Context c, Intent i) { anlassen(); view.invalidate(); if (list) { if (ja == null) fill(liste.selected()); } } };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -53,6 +55,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         einst = getSharedPreferences("einst", MODE_PRIVATE);
         custom = einst.getInt("custom", 15);
         rate = einst.getInt("rate", 6);
+        atemMin = einst.getInt("atemMin", 1);
+        if (Atem.laeuft(this)) stopAll();   // Rest eines Atmens, das nicht mehr zu Ende kam (App beendet oder ersetzt)
         klangMin = einst.getInt("klangMin", 30);
         liste = new Punkt.Liste(this);
         view = new Screen(this);
@@ -119,7 +123,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             liste.hint = getString(R.string.hint_sounds);
             return;
         }
-        it.add(new Punkt.Item(getString(R.string.breathe), getString(R.string.breaths_per_min, rate), null));
+        it.add(new Punkt.Item(getString(R.string.breathe), getString(R.string.own_time_sub, atemMin), null));
         it.add(new Punkt.Item(getString(R.string.meditation_n, 10)));
         it.add(new Punkt.Item(getString(R.string.meditation_n, 20)));
         it.add(new Punkt.Item(getString(R.string.pomodoro), null, null));
@@ -134,6 +138,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         liste.setVisibility(list ? View.VISIBLE : View.GONE);
         view.setVisibility(list ? View.GONE : View.VISIBLE);
         ja = null;
+        anlassen();
         if (list) { fill(liste.selected()); if (running()) liste.status(getString(Ende.st(this).getBoolean("on", false) ? R.string.still_running : R.string.pause)); }
         view.invalidate();
     }
@@ -147,9 +152,21 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         h.post(tick);
     }
 
-    @Override protected void onPause() { super.onPause(); if (ja != null) nein.run(); unregisterReceiver(rx); h.removeCallbacks(tick); }
+    @Override protected void onPause() {
+        super.onPause();
+        if (ja != null) nein.run();
+        if (Atem.laeuft(this)) { stopAll(); show(true); }   // Startbildschirm, Anruf, Bildschirm aus: Atmen endet mit der Ansicht
+        unregisterReceiver(rx);
+        h.removeCallbacks(tick);
+    }
 
-    void stopAll() { Atem.stop(this); Ende.stop(this); }
+    void stopAll() { Atem.stop(this); Ende.stop(this); anlassen(); }
+
+    /** Der Bildschirm bleibt an, solange geatmet wird, und nur dann. */
+    void anlassen() {
+        if (Atem.laeuft(this)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
 
     /** Rueckfrage mit Nein und Ja ueber dem ganzen Bildschirm. */
     void frage(int text, Runnable j, Runnable n) {
@@ -174,7 +191,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         einst.edit().putInt("eintrag", sel).apply();
         fill(sel);
         switch (sel) {
-            case ATMEN: Atem.start(this, rate); break;
+            case ATMEN: Atem.start(this, rate, atemMin); break;
             case MED10: Ende.start(this, 0, 0, 10 * 60000L, getString(R.string.meditation)); Ende.signal(this, 0); break;
             case MED20: Ende.start(this, 0, 0, 20 * 60000L, getString(R.string.meditation)); Ende.signal(this, 0); break;
             case POMO: Ende.start(this, 1, 0, 25 * 60000L, getString(R.string.work_n, 1)); break;
@@ -186,12 +203,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void tempo(int d) {
         rate = Math.max(3, Math.min(12, rate + d));
         einst.edit().putInt("rate", rate).apply();
-        SharedPreferences s = Ende.st(this);
-        if (s.getInt("kind", 0) != 2 || !s.getBoolean("on", false)) return;
-        long seit = s.getLong("since", 0);   // laufendes Atmen klopft gleich im neuen Tempo, die Zeit laeuft weiter
-        Atem.start(this, rate);
-        s.edit().putLong("since", seit).apply();
-        Atem.klopfen(this);
+        if (!Atem.laeuft(this)) return;
+        Atem.tempo(this, rate);
+        tempoBis = System.currentTimeMillis() + 1500;
     }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
@@ -239,8 +253,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 case KeyEvent.KEYCODE_4: case KeyEvent.KEYCODE_6: {
                     int d = c == KeyEvent.KEYCODE_6 ? 1 : -1;
                     if (sel == EIGEN) custom = Math.max(1, Math.min(180, custom + d * (custom > 10 || (custom == 10 && d > 0) ? 5 : 1)));
-                    else if (sel == ATMEN) tempo(d);
-                    einst.edit().putInt("custom", custom).apply();
+                    else if (sel == ATMEN) atemMin = Math.max(1, Math.min(Atem.MAX, atemMin + d));
+                    einst.edit().putInt("custom", custom).putInt("atemMin", atemMin).apply();
                     fill(sel);
                     return true;
                 }
@@ -264,7 +278,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 else { stopAll(); show(true); }
                 break;
             }
-            case KeyEvent.KEYCODE_BACK: show(true); break;
+            case KeyEvent.KEYCODE_BACK: if (breath) stopAll(); show(true); break;
             default: return super.onKeyDown(c, e);
         }
         view.invalidate();
@@ -306,8 +320,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             float rad = 10 + f * (Math.min((unten - oben) / 2f, getWidth() * 0.4f) - 10); // hohe Bildschirme: die Breite begrenzt
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.5f); p.setColor(Punkt.FG);
             c.drawCircle(cx, cy, rad, p);
+            if (System.currentTimeMillis() < tempoBis) { text(c, getString(R.string.breaths_per_min, r), rand, 30 * k, Punkt.ROW_T, Punkt.DIM); return; }
             text(c, getString(t < in ? R.string.breathe_in : R.string.breathe_out), rand, 30 * k, Punkt.ROW_T, Punkt.DIM);
-            String min = (System.currentTimeMillis() - s.getLong("since", 0)) / 60000 + " min";
+            String min = getString(R.string.min_left, Math.max(1, (s.getLong("end", 0) - System.currentTimeMillis() + 59999) / 60000));
             p.setTextSize(Punkt.ROW_T * k);
             text(c, min, getWidth() - rand - p.measureText(min), 30 * k, Punkt.ROW_T, Punkt.DIM);
         }

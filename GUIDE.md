@@ -124,7 +124,8 @@ The list shows only the top decks, with the number of cards due today. OK learns
 OK learn or show the answer · 1–4 again/hard/good/easy · * sync with AnkiWeb
 
 ## Focus
-OK start/pause/continue · 4/6 breathing pace or time · 0 ends · Back: list, the timer keeps running
+OK start/pause/continue · 4/6 time · 0 ends · Back: list, the timer keeps running
+**Breathe**: runs for 1 to 5 minutes (4/6 in the list), then vibrates once and ends · 4/6 while breathing: pace · the screen stays on · OK, Back or leaving the app in any way ends it at once
 **Soundscapes** (H): OK play/stop · 4/6 sleep timer off/15/30/45/60 min · 0 fade out and stop · Back: list, the sound keeps playing. Put your own sounds (ogg/mp3/m4a, e.g. field recordings) into `/sdcard/Klangraeume`.
 
 ## Alarms
