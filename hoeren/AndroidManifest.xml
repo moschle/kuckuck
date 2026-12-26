@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="de.schlenstedt.mp02.hoeren" android:versionCode="6" android:versionName="1.5">
+    package="de.schlenstedt.mp02.hoeren" android:versionCode="7" android:versionName="1.6">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="27" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
@@ -19,6 +19,11 @@
             </intent-filter>
         </activity>
         <service android:name=".PlayerService" android:exported="false" />
+        <!-- Autobildschirm (Android Auto, AARE): Listen von Hoeren; ueber die Mediensitzung spielt, haelt und wechselt er -->
+        <service android:name=".Auto" android:exported="true">
+            <intent-filter><action android:name="android.media.browse.MediaBrowserService" /></intent-filter>
+        </service>
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/auto" />
         <!-- Zurueck auf der Sperre, vom Helfer; nur fuer Apps mit derselben Signatur -->
         <receiver android:name=".Sperre" android:exported="true" android:permission="de.schlenstedt.mp02.SPERRE" />
         <receiver android:name=".Wach" android:exported="false" />

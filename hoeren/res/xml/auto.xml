@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto und AARE: Diese App spielt Musik -->
+<automotiveApp><uses name="media" /></automotiveApp>

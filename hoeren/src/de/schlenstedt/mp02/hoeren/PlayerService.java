@@ -109,7 +109,10 @@ public class PlayerService extends Service {
         session = new MediaSession(this, "Hoeren");
         session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         session.setCallback(new MediaSession.Callback() {
-            @Override public void onPlay() { play(); }
+            @Override public void onPlay() { if (track == null) oeffnen(pos.getString("_last", ""), true); else play(); }
+            @Override public void onPlayFromMediaId(String id, android.os.Bundle b) { oeffnen(id, false); }
+            @Override public void onSkipToQueueItem(long nr) { if (track != null && nr >= 0 && nr < track.uris.length && nr != idx) load((int) nr, 0, true); }
+            @Override public void onSeekTo(long ms) { if (mp != null && prepared) springeZu(Math.max(0, Math.min(ms, mp.getDuration() - 1000))); }
             @Override public void onPause() { pause(); }
             @Override public void onSkipToNext() { springen(1); }
             @Override public void onSkipToPrevious() { springen(-1); }
@@ -208,6 +211,28 @@ public class PlayerService extends Service {
 
     // ---------- Steuerung ----------
 
+    /** Fuer den Autobildschirm. */
+    MediaSession.Token sitzung() { return session.getSessionToken(); }
+
+    /** Vom Autobildschirm: das Stueck zu diesem Schluessel suchen und spielen. weiter = zuletzt Gehoertes an seiner Stelle. */
+    private void oeffnen(String key, boolean weiter) {
+        if (key == null || key.isEmpty()) return;
+        new Thread(() -> {
+            Lib.Track t = Lib.finde(this, key);
+            h.post(() -> { if (t != null && S == this) open(t, weiter); });
+        }, "oeffnen").start();
+    }
+
+    /** Die Titel des Albums oder die Teile des Buchs, damit der Autobildschirm sie zeigt. */
+    private void warteschlange() {
+        if (track == null || track.uris.length < 2) { session.setQueue(null); return; }
+        java.util.List<MediaSession.QueueItem> l = new java.util.ArrayList<>();
+        for (int i = 0; i < track.uris.length; i++)
+            l.add(new MediaSession.QueueItem(new android.media.MediaDescription.Builder().setMediaId(track.key + "|" + i).setTitle(track.names[i]).setSubtitle(track.von != null ? track.von[i] : track.title).build(), i));
+        session.setQueue(l);
+        session.setQueueTitle(track.title);
+    }
+
     void open(Lib.Track t) { open(t, false); }
 
     /** weiter = "Weiterhoeren" oder Schlafenszeit: auch ein Musikalbum setzt an der gespeicherten Stelle fort. */
@@ -218,6 +243,7 @@ public class PlayerService extends Service {
         if (track != null && track.key.equals(t.key)) { if (spielen && !playing()) play(); return; }
         save();
         track = t;
+        warteschlange();
         // Music albums (key "m:") start fresh from track 1 when chosen from the list - resuming mid-track is unexpected for music.
         // Audiobooks ("b:"), podcasts and radio ("r:") keep their saved position.
         boolean fresh = Lib.live(t) || (t.key.startsWith("m:") && !weiter);
@@ -294,6 +320,7 @@ public class PlayerService extends Service {
         if (t == null || track == null || !java.util.Arrays.equals(t.uris, track.uris)) return;
         track = t;
         if (t.von != null) interpret = t.von[idx];
+        warteschlange();
         update();
     }
 
@@ -540,7 +567,9 @@ public class PlayerService extends Service {
             session.setMetadata(b.build());
         }
         session.setPlaybackState(new PlaybackState.Builder()
-            .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
+            .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID | PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM | PlaybackState.ACTION_SEEK_TO)
+            .setActiveQueueItemId(track != null && track.uris.length > 1 ? idx : MediaSession.QueueItem.UNKNOWN_ID)
             .setState(playing() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position(), speed).build());
     }
 
