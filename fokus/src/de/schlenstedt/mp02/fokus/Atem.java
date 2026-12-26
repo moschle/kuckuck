@@ -10,7 +10,7 @@ import android.os.Vibrator;
  * und haelt das Telefon dabei wach: Deshalb muss jedes Ende ueber stop() gehen.
  */
 final class Atem {
-    static final int MAX = 5;     // Minuten, 1 bis 5 wie bei Apple
+    static final int MAX = 30;    // Minuten: 1 bis 5 einzeln, dann in Fuenferschritten
     static final float IN = 0.4f; // Anteil Einatmen am Atemzug
 
     static long cycle(int perMin) { return 60000L / perMin; }

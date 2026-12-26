@@ -253,7 +253,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 case KeyEvent.KEYCODE_4: case KeyEvent.KEYCODE_6: {
                     int d = c == KeyEvent.KEYCODE_6 ? 1 : -1;
                     if (sel == EIGEN) custom = Math.max(1, Math.min(180, custom + d * (custom > 10 || (custom == 10 && d > 0) ? 5 : 1)));
-                    else if (sel == ATMEN) atemMin = Math.max(1, Math.min(Atem.MAX, atemMin + d));
+                    else if (sel == ATMEN) atemMin = Math.max(1, Math.min(Atem.MAX, atemMin + d * (atemMin > 5 || (atemMin == 5 && d > 0) ? 5 : 1)));
                     einst.edit().putInt("custom", custom).putInt("atemMin", atemMin).apply();
                     fill(sel);
                     return true;
