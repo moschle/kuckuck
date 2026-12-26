@@ -48,7 +48,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     Punkt.Liste liste;
     Stellen stellen;
     Gross gross;
-    TextView titel, toast;
+    TextView titel;
     int modus = HAUPT, selHaupt, selWecker;
     Plan.W w; // in Bearbeitung
     Wahl wahl;
@@ -72,8 +72,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
     };
 
-    final Runnable toastWeg = () -> toast.setVisibility(View.GONE);
-
     TextView text(float px, int farbe) {
         TextView t = new TextView(this);
         t.setTypeface(Punkt.FONT);
@@ -92,17 +90,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         gross = new Gross(this);
         titel = text(24, Punkt.FG);
         titel.setPadding(Punkt.FOCUS_X, (int) (10 * k), 5, (int) (10 * k));
-        toast = text(24, Punkt.FG);   // wie Punkts Meldung: allein und mittig, Zeilengroesse
-        toast.setGravity(Gravity.CENTER); toast.setSingleLine(false);
-        toast.setPadding(Punkt.ROW_X, 0, Punkt.ROW_X, 0);
         FrameLayout root = new FrameLayout(this);
         root.addView(liste);
         root.addView(stellen);
         root.addView(gross);
         root.addView(titel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        toast.setVisibility(View.GONE);
         haupt();
         oeffne(getIntent());
         // „Guten Morgen“ liest /sdcard/MP02 (Wetter, Termine); ohne die Erlaubnis zeigt es nur Gruss und Akku
@@ -134,7 +127,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         super.onResume();
         Punkt.fenster(this);
         titel.setBackgroundColor(Punkt.BG);
-        toast.setBackgroundColor(Punkt.BG);
         if (modus == HAUPT) haupt();
         else if (modus == WECKER) wecker(liste.selected());
         else if (modus == GROSS) gross.weiter();
@@ -155,12 +147,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (m == GROSS) gross.weiter(); else h.removeCallbacks(gross.tick);
     }
 
-    void melde(String s) {
-        toast.setText(s);
-        toast.setVisibility(View.VISIBLE);
-        h.removeCallbacks(toastWeg);
-        h.postDelayed(toastWeg, 3000);
-    }
+    void melde(String s) { de.schlenstedt.mp02.ui.Meldung.zeige(this, s); }   // die eine Meldung aller Apps
 
     static String zwei(long n) { return String.format(Locale.ROOT, "%02d", n); }
 
@@ -618,10 +605,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
-        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && (!e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) {
-            h.removeCallbacks(toastWeg); toastWeg.run();   // die Meldung deckt alles zu: der erste Druck nimmt sie nur weg
-            return true;
-        }
         return super.dispatchKeyEvent(e);
     }
 

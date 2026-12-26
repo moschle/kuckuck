@@ -53,6 +53,13 @@ public final class Meldung {
         return v != null && v.getVisibility() == View.VISIBLE;
     }
 
+    /** Der Text der Meldung, die gerade steht, sonst "". */
+    public static CharSequence text(Activity a) {
+        View wurzel = a.findViewById(android.R.id.content);
+        View v = wurzel == null ? null : wurzel.findViewWithTag(MARKE);
+        return v instanceof TextView && v.getVisibility() == View.VISIBLE ? ((TextView) v).getText() : "";
+    }
+
     /** Nimmt die Meldung sofort weg; true, wenn eine dastand. */
     public static boolean weg(Activity a) {
         View wurzel = a.findViewById(android.R.id.content);

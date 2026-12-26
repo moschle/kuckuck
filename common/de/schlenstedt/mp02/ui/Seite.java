@@ -19,6 +19,10 @@ public abstract class Seite extends Activity {
     /** true: Mitteltaste und Anruftaste haben gehalten eine eigene Bedeutung (onKeyLongPress), Wiederholungen kommen an. */
     protected boolean okGehalten() { return false; }
 
+    /** Eine Meldung (Meldung.zeige) steht da und e nimmt sie weg. true (Regel): der Druck ist damit verbraucht.
+     *  false, wo er zugleich wirken soll, etwa im Schreibfeld einer Nachricht. */
+    protected boolean meldungSchluckt(KeyEvent e, CharSequence meldung) { return true; }
+
     /** Tastendruck, der diesen Bildschirm nichts angeht: Wiederholung einer gehaltenen Taste, die niemand braucht, oder der
      *  Druck, der eine Meldung wegnimmt. Wer dispatchKeyEvent selbst liest, fragt zuerst hier. */
     protected final boolean zuviel(KeyEvent e) {
@@ -33,7 +37,11 @@ public abstract class Seite extends Activity {
         if (e.getRepeatCount() > 0) return c == geschluckt || c == KeyEvent.KEYCODE_BACK && !zurueckGehalten() || ok && !okGehalten();
         geschluckt = -1;
         // Eine Meldung deckt den Bildschirm zu: der erste Druck nimmt sie weg, statt unsichtbar etwas auszuloesen
-        if (bedient(c) && Meldung.weg(this)) { geschluckt = c; return true; }   // auch im Textfeld: die Meldung deckt es zu
+        if (bedient(c) && Meldung.steht(this)) {   // auch im Textfeld: die Meldung deckt es zu
+            CharSequence m = Meldung.text(this);
+            Meldung.weg(this);
+            if (meldungSchluckt(e, m)) { geschluckt = c; return true; }
+        }
         if (bedient(c) && !(getCurrentFocus() instanceof EditText) && Punkt.Liste.meldungWeg(this)) { geschluckt = c; return true; }
         if (ok || c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_STAR || c == KeyEvent.KEYCODE_POUND) Punkt.Liste.gedrueckt(c == KeyEvent.KEYCODE_BACK);
         return false;

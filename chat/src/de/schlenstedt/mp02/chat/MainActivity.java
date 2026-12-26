@@ -68,7 +68,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     Faden fadenView;
     Punkt.Liste liste;
     Eingabe eingabe;
-    TextView toast;
     Punkt.Liste hinweis;   // nicht eingerichtet: wie Punkts leere Listen (Zeile gross, Erklaerung als gewoehnliche Zeile)
     LinearLayout spalte, box;
     Anzeige anzeige;
@@ -132,10 +131,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         spalte.addView(fadenView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         spalte.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         hinweis = new Punkt.Liste(this);
-        toast = text(24, Punkt.FG);   // wie Punkts Meldung: allein und mittig, Zeilengroesse
-        toast.setGravity(Gravity.CENTER);
-        toast.setPadding(Punkt.ROW_X, 0, Punkt.ROW_X, 0);
-        toast.setSingleLine(false);
         FrameLayout root = new FrameLayout(this);
         root.addView(zeilen);
         root.addView(spalte);
@@ -143,9 +138,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(anzeige);
         root.addView(bild);
         root.addView(hinweis, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        toast.setVisibility(View.GONE);
         String[] rechte = {Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE};
         erlaubnis(false, rechte);
         for (Map.Entry<String, ?> e : getSharedPreferences("entwuerfe", MODE_PRIVATE).getAll().entrySet()) if (!unterwegs.contains(e.getKey())) entwuerfe.put(e.getKey(), String.valueOf(e.getValue()));
@@ -185,7 +178,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override protected void onResume() {
         super.onResume();
         Punkt.fenster(this);
-        toast.setBackgroundColor(Punkt.BG);
         bild.setBackgroundColor(Punkt.BG);
         sichtbar = true;
         Melder.appOffen = true;
@@ -269,13 +261,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         }
     }
 
-    final Runnable toastWeg = () -> toast.setVisibility(View.GONE);
 
-    void melde(String s) {
-        toast.setText(s);
-        toast.setVisibility(View.VISIBLE);
-        h.removeCallbacks(toastWeg);
-        h.postDelayed(toastWeg, 3000);
+    void melde(String s) { de.schlenstedt.mp02.ui.Meldung.zeige(this, s); }   // die eine Meldung aller Apps
+
+    /** Im Schreibfeld, bei „Lädt…“ und zum Anhalten wirkt der Druck zugleich, der die Meldung wegnimmt. */
+    @Override protected boolean meldungSchluckt(KeyEvent e, CharSequence m) {
+        return modus != SCHREIBEN && !m.toString().endsWith("…") && !(play != null && e.getKeyCode() == KeyEvent.KEYCODE_BACK);
     }
 
     void fehler(Exception e) {
@@ -822,7 +813,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 if (!f.delete()) f.deleteOnExit();
                 runOnUiThread(() -> {
                     if (nr != anfrage || !sichtbar || modus != FADEN || !r.equals(raum)) return;   // inzwischen woanders
-                    toast.setVisibility(View.GONE);
+                    de.schlenstedt.mp02.ui.Meldung.weg(MainActivity.this);
                     if (bm == null) { melde(getString(R.string.not_viewable)); return; }
                     bild.setImageBitmap(bm);
                     zeige(BILD);
@@ -838,10 +829,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
         if (druck.alt(e)) return true;
-        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && (!e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) {
-            h.removeCallbacks(toastWeg); toastWeg.run();   // die Meldung deckt alles zu: ein Druck nimmt sie weg; im Schreibfeld, bei „Lädt…“ und zum Anhalten wirkt er zugleich
-            if (modus != SCHREIBEN && !toast.getText().toString().endsWith("…") && !(play != null && e.getKeyCode() == KeyEvent.KEYCODE_BACK)) return true;
-        }
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             if (c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER) { senden(); return true; }

@@ -74,7 +74,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     Lesen lesen;
     Punkt.Liste liste;
     Eingabe eingabe;
-    TextView titel, sendenAn, toast;
+    TextView titel, sendenAn;
     LinearLayout spalte, box;
     GradientDrawable blase;
     int modus = LISTE;
@@ -98,7 +98,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (modus == FADEN || modus == SCHREIBEN) ladeFaden(false);
         else if (modus == LISTE) ladeListe();
     };
-    final Runnable toastWeg = () -> toast.setVisibility(View.GONE);
     final ContentObserver beobachter = new ContentObserver(h) {
         @Override public void onChange(boolean self) { h.removeCallbacks(neuLaden); h.postDelayed(neuLaden, 300); }
     };
@@ -161,9 +160,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         spalte.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         titel = text(24, Punkt.FG);
         titel.setPadding(Punkt.FOCUS_X, (int) (10 * Punkt.scale(this)), 5, (int) (10 * Punkt.scale(this)));
-        toast = text(24, Punkt.FG);   // wie Punkts Meldung: allein und mittig, Zeilengroesse
-        toast.setGravity(Gravity.CENTER); toast.setSingleLine(false);
-        toast.setPadding(Punkt.ROW_X, 0, Punkt.ROW_X, 0);
         FrameLayout root = new FrameLayout(this);
         root.addView(zeilen);
         root.addView(spalte);
@@ -188,9 +184,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         });
         root.addView(feld, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (Punkt.FOCUS_H * Punkt.scale(this)), Gravity.TOP));
         root.addView(titel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
-        toast.setVisibility(View.GONE);
         zeige(LISTE);
         fragtRechte = erlaubnis(!darf(), RECHTE);
         absicht(getIntent());
@@ -214,7 +208,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Sicherung.planen(this);
         Sms.vergessen(); kontakte = null; // Kontakte koennen inzwischen umbenannt oder neu angelegt sein
         titel.setBackgroundColor(Punkt.BG);
-        toast.setBackgroundColor(Punkt.BG);
         Sms.offen = modus == FADEN || modus == SCHREIBEN ? faden : -1;
         getContentResolver().registerContentObserver(Telephony.Sms.CONTENT_URI, true, beobachter);
         try { getContentResolver().registerContentObserver(ContactsContract.AUTHORITY_URI, true, kontaktBeobachter); } catch (Exception ignored) { }
@@ -267,12 +260,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         else { eingabe.hideKeyboard(); (m == LISTE ? zeilen : m == FADEN ? fadenView : m == LESEN ? lesen : (View) liste).requestFocus(); }
     }
 
-    void melde(String s) {
-        toast.setText(s);
-        toast.setVisibility(View.VISIBLE);
-        h.removeCallbacks(toastWeg);
-        h.postDelayed(toastWeg, 3000);
-    }
+    void melde(String s) { de.schlenstedt.mp02.ui.Meldung.zeige(this, s); }   // die eine Meldung aller Apps
+
+    /** Im Schreibfeld wirkt der Druck zugleich, der die Meldung wegnimmt. */
+    @Override protected boolean meldungSchluckt(KeyEvent e, CharSequence m) { return box.getVisibility() != View.VISIBLE; }
 
     /** Menue im Punkt-Stil (wie TwoLineMenuAdapter/ChoiceDialog des Originals), Titel optional. */
     void menue(String t, List<String> eintraege, int sel, Wahl w, Runnable zurueck, Runnable hoch) {
@@ -870,10 +861,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
         if (druck.alt(e)) return true;
-        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && (!e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) {
-            h.removeCallbacks(toastWeg); toastWeg.run();   // die Meldung deckt alles zu: ein Druck nimmt sie weg, im Schreibfeld wirkt er zugleich
-            if (box.getVisibility() != View.VISIBLE) return true;
-        }
         if (e.getKeyCode() == KeyEvent.KEYCODE_CALL && (e.getRepeatCount() > 0 || android.os.SystemClock.uptimeMillis() - gesendetUm < 1500)) return true;   // gehalten oder doppelt gedrueckt: nicht senden und gleich danach anrufen
         if (modus == KONTAKTE && feld.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
