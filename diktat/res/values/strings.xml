@@ -18,9 +18,6 @@
     <string name="delete_failed">Deleting not possible</string>
     <string name="pause">Pause</string>
     <string name="playback">Playing</string>
-    <string name="keys_recording">Dot stop · 5 pause</string>
-    <string name="keys_playback">Dot stop · 5 pause · 4/6 ±10 s</string>
-    <string name="hint_0_delete">0 = delete</string>
     <string name="delete_q">Delete recording?</string>
     <string name="deleted">Deleted</string>
     <string name="too_short">Too short, not saved</string>

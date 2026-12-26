@@ -40,8 +40,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     File aktuell;
     long start, pausiert, pauseSeit;
     boolean pause;
-    File frage; // Rueckfrage „Aufnahme loeschen?“, null = Liste
-    int stelle;
 
     final Runnable tick = new Runnable() {
         @Override public void run() { anzeige.invalidate(); if (rec != null || play != null) h.postDelayed(this, 500); }
@@ -53,6 +51,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         Punkt.fenster(this);
         k = Punkt.scale(this);
         liste = new Punkt.Liste(this);
+        liste.hoerer(new Punkt.Liste.Hoerer() {   // hoch/runter, Mitteltaste und die Rueckfrage liest die Liste selbst
+            @Override public void gewaehlt(Punkt.Liste l, Punkt.Item it, int i) { if (it.tag == null) startRec(); else startPlay((File) it.tag); }
+            @Override public boolean taste(Punkt.Liste l, int c, KeyEvent e) {
+                Punkt.Item it = l.current();
+                if (c != KeyEvent.KEYCODE_0 || it == null || it.tag == null) return false;
+                loeschen((File) it.tag, l.selected());
+                return true;
+            }
+        });
         anzeige = new Anzeige(this);
         FrameLayout root = new FrameLayout(this);
         root.addView(liste);
@@ -70,7 +77,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         else h.post(tick);
     }
 
-    @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); if (frage != null) fill(stelle); } // Aufnahme laeuft weiter
+    @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); liste.verneinen(); } // Aufnahme laeuft weiter; eine offene Rueckfrage gilt als Nein
 
     @Override protected void onDestroy() { stopRec(); stopPlay(); super.onDestroy(); }
 
@@ -82,14 +89,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void fill(int sel) {
-        frage = null;
         List<Punkt.Item> it = new ArrayList<>();
         it.add(new Punkt.Item(getString(R.string.new_recording), null, null));
         SimpleDateFormat df = new SimpleDateFormat(getString(R.string.date_time_pattern), Locale.getDefault());
         for (File f : dateien()) it.add(new Punkt.Item(df.format(new Date(f.lastModified())), dauer(f) + " · " + (f.length() / 1024) + " KB", f));
         liste.set(it, sel);
-        liste.hint = it.size() > 1 ? getString(R.string.hint_0_delete) : ""; // Tastenhinweis
-        liste.invalidate();
     }
 
     /** Dauer aus der Dateigroesse (32 kbit/s), statt jede Datei zu oeffnen – schneller bei vielen Aufnahmen. */
@@ -189,56 +193,32 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 default: return super.onKeyDown(c, e);
             }
         }
-        if (frage != null) {
-            switch (c) {
-                case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
-                case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
-                case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_BACK: {
-                    boolean ja = c != KeyEvent.KEYCODE_BACK && liste.selected() == 1, weg = ja && frage.delete();
-                    fill(stelle);
-                    if (ja) liste.status(getString(weg ? R.string.deleted : R.string.delete_failed));
-                    return true;
-                }
-                default: return super.onKeyDown(c, e);
-            }
-        }
-        switch (c) {
-            case KeyEvent.KEYCODE_DPAD_UP: liste.move(-1); return true;
-            case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
-            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: {
-                Punkt.Item it = liste.current();
-                if (it == null) return true;
-                if (it.tag == null) startRec(); else startPlay((File) it.tag);
-                return true;
-            }
-            case KeyEvent.KEYCODE_0: {
-                Punkt.Item it = liste.current();
-                if (it == null || it.tag == null) return true;
-                stelle = liste.selected();
-                frage = (File) it.tag;
-                liste.fragen(getString(R.string.delete_q), null, null);
-                return true;
-            }
-            default: return super.onKeyDown(c, e);
-        }
+        return super.onKeyDown(c, e);
+    }
+
+    /** 0 auf einer Aufnahme: Rueckfrage, „Nein“ vorn; danach steht die Auswahl wieder an derselben Stelle. */
+    void loeschen(File f, int stelle) {
+        liste.rueckfrage(getString(R.string.delete_q), () -> {
+            boolean weg = f.delete();
+            fill(stelle);
+            liste.status(getString(weg ? R.string.deleted : R.string.delete_failed));
+        }, () -> fill(stelle));
     }
 
     /** Laufende Aufnahme/Wiedergabe: wie Punkts Stoppuhr (Zeit gross, mittig, darunter der Zustand). */
     final class Anzeige extends View {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Anzeige(Context c) { super(c); setFocusable(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
+        Anzeige(Context c) { super(c); setFocusable(true); setFocusableInTouchMode(true); setDefaultFocusHighlightEnabled(false); p.setTypeface(Punkt.FONT); }
 
         @Override protected void onDraw(Canvas c) {
-            long ms; String zustand, tasten;
+            long ms; String zustand;
             if (rec != null) {
                 ms = (pause ? pauseSeit : SystemClock.elapsedRealtime()) - start - pausiert;
                 zustand = getString(pause ? R.string.pause : R.string.recording);
-                tasten = getString(R.string.keys_recording);
             } else if (play != null) {
                 ms = play.getCurrentPosition();
                 zustand = getString(play.isPlaying() ? R.string.playback : R.string.pause) + " · " + zeit(play.getDuration());
-                tasten = getString(R.string.keys_playback);
             } else { c.drawColor(Punkt.BG); return; }
             // wie Punkts Stoppuhr: Zeit gross und mittig, darunter grau der Zustand; nimmt es auf, steht davor der Zustandspunkt
             Punkt.zeit(c, this, p, k, zeit(ms), zustand, rec != null && !pause);

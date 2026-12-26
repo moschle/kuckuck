@@ -18,9 +18,6 @@
     <string name="delete_failed">Löschen nicht möglich</string>
     <string name="pause">Pause</string>
     <string name="playback">Wiedergabe</string>
-    <string name="keys_recording">Punkt beenden · 5 Pause</string>
-    <string name="keys_playback">Punkt beenden · 5 Pause · 4/6 ±10 s</string>
-    <string name="hint_0_delete">0 = löschen</string>
     <string name="delete_q">Aufnahme löschen?</string>
     <string name="deleted">Gelöscht</string>
     <string name="too_short">Zu kurz, nicht gespeichert</string>
