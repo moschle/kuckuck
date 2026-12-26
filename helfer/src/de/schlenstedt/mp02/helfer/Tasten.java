@@ -28,6 +28,7 @@ public class Tasten extends AccessibilityService {
     /** Seit wann das Ladekabel ab ist (Zeit seit Systemstart), 0 = steckt. Kurze Unterbrechungen sind kein neuer Ladevorgang. */
     private long abSeit;
     private AkkuBuch buch;
+    private final FunkBuch funk = new FunkBuch();
     private boolean dienstDa;
     private static final long NEUER_VORGANG_MS = 5 * 60000L;
 
@@ -112,11 +113,14 @@ public class Tasten extends AccessibilityService {
             ringing = state == android.telephony.TelephonyManager.CALL_STATE_RINGING;
             offhook = state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK;
             if (buch != null) buch.ruf(offhook);
+            funk.ruf(Tasten.this, offhook);
             if (ringing || offhook) eigenesTelefon = eigenesTelefon();
             if (ringing) heben.klingelt(); else heben.aus();
             if (state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK && Einstellungen.get(Tasten.this, Einstellungen.OHR)) ohr.start(); else ohr.stop();
             filtern();
         }
+        @Override public void onServiceStateChanged(android.telephony.ServiceState st) { funk.dienst(Tasten.this, st); }
+        @Override public void onSignalStrengthsChanged(android.telephony.SignalStrength st) { funk.pegel(Tasten.this, st); }
     };
 
     @Override protected void onServiceConnected() {
@@ -133,7 +137,8 @@ public class Tasten extends AccessibilityService {
         ohr = new Ohr(this);
         heben = new Annehmen(this);
         Vorwecker.plan(this);
-        try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_CALL_STATE); } catch (Exception ignored) { }
+        try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_CALL_STATE
+            | android.telephony.PhoneStateListener.LISTEN_SERVICE_STATE | android.telephony.PhoneStateListener.LISTEN_SIGNAL_STRENGTHS); } catch (Exception ignored) { }
         schnell = new Schnell(this, this::filtern);
         if (flug == null) flug = new Flug(this);
         filtern();

@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## Unreleased
+- **New – Signal log:** Settings › Display › Signal log (off by default) writes one line whenever the network registration changes, the level jumps or a call starts or ends, for tracking down poor reception. No phone numbers, no cell, no location; the file stays on the phone. Tried in the emulator only.
 - **Fixed – battery display:** Status menu and idle screen said "Charging" as soon as a cable was detected. Now only when Android reports charging, otherwise "Cable, no charge"; on a computer, or a charger the phone takes for one, "Charging slowly".
 - **Fixed – unlocking from the window assistant:** "MP02 einrichten.app" only pointed to a guide when the phone did not accept apps yet; the script that unlocks was reachable from the Terminal only. Now "Unlock now …" starts it (`MP02 entsperren.command`). It still asks before anything is erased.
 - **Fixed – unlocking:** If the bootloader refuses although "OEM unlocking" is on, the script asks you to switch it off and on once, then shows the bootloader's answer and only tries on if you confirm. Before, it would have restarted the phone in circles (never released). If the first lock is still closed after one attempt, the script stops and advises against a second one, which would only erase the phone again. Not tried on an affected phone yet.

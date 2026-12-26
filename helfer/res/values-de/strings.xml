@@ -47,6 +47,7 @@
     <string name="bedtime">Schlafenszeit</string>
     <string name="charge_hint">Hinweis beim Laden</string>
     <string name="battery_log">Akkuprotokoll</string>
+    <string name="radio_log">Funkprotokoll</string>
     <string name="charging">Laden</string>
     <string name="charge_full_now">Jetzt voll laden</string>
     <string-array name="charging_modes"><item>Schonend</item><item>Voll</item></string-array>
