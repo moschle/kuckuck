@@ -8,6 +8,10 @@ before every important change. Takes about 45 minutes.
 The apps follow the phone's language (English or German); the assistant
 speaks German if your Mac is set to German, otherwise English.
 
+First generation only
+On the newer MP02 (MP02A) USB debugging cannot be turned on, owners report,
+so nothing can be installed there.
+
 Requirement: an unlocked phone
 Punkt's stock firmware does not accept your own apps (message
 INSTALL_FAILED_NOT_SUPPORT). First unlock the bootloader, boot lk2nd and

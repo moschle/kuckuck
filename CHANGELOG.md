@@ -20,6 +20,7 @@
 | [1.0](https://github.com/moschle/kuckuck/releases/tag/v1.0-preview) | 14 Dec 2026 | First preview ("MP02 Rebirth") |
 
 ## 2.3.1 – 28 Dec 2026
+- **New – Signal log:** Settings › Display › Signal log (off by default) writes one line whenever the network registration changes, the level jumps or a call starts or ends, for tracking down poor reception. No phone numbers, no cell, no location; the file stays on the phone. Tried in the emulator only.
 - **Fixed – battery display:** Status menu and idle screen said "Charging" as soon as a cable was detected. Now only when Android reports charging, otherwise "Cable, no charge"; on a computer, or a charger the phone takes for one, "Charging slowly".
 - **New – Update:** New versions of the apps and the keyboard arrive over Wi-Fi, without a computer. Status menu (up key) › “kuckuck … is out”, or the app “Update”. It downloads only when you ask, only on Wi-Fi, from 50 % battery, and only what has changed; every file is checked, and Android asks for each app. If something stops, the old version stays and the next run carries on there. This version still has to go on from the computer once. The system itself stays on the computer. **So far only run in the emulator (Android 8.1 and 11).**
 - **Fixed – unlocking from the window assistant:** "MP02 einrichten.app" only pointed to a guide when the phone did not accept apps yet; the script that unlocks was reachable from the Terminal only. Now "Unlock now …" starts it (`MP02 entsperren.command`). It still asks before anything is erased.

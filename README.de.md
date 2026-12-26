@@ -5,6 +5,9 @@
 Ziel: die Gestaltung von Punkt behalten (Aufbau, Töne, Taube), Punkts fehlerhafte Apps durch eigene, sparsame ersetzen und neue ergänzen („kuckuck“, früher „MP02 Rebirth“).
 Leitregel: so wenig Akkuverbrauch wie möglich – nichts läuft im Hintergrund, was nicht muss. Läuft als reines App-Paket auch auf anderen Android-Tastentelefonen (Vorschau).
 
+**Nur für die erste Generation.** Am neueren MP02 (MP02A) lässt sich USB-Debugging laut Besitzern nicht einschalten, dort lässt
+sich nichts aufspielen ([Issue 1](https://github.com/moschle/kuckuck/issues/1)).
+
 **Download und Website:** https://moschle.github.io/kuckuck/ · Releases: https://github.com/moschle/kuckuck/releases
 Die Apps folgen der Sprache des Telefons (Deutsch oder Englisch), der Einrichtungsassistent der des Rechners. Tastenkürzel: [ANLEITUNG.md](ANLEITUNG.md).
 

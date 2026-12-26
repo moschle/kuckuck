@@ -47,6 +47,7 @@
     <string name="bedtime">Bedtime</string>
     <string name="charge_hint">Charging hint</string>
     <string name="battery_log">Battery log</string>
+    <string name="radio_log">Signal log</string>
     <string name="charging">Charging</string>
     <string name="charge_full_now">Fully charge now</string>
     <string-array name="charging_modes"><item>Gentle</item><item>Full</item></string-array>

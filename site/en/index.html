@@ -202,7 +202,7 @@ footer{border-top:2px solid var(--ink)}
 
 <section id="installation"><div class="w">
   <h2>Installation</h2>
-  <p class="t dim">You need a Mac or Linux computer, a USB-C cable and half an hour. The script walks you through it, and the apps can be removed again. You need an unlocked phone: Punkt’s stock firmware does not accept your own apps.</p>
+  <p class="t dim">First generation only: on the newer MP02 (MP02A) USB debugging cannot be turned on, owners report, so nothing can be installed there. You need a Mac or Linux computer, a USB-C cable and half an hour. The script walks you through it, and the apps can be removed again. You need an unlocked phone: Punkt’s stock firmware does not accept your own apps.</p>
   <a class="btn p" href="https://github.com/moschle/kuckuck/releases/latest/download/mp02-rebirth.zip">Download kuckuck</a>
   <ol class="steps">
     <li><div><h3>Unlock the phone</h3><p>Punkt’s firmware refuses to install your own apps (<code>INSTALL_FAILED_NOT_SUPPORT</code>, a gate in <code>services.jar</code>). So first: unlock the bootloader, boot lk2nd and patch out the install gate. remowashere documented the whole chain: <a href="https://github.com/remowashere/punkt-mp02-gen1-unlock" rel="noopener">punkt-mp02-gen1-unlock</a> (MIT). Thank you! The installer checks for the gate right at the start and stops if it is still active.</p></div></li>

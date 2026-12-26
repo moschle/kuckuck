@@ -9,6 +9,10 @@ Die Apps folgen der Sprache des Telefons (Deutsch oder Englisch); der Assistent
 spricht Deutsch, wenn der Mac auf Deutsch steht, sonst Englisch.
 English: see README.txt
 
+Nur für die erste Generation
+Am neueren MP02 (MP02A) lässt sich USB-Debugging laut Besitzern nicht
+einschalten, dort lässt sich nichts aufspielen.
+
 Voraussetzung: entsperrtes Telefon
 Punkts Firmware lässt ab Werk keine eigenen Apps zu (Meldung
 INSTALL_FAILED_NOT_SUPPORT). Vorher Bootloader entsperren, lk2nd starten und

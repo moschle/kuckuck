@@ -28,6 +28,7 @@ public class Tasten extends AccessibilityService {
     /** Seit wann das Ladekabel ab ist (Zeit seit Systemstart), 0 = steckt. Kurze Unterbrechungen sind kein neuer Ladevorgang. */
     private long abSeit;
     private AkkuBuch buch;
+    private FunkBuch funk = new FunkBuch();
     private boolean dienstDa;
     private static final long NEUER_VORGANG_MS = 5 * 60000L;
 
@@ -78,6 +79,16 @@ public class Tasten extends AccessibilityService {
     private final android.database.ContentObserver drehung = new android.database.ContentObserver(new android.os.Handler()) {
         @Override public void onChange(boolean selbst) { hochformat(); }
     };
+    /** Funkprotokoll ein- oder ausgeschaltet: neu anmelden, damit es sofort beginnt oder ganz ruht. */
+    private final android.database.ContentObserver funkSchalter = new android.database.ContentObserver(new android.os.Handler()) {
+        @Override public void onChange(boolean selbst) { funk = new FunkBuch(); hoere(); }
+    };
+    /** Anrufe immer, Netz und Pegel nur mit eingeschaltetem Funkprotokoll: Pegelmeldungen kommen oft und kosten sonst grundlos Akku. */
+    private void hoere() {
+        int was = android.telephony.PhoneStateListener.LISTEN_CALL_STATE;
+        if (FunkBuch.an(this)) was |= android.telephony.PhoneStateListener.LISTEN_SERVICE_STATE | android.telephony.PhoneStateListener.LISTEN_SIGNAL_STRENGTHS;
+        try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, was); } catch (Exception ignored) { }
+    }
     private void hochformat() {
         if (!de.schlenstedt.mp02.ui.Punkt.MP02) return;
         try {
@@ -113,11 +124,14 @@ public class Tasten extends AccessibilityService {
             ringing = state == android.telephony.TelephonyManager.CALL_STATE_RINGING;
             offhook = state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK;
             if (buch != null) buch.ruf(offhook);
+            funk.ruf(Tasten.this, offhook);
             if (ringing || offhook) eigenesTelefon = eigenesTelefon();
             if (ringing) heben.klingelt(); else heben.aus();
             if (state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK && Einstellungen.get(Tasten.this, Einstellungen.OHR)) ohr.start(); else ohr.stop();
             filtern();
         }
+        @Override public void onServiceStateChanged(android.telephony.ServiceState st) { funk.dienst(Tasten.this, st); }
+        @Override public void onSignalStrengthsChanged(android.telephony.SignalStrength st) { funk.pegel(Tasten.this, st); }
     };
 
     @Override protected void onServiceConnected() {
@@ -134,7 +148,8 @@ public class Tasten extends AccessibilityService {
         ohr = new Ohr(this);
         heben = new Annehmen(this);
         Vorwecker.plan(this);
-        try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_CALL_STATE); } catch (Exception ignored) { }
+        getContentResolver().registerContentObserver(android.provider.Settings.Global.getUriFor(FunkBuch.AN), false, funkSchalter);
+        hoere();
         schnell = new Schnell(this, this::filtern);
         if (flug == null) flug = new Flug(this);
         if (nachfrage == null) nachfrage = new Nachfrage(this);
@@ -163,6 +178,7 @@ public class Tasten extends AccessibilityService {
         try { unregisterReceiver(an); } catch (Exception ignored) { }
         try { unregisterReceiver(wecker); } catch (Exception ignored) { }
         getContentResolver().unregisterContentObserver(drehung);
+        getContentResolver().unregisterContentObserver(funkSchalter);
         try { ((android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE)).listen(anruf, android.telephony.PhoneStateListener.LISTEN_NONE); } catch (Exception ignored) { }
         uhr.removeCallbacks(lautWeg); lautWeg();
         if (schnell != null) schnell.ende();
