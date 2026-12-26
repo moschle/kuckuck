@@ -58,7 +58,6 @@
     <string name="nearby">Nearby</string>
     <string name="stops">stops</string>
     <string name="departures">departures</string>
-    <string name="removed">Removed</string>
     <string name="mode_now_transit">Mode: bus and train</string>
     <string name="mode_now_walk">Mode: on foot</string>
     <string name="hint_results">Dot menu · 0 save as home · # search</string>

@@ -15,7 +15,6 @@
     <string name="expired">abgelaufen</string>
     <string name="no_tickets">Keine Tickets</string>
     <string name="no_tickets_sub">.pkpass, PDF oder Bildschirmfoto nach Download</string>
-    <string name="removed">Entfernt</string>
     <string name="code_unreadable">Code nicht lesbar</string>
     <string name="valid_until">bis %1$s</string>
     <string name="date_pattern">d.M.yyyy</string>

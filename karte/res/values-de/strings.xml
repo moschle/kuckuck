@@ -58,7 +58,6 @@
     <string name="nearby">In der Nähe</string>
     <string name="stops">Haltestellen</string>
     <string name="departures">Abfahrten</string>
-    <string name="removed">Entfernt</string>
     <string name="mode_now_transit">Art: Bus und Bahn</string>
     <string name="mode_now_walk">Art: zu Fuß</string>
     <string name="hint_results">Punkt Menü · 0 als Zuhause · # suchen</string>

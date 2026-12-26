@@ -63,7 +63,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     Seite seite;
     Eingabe feld;
     LinearLayout box;
-    TextView titel, toast;
+    TextView titel;
     Bestaetigung haken;
     File waehle;     // nach dem Speichern steht die Auswahl auf dieser Notiz
     int ersteWahl;   // im Menue: 1, wenn der Notiztext als stille Zeile darueber steht
@@ -75,8 +75,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     Wahl wahl;
     Runnable menueZurueck, menueHoch;
     float k;
-
-    final Runnable toastWeg = () -> toast.setVisibility(View.GONE);
 
     TextView text(float px, int farbe) {
         TextView t = new TextView(this);
@@ -112,19 +110,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         box.addView(speichern);
         titel = text(24, Punkt.FG);
         titel.setPadding(Punkt.FOCUS_X, (int) (10 * k), 5, (int) (10 * k));
-        toast = text(24, Punkt.FG);   // wie Punkts Meldung: allein und mittig, Zeilengroesse
-        toast.setGravity(Gravity.CENTER); toast.setSingleLine(false);
-        toast.setPadding(Punkt.ROW_X, 0, Punkt.ROW_X, 0);
         FrameLayout root = new FrameLayout(this);
         root.addView(liste);
         root.addView(seite);
         root.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         root.addView(titel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        root.addView(toast, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         haken = new Bestaetigung(this);
         root.addView(haken);
         setContentView(root);
-        toast.setVisibility(View.GONE);
         erlaubnis(true, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE);
         zeige(LISTE);
     }
@@ -135,7 +128,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         super.onResume();
         Punkt.fenster(this);
         titel.setBackgroundColor(Punkt.BG);
-        toast.setBackgroundColor(Punkt.BG);
         box.setBackgroundColor(Punkt.BG);
         if (modus == LISTE) fuellen(selListe);
     }
@@ -158,12 +150,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         else { feld.hideKeyboard(); (m == LESEN ? seite : (View) liste).requestFocus(); }
     }
 
-    void melde(String s) {
-        toast.setText(s);
-        toast.setVisibility(View.VISIBLE);
-        h.removeCallbacks(toastWeg);
-        h.postDelayed(toastWeg, 3000);
-    }
+    void melde(String s) { de.schlenstedt.mp02.ui.Meldung.zeige(this, s); }   // die eine Meldung aller Apps; der naechste Druck nimmt sie nur weg (Seite)
 
     /** still = grauer Notiztext ueber der ersten Wahl, wie in Punkts Menue; nicht waehlbar. */
     void menue(String t, String still, List<String> e, int sel, Wahl w, Runnable zurueck, Runnable hoch) {
@@ -341,7 +328,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (zuviel(e)) return true;
-        if (toast.getVisibility() == View.VISIBLE && e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && (!e.isSystem() || e.getKeyCode() == KeyEvent.KEYCODE_BACK)) { h.removeCallbacks(toastWeg); toastWeg.run(); return true; }   // der Druck nimmt nur die Meldung weg
         if (modus == SCHREIBEN && e.getAction() == KeyEvent.ACTION_DOWN) {
             int c = e.getKeyCode();
             boolean leer = feld.getText().toString().trim().isEmpty();   // leeres Blatt: kein Menue, wie bei Punkt

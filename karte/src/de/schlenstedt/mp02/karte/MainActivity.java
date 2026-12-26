@@ -453,8 +453,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         liste.fragen(getString(text), null, null);
     }
 
-    void entfernt() { liste.status(getString(R.string.removed)); }
-
     /** Unter dem leeren Suchfeld stehen die letzten Ziele; runter fuehrt hinein. */
     List<Punkt.Item> sucheZeilen() {
         List<Punkt.Item> it = new ArrayList<>();
@@ -1606,7 +1604,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         frage(p != null ? R.string.cancel_loading_q : R.string.remove_map_q, () -> {
             if (p != null) Laden.weg(this, p);
             else { d.delete(); kachelPool.execute(offline::neuSuchen); }
-            fuelle(); entfernt();
+            fuelle();
         });
     }
 
@@ -1982,7 +1980,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 frage(R.string.remove_recent_q, () -> {
                     ziele.remove(s); schreibeOrte("ziele", ziele); raeumeWege();
                     treffer.clear(); treffer.addAll(ziele); selTreffer = Math.min(s, ziele.size());
-                    fuelle(); entfernt();
+                    fuelle();
                 });
                 return true;
             }
@@ -1996,7 +1994,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 final int s = liste.selected();
                 if (s > 0 && s <= favs.size()) frage(R.string.remove_stop_q, () -> {
                     favs.remove(s - 1); schreibeFavs();
-                    selFav = Math.max(0, s - 1); fuelle(); entfernt();
+                    selFav = Math.max(0, s - 1); fuelle();
                 });
                 return true;
             }

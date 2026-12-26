@@ -295,6 +295,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void loeschen() {
+        boolean weg = true;
         try {
             if (frageAlle) getContentResolver().delete(CallLog.Calls.CONTENT_URI, nurVerpasst ? CallLog.Calls.TYPE + "=" + CallLog.Calls.MISSED_TYPE : null, null);
             else {
@@ -302,12 +303,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 for (long[] a : offen.anrufe) s.append(s.length() > 0 ? "," : "").append(a[0]);
                 getContentResolver().delete(CallLog.Calls.CONTENT_URI, CallLog.Calls._ID + " IN (" + s + ")", null);
             }
-        } catch (Exception x) { Punkt.toast(this, getString(R.string.delete_not_allowed)); }
+        } catch (Exception x) { Punkt.toast(this, getString(R.string.delete_not_allowed)); weg = false; }
+        final boolean alle = frageAlle && weg;
         if (frageAlle) eintraege = new ArrayList<>(); else eintraege.remove(offen);
         offen = null;
         selListe = -1;
         zeige(LISTE);       // sofort: die Optionen des geloeschten Eintrags duerfen nicht stehen bleiben
         laden();
+        if (alle) de.schlenstedt.mp02.ui.Meldung.gelungen(this, Punkt.t("Alles gelöscht", "All deleted"));   // wie „Alles gelöscht“ in Punkts Notizen; ein einzelner Eintrag geht ohne Meldung
     }
 
     // ---------- Tasten ----------

@@ -922,6 +922,14 @@ public final class Punkt {
 
     /** Kurze Meldung im Punkt-Look (statt Androids grauer Blase): wie Punkts Meldung allein und mittig, 24 weiss, ganzer Bildschirm. */
     public static void toast(Context c, CharSequence text) {
+        // Im eigenen Bildschirm die eine Meldung aller Apps: gleiche Dauer, der naechste Druck nimmt sie weg. Verlaesst die
+        // App den Bildschirm, traegt Seite sie als Fenster weiter (toastFenster).
+        if (c instanceof Seite && ((Seite) c).meldetSelbst()) { Meldung.zeige((Seite) c, text, true); return; }
+        toastFenster(c, text);
+    }
+
+    /** Die Meldung als eigenes Fenster ueber allem: fuer Dienste und fuer Bildschirme, die gerade gehen. */
+    public static void toastFenster(Context c, CharSequence text) {
         try {
             float k = scale(c);
             android.widget.TextView v = new android.widget.TextView(c);
@@ -929,13 +937,26 @@ public final class Punkt {
             v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, ROW_T * k);
             v.setPadding((int) (ROW_X * k), 0, (int) (ROW_X * k), 0);
             v.setGravity(android.view.Gravity.CENTER);
-            android.widget.Toast t = new android.widget.Toast(c.getApplicationContext());
-            t.setView(v); t.setDuration(android.widget.Toast.LENGTH_SHORT);
-            t.setGravity(android.view.Gravity.FILL, 0, 0);
-            try {   // sonst bleibt oben ein Streifen in Hoehe der Statusleiste frei, in dem die Seite darunter durchscheint
-                ((android.view.WindowManager.LayoutParams) android.widget.Toast.class.getMethod("getWindowParams").invoke(t)).flags |= android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN;
-            } catch (Exception ignored) { }
-            t.show();
+            fenster(c, v, android.widget.Toast.LENGTH_LONG);   // 3,5 s, nah an den vier Sekunden der Meldung im Bildschirm
         } catch (Exception ignored) { }
+    }
+
+    /** Punkts Bestaetigung mit dem Haken als eigenes Fenster: „Gespeichert“, wenn der Bildschirm danach gleich geht. */
+    public static void hakenFenster(Context c, CharSequence text) {
+        try {
+            Bestaetigung b = new Bestaetigung(c);
+            b.zeige(text.toString());
+            fenster(c, b, android.widget.Toast.LENGTH_SHORT);   // 2 s wie die Bestaetigung
+        } catch (Exception ignored) { }
+    }
+
+    private static void fenster(Context c, View v, int dauer) {
+        android.widget.Toast t = new android.widget.Toast(c.getApplicationContext());
+        t.setView(v); t.setDuration(dauer);
+        t.setGravity(android.view.Gravity.FILL, 0, 0);
+        try {   // sonst bleibt oben ein Streifen in Hoehe der Statusleiste frei, in dem die Seite darunter durchscheint
+            ((android.view.WindowManager.LayoutParams) android.widget.Toast.class.getMethod("getWindowParams").invoke(t)).flags |= android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN;
+        } catch (Exception ignored) { }
+        t.show();
     }
 }

@@ -752,6 +752,9 @@ public class Start extends de.schlenstedt.mp02.ui.Seite {
 
     int hingefuehrt;   // Pfeiltaste, die gerade in eine andere Ansicht gefuehrt hat
 
+    /** Auf dem Startbildschirm bleibt eine Meldung ein eigenes Fenster: die Tasten darunter wirken sofort. */
+    @Override protected boolean meldetSelbst() { return false; }
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         if (c == KeyEvent.KEYCODE_HOME) return true;
         if (e.getRepeatCount() == 0) { lang = false; hingefuehrt = 0; }

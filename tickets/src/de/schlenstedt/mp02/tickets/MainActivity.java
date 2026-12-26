@@ -339,7 +339,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                     boolean weg = c != KeyEvent.KEYCODE_BACK && liste.selected() == 1 && frage.file.delete();
                     frage = null;
                     load(stelle);
-                    if (weg) liste.status(getString(R.string.removed));
                     return true;
                 }
                 default: return super.onKeyDown(c, e);

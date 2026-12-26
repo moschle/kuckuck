@@ -614,7 +614,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             else if ("neu".equals(t)) { such.setLength(0); zeige(SUCHE); }
             else if ("hier".equals(t)) { zeige(STAEDTE); hier(); }
             else if ("ja".equals(t) && weg != null) { orte.remove(weg); saveOrte(); ort = 0; prefs.edit().putInt("ort", 0).apply(); wo = "neu"; zeige(STAEDTE); }
-            else if ("ja".equals(t)) { orte.clear(); saveOrte(); ort = 0; wo = "neu"; zeige(STAEDTE); }
+            else if ("ja".equals(t)) { orte.clear(); saveOrte(); ort = 0; wo = "neu"; zeige(STAEDTE); de.schlenstedt.mp02.ui.Meldung.gelungen(this, Punkt.t("Alles gelöscht", "All deleted")); }
             else if ("nein".equals(t)) zeige(STAEDTE);
             else if (t instanceof Integer && modus == SUCHE) stadtHinzu((Integer) t);
             else if (t instanceof String[] && orte.contains(t)) { ort = orte.indexOf(t); prefs.edit().putInt("ort", ort).apply(); zeige(DETAIL); if (stale()) load(); }

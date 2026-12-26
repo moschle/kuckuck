@@ -141,7 +141,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 case KeyEvent.KEYCODE_DPAD_DOWN: liste.move(1); return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_BACK: {
                     boolean ja = c != KeyEvent.KEYCODE_BACK && liste.selected() == 1;
-                    if (ja) { remove(list.indexOf(frage)); liste.status(getString(R.string.removed)); }
+                    if (ja) remove(list.indexOf(frage));   // wie bei Punkt ohne Meldung, die Zeile ist weg
                     frage = null;
                     zurListe();
                     return true;

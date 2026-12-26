@@ -159,6 +159,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     @Override public void onRequestPermissionsResult(int c, String[] p, int[] r) { laden(); }
 
     void sag(String s) { Punkt.toast(this, s); }
+    /** Gelungen: Punkts Bestaetigung mit dem Haken, wie „Gespeichert“ in seinen Kontakten. */
+    void gut(String s) { de.schlenstedt.mp02.ui.Meldung.gelungen(this, s); }
 
     // ---------- Daten ----------
 
@@ -609,7 +611,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             name.hideKeyboard();
             if (!neu.equals(aendern)) {
                 boolean ok = nummerSetzen(aendern, neu);
-                sag(getString(ok ? R.string.saved : R.string.save_failed));
+                if (ok) gut(getString(R.string.saved)); else sag(getString(R.string.save_failed));
                 if (ok) nummer = neu;
             }
             fertig(); laden(); return;
@@ -617,7 +619,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (meine) {
             getSharedPreferences("eigene", MODE_PRIVATE).edit().putString("nr", nr.getText().toString().trim()).apply();
             name.hideKeyboard(); meine = false; name.setVisibility(View.VISIBLE);
-            sag(getString(R.string.saved)); zeige(EIGENE); return;
+            gut(getString(R.string.saved)); zeige(EIGENE); return;
         }
         String n = name.getText().toString().trim(), num = nr.getText().toString().trim();
         if (n.isEmpty() && (bearbeiten || num.isEmpty())) { sag(getString(R.string.name_missing)); name.requestFocus(); return; }
@@ -645,7 +647,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (!ops.isEmpty()) {
             try {
                 getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
-                sag(getString(R.string.saved));
+                gut(getString(R.string.saved));
                 hinzuVorher = null;
                 Abgleich.bald(this);
                 setResult(RESULT_OK);
@@ -662,7 +664,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         try {
             if (raw < 0) throw new IllegalStateException("kein Rohkontakt");
             getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
-            sag(getString(R.string.added_to, x.name));
+            gut(getString(R.string.added_to, x.name));
             Abgleich.bald(this);
             setResult(RESULT_OK);
         } catch (Exception e) { sag(getString(R.string.save_failed)); }
@@ -856,7 +858,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             case LOESCHEN: {
                 final Kontakt x = offen;
                 fragen(getString(R.string.delete_name, x.name), () -> {
-                    try { getContentResolver().delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, x.id), null, null); Abgleich.bald(this); sag(getString(R.string.name_deleted, x.name)); }
+                    try { getContentResolver().delete(ContentUris.withAppendedId(Contacts.CONTENT_URI, x.id), null, null); Abgleich.bald(this); }   // wie bei Punkt ohne Meldung, der Kontakt ist weg
                     catch (Exception ex) { sag(getString(R.string.delete_not_allowed)); }
                     offen = null; alle.remove(x);   // gleich weg, nicht erst nach dem Nachladen; die Auswahl steht dann auf dem Nachbarn
                     if (vonAussen) { finish(); return; }
@@ -892,7 +894,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             case NR_AENDERN: nummerBearbeiten(); break;
             case NR_WEG: selNummer = 4; fragen(getString(R.string.delete_number), () -> {
                     boolean ok = nummerSetzen(nummer, null);
-                    sag(getString(ok ? R.string.number_deleted : R.string.delete_not_allowed));
+                    if (!ok) sag(getString(R.string.delete_not_allowed));
                     selNummer = 0; selKontakt = -1; zeige(ok ? KONTAKT : NUMMER); laden();
                 });
                 break;

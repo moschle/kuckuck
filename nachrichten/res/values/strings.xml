@@ -33,6 +33,7 @@
     <string name="delete">Delete</string>
     <string name="delete_message_q">Delete message?</string>
     <string name="saved_as_note">Saved as note</string>
+    <string name="template_saved">Template saved</string>
     <string name="save_failed">Saving not possible</string>
     <string name="no_phone_app">No phone app</string>
     <string name="enter_number">Enter number</string>

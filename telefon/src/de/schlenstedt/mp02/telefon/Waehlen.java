@@ -172,6 +172,9 @@ public class Waehlen extends de.schlenstedt.mp02.ui.Seite {
 
     @Override protected boolean zurueckGehalten() { return laender == null && !sichern && nr.length() > 0; }   // gehalten: alles loeschen
 
+    /** Beim Tippen wirkt der Druck zugleich, der eine Meldung wegnimmt: keine Ziffer geht verloren. */
+    @Override protected boolean meldungSchluckt(KeyEvent e, CharSequence m) { return false; }
+
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         char z = zeichen(c, e);
         if (e.getRepeatCount() == 0) mitgebracht = 0;

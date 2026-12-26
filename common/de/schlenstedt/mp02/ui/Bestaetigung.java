@@ -40,6 +40,9 @@ public final class Bestaetigung extends View {
         lauf.start();
     }
 
+    /** Der Satz, solange die Bestaetigung steht, sonst null. */
+    public String steht() { return getVisibility() == VISIBLE ? text : null; }
+
     @Override protected void onDraw(Canvas c) {
         c.drawColor(GRAU);
         float m = getWidth() / 2f, y = getHeight() / 2f - 16 * k;   // Haken 21 x 16 mit 6 Abstand ueber dem Satz

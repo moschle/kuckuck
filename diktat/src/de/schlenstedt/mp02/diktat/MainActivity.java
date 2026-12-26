@@ -201,7 +201,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         liste.rueckfrage(getString(R.string.delete_q), () -> {
             boolean weg = f.delete();
             fill(stelle);
-            liste.status(getString(weg ? R.string.deleted : R.string.delete_failed));
+            if (!weg) liste.status(getString(R.string.delete_failed));   // gelungen: wie bei Punkt ohne Meldung, die Zeile ist weg
         }, () -> fill(stelle));
     }
 

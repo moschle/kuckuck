@@ -42,6 +42,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     @Override protected boolean zurueckGehalten() { return zeile == 0 && !formel.isEmpty(); }   // gehalten: weiter loeschen
 
+    /** Beim Tippen wirkt der Druck zugleich, der eine Meldung wegnimmt: keine Ziffer geht verloren. */
+    @Override protected boolean meldungSchluckt(KeyEvent e, CharSequence m) { return false; }
+
     @Override public boolean onKeyDown(int code, KeyEvent e) {
         if (hilfe) { hilfe = false; anzeige.invalidate(); return true; }
         boolean fertig = ergebnis;
