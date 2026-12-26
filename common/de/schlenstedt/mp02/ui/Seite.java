@@ -33,6 +33,7 @@ public abstract class Seite extends Activity {
         if (e.getRepeatCount() > 0) return c == geschluckt || c == KeyEvent.KEYCODE_BACK && !zurueckGehalten() || ok && !okGehalten();
         geschluckt = -1;
         // Eine Meldung deckt den Bildschirm zu: der erste Druck nimmt sie weg, statt unsichtbar etwas auszuloesen
+        if (bedient(c) && Meldung.weg(this)) { geschluckt = c; return true; }   // auch im Textfeld: die Meldung deckt es zu
         if (bedient(c) && !(getCurrentFocus() instanceof EditText) && Punkt.Liste.meldungWeg(this)) { geschluckt = c; return true; }
         if (ok || c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_STAR || c == KeyEvent.KEYCODE_POUND) Punkt.Liste.gedrueckt(c == KeyEvent.KEYCODE_BACK);
         return false;
