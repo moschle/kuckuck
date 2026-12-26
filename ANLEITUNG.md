@@ -124,7 +124,8 @@ Die Liste zeigt nur die obersten Stapel, rechts die Zahl der Karten für heute. 
 Punkt lernen bzw. Antwort zeigen · 1–4 nochmal/schwer/gut/leicht · * mit AnkiWeb abgleichen
 
 ## Fokus
-Punkt starten/Pause/weiter · 4/6 Atemtempo bzw. Zeit · 0 beenden · Zurück: Liste, Timer läuft weiter
+Punkt starten/Pause/weiter · 4/6 Zeit · 0 beenden · Zurück: Liste, Timer läuft weiter
+**Atmen**: läuft 1 bis 30 Minuten (4/6 in der Liste), vibriert dann einmal und endet · 4/6 beim Atmen: Tempo · der Bildschirm bleibt an · Punkt, Zurück und jedes Verlassen der App beenden es sofort
 **Klangräume** (H): Punkt Klang spielen/stoppen · 4/6 Schlaf-Timer aus/15/30/45/60 min · 0 ausblenden und stoppen · Zurück: Liste, Klang läuft weiter. Eigene Klänge (ogg/mp3/m4a, z. B. Feldaufnahmen) nach `/sdcard/Klangraeume` legen.
 
 ## Wecker

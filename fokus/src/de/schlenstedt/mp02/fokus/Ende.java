@@ -19,7 +19,7 @@ import android.os.Vibrator;
  * nach vier Arbeitsphasen und der langen Pause ist Schluss (laeuft nicht endlos weiter).
  */
 public class Ende extends BroadcastReceiver {
-    // Arten: 0 = Meditation, 1 = Pomodoro
+    // Arten: 0 = Meditation, 1 = Pomodoro, 2 = Atmen (ohne Ton)
     static final String[] TONE = {"/system/media/audio/notifications/Pust.mp3", "/system/media/audio/notifications/Obs.mp3"};
 
     static SharedPreferences st(Context c) { return c.getSharedPreferences("lauf", Context.MODE_PRIVATE); }
@@ -60,10 +60,11 @@ public class Ende extends BroadcastReceiver {
     @Override public void onReceive(Context c, Intent i) {
         SharedPreferences s = st(c);
         int kind = s.getInt("kind", 0), phase = s.getInt("phase", 0);
-        if (kind == 2) { // Atmen: Sicherungsende – nur Vibration aus, kein Ton, danach gilt es als beendet
+        if (kind == 2) { // Atmen: Zeit um – Klopfen aus, zum Schluss einmal vibrieren (kein Ton)
             Atem.stop(c);
             s.edit().putInt("kind", 0).putBoolean("on", false).putLong("left", 0).putString("label", c.getString(R.string.finished)).apply();
             c.sendBroadcast(new Intent("de.schlenstedt.mp02.fokus.TICK").setPackage(c.getPackageName()));
+            signal(c, kind);
             return;
         }
         signal(c, kind);

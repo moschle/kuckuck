@@ -17,6 +17,5 @@
         </activity>
         <receiver android:name=".Ende" android:exported="false" />
         <service android:name=".Klang" android:exported="false" />
-        <service android:name=".Atmung" android:exported="false" />
     </application>
 </manifest>
