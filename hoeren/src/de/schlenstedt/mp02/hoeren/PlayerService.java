@@ -124,6 +124,10 @@ public class PlayerService extends Service {
             }
         });
         session.setSessionActivity(zumPlayer());
+        // Der Autobildschirm nimmt „Start“ erst an, wenn ein Titel dasteht: zuletzt Gehoertes nennen, onPlay spielt es weiter
+        String zuletzt = pos.getString("_last", "").isEmpty() ? "" : pos.getString("_lastTitle", "");
+        if (!zuletzt.isEmpty()) session.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, zuletzt).build());
+        update();
         wifi = ((WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE)).createWifiLock(WifiManager.WIFI_MODE_FULL, "hoeren");
         wifi.setReferenceCounted(false);
         halter = einOffload();
@@ -219,7 +223,13 @@ public class PlayerService extends Service {
         if (key == null || key.isEmpty()) return;
         new Thread(() -> {
             Lib.Track t = Lib.finde(this, key);
-            h.post(() -> { if (t != null && S == this) open(t, weiter); });
+            h.post(() -> {
+                if (t == null || S != this) return;
+                open(t, weiter);
+                gemeldet = "";   // lief es schon, wartet der Autobildschirm trotzdem auf eine Antwort
+                warteschlange();
+                update();
+            });
         }, "oeffnen").start();
     }
 
@@ -559,7 +569,7 @@ public class PlayerService extends Service {
     private void update() {
         boolean musik = track != null && track.key.startsWith("m:");
         String neu = titel() + "\n" + vonWem() + "\n" + idx + "\n" + duration();
-        if (!neu.equals(gemeldet)) {
+        if (track != null && !neu.equals(gemeldet)) {
             gemeldet = neu;
             MediaMetadata.Builder b = new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, titel()).putString(MediaMetadata.METADATA_KEY_ARTIST, vonWem());
             if (duration() > 0) b.putLong(MediaMetadata.METADATA_KEY_DURATION, duration());

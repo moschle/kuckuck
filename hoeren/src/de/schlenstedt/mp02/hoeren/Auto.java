@@ -50,7 +50,11 @@ public class Auto extends MediaBrowserService {
         super.onDestroy();
     }
 
-    @Override public BrowserRoot onGetRoot(String paket, int uid, Bundle hinweise) { return new BrowserRoot(WURZEL, null); }
+    @Override public BrowserRoot onGetRoot(String paket, int uid, Bundle hinweise) {
+        Bundle b = new Bundle();
+        b.putBoolean("android.media.browse.SEARCH_SUPPORTED", false);   // AARE 1.6.0 zeigt die Lupe trotzdem
+        return new BrowserRoot(WURZEL, b);
+    }
 
     @Override public void onLoadChildren(String id, Result<List<MediaItem>> r) {
         r.detach();
@@ -65,7 +69,7 @@ public class Auto extends MediaBrowserService {
             if (!m.alben.isEmpty()) {
                 r.add(ordner(INTERPRETEN, getString(R.string.artists), null));
                 r.add(ordner(ALBEN, getString(R.string.albums), null));
-                r.add(ordner(NEUESTE, getString(R.string.recently_added), null));
+                r.add(ordner(NEUESTE, getString(R.string.recent_short), null));
             }
             if (!Lib.books().isEmpty()) r.add(ordner(BUECHER, getString(R.string.audiobooks), null));
             if (!Lib.load(this).isEmpty()) r.add(ordner(PODCASTS, getString(R.string.podcasts), null));
