@@ -8,7 +8,8 @@ cd "$K"
 rm -rf build && mkdir -p build/res build/classes build/dex build/gen
 OUT=build/hoeren.apk
 $BT/aapt2 compile --dir res -o build/res/
-$BT/aapt2 link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml -A ../common/assets --java build/gen build/res/*.flat
+# FASSUNG: andere Versionsangabe fuer eine Testfassung, siehe auto/testfassung.sh
+$BT/aapt2 link ${FASSUNG:-} -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml -A ../common/assets --java build/gen build/res/*.flat
 javac -source 8 -target 8 -Xlint:-options -encoding UTF-8 -bootclasspath "$LAMBDA:$JAR" -d build/classes $(find src build/gen ../common -name "*.java")
 $BT/d8 --min-api 26 --output build/dex $(find build/classes -name '*.class') --lib "$JAR"
 cp build/base.apk build/unaligned.apk

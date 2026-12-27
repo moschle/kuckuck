@@ -95,6 +95,10 @@ final class Angaben {
     /** Merken, was gelesen ist; Dateien, die es nicht mehr gibt, fallen heraus. */
     void sichern(Collection<File> alle) {
         if (!neu) return;
+        synchronized (Angaben.class) { schreiben(alle); }   // App und Autobildschirm lesen vielleicht zugleich
+    }
+
+    private void schreiben(Collection<File> alle) {
         File tmp = new File(merk.getPath() + ".neu");
         try (Writer w = new OutputStreamWriter(new BufferedOutputStream(new FileOutputStream(tmp)), "UTF-8")) {
             for (File f : alle) { JSONArray a = da.get(f.getPath()); if (a != null) w.write(a + "\n"); }

@@ -1131,8 +1131,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     /** Fussweg von Transitous: Verlauf und Strassennamen kommen vom Dienst, die Abbiegungen aus dem Verlauf (siehe abbiegungen). */
     static void wegTransitous(double la, double lo, double zla, double zlo, List<double[]> r, List<Schritt> s) throws Exception {
+        wegTransitous("WALK", FUSSWEG_MAX, la, lo, zla, zlo, r, s);
+    }
+
+    /** Dasselbe auch fuer das Auto (art CAR, siehe Auto). Ergebnis: Dauer in Sekunden. */
+    static double wegTransitous(String art, int laengstens, double la, double lo, double zla, double zlo, List<double[]> r, List<Schritt> s) throws Exception {
         JSONObject o = new JSONObject(text(get(String.format(Locale.ROOT,
-            API + "v5/plan?directModes=WALK&transitModes=&maxDirectTime=" + FUSSWEG_MAX + "&fromPlace=%.6f,%.6f&toPlace=%.6f,%.6f", la, lo, zla, zlo))));
+            API + "v5/plan?directModes=" + art + "&transitModes=&maxDirectTime=" + laengstens + "&fromPlace=%.6f,%.6f&toPlace=%.6f,%.6f", la, lo, zla, zlo))));
         JSONObject leg = o.getJSONArray("direct").getJSONObject(0).getJSONArray("legs").getJSONObject(0);
         List<String> namen = new ArrayList<>(); // namen[i]: Strasse des Stuecks, das bei Punkt i endet
         JSONArray st = leg.optJSONArray("steps");
@@ -1151,6 +1156,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         }
         if (r.size() < 2) throw new Exception("kein Verlauf");
         abbiegungen(r, namen, s);
+        return leg.optDouble("duration", 0);
     }
 
     /**
@@ -2140,6 +2146,20 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     // ---------- Zeichnen ----------
 
+    /** Esri Dark Gray auf Punkts Farben: Land (Grau 71) wird zur Grundfarbe, Flaechen dunkelgrau,
+     *  Strassen grau, Namen weiss. Linear in der Helligkeit, damit nichts kippt. */
+    static ColorMatrix farben(int bg) {
+        float f = 4.2f; // Spreizung: 71 -> 0, 100 -> ~120, 132 -> 255
+        float[] m = new float[20];
+        int[] g = {(bg >> 16) & 0xff, (bg >> 8) & 0xff, bg & 0xff};
+        for (int i = 0; i < 3; i++) {
+            float s = f * (1 - g[i] / 255f) / 3f;
+            m[i * 5] = s; m[i * 5 + 1] = s; m[i * 5 + 2] = s; m[i * 5 + 4] = g[i] - s * 3 * 72;
+        }
+        m[18] = 1;
+        return new ColorMatrix(m);
+    }
+
     /**
      * Die Karte. Ohne Ziel fuellt sie den Bildschirm. Mit Ziel steht darunter ein Feld auf dem Grund der Listen, gesetzt wie
      * deren Auswahl: eine Zeile gross (40) mit dem Naechsten, eine Zeile grau (24) mit dem Wohin, beide ab der Kante 20;
@@ -2157,19 +2177,6 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         // Inhalt des Felds, in feld() bestimmt
         String gross, klein, rechts; int pfeil; boolean arbeitet;
 
-        /** Esri Dark Gray auf Punkts Farben: Land (Grau 71) wird zur Grundfarbe, Flaechen dunkelgrau,
-         *  Strassen grau, Namen weiss. Linear in der Helligkeit, damit nichts kippt. */
-        ColorMatrix farben(int bg) {
-            float f = 4.2f; // Spreizung: 71 -> 0, 100 -> ~120, 132 -> 255
-            float[] m = new float[20];
-            int[] g = {(bg >> 16) & 0xff, (bg >> 8) & 0xff, bg & 0xff};
-            for (int i = 0; i < 3; i++) {
-                float s = f * (1 - g[i] / 255f) / 3f;
-                m[i * 5] = s; m[i * 5 + 1] = s; m[i * 5 + 2] = s; m[i * 5 + 4] = g[i] - s * 3 * 72;
-            }
-            m[18] = 1;
-            return new ColorMatrix(m);
-        }
         final Path linie = new Path();
         final float k;
         final DashPathEffect punkte, punkteNah;
