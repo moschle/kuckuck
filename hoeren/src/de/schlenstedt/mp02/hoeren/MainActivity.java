@@ -326,14 +326,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         return r;
     }
 
-    /** Album: darunter von wem (ausser es heisst so) und das Jahr; beim Interpreten Jahr und Zahl der Titel. */
-    private Punkt.Item album(Lib.Track t, boolean mitInterpret) {
-        String wer = !mitInterpret ? "" : t.sub.equalsIgnoreCase(t.title) ? "" : t.sub, jahr = t.jahr > 0 ? "" + t.jahr : "";
-        String zahl = mitInterpret && !(wer + jahr).isEmpty() ? "" : getString(R.string.n_titles, t.uris.length);
-        StringBuilder b = new StringBuilder();
-        for (String x : new String[]{wer, jahr, zahl}) if (!x.isEmpty()) b.append(b.length() > 0 ? " · " : "").append(x);
-        return new Punkt.Item(t.title, b.toString(), t);
-    }
+    private Punkt.Item album(Lib.Track t, boolean mitInterpret) { return new Punkt.Item(t.title, Lib.unterzeile(this, t, mitInterpret), t); }
 
     String state(String key, int files) {
         if (pos.getBoolean("done_" + key, false) && !pos.contains(key)) return getString(R.string.listened);

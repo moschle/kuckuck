@@ -34,6 +34,8 @@
         <item quantity="one">%1$d Sendung</item>
         <item quantity="other">%1$d Sendungen</item>
     </plurals>
+    <string name="recent_short">Neu</string>
+    <string name="more">Mehr</string>
     <string name="radio">Radio</string>
     <string name="no_music">Keine Musik</string>
     <string name="loading">Lädt …</string>
