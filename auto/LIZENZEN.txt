@@ -1,0 +1,15 @@
+Karten und Hören: kuckuck, GNU General Public License 3 (LICENSE.txt)
+  Quelltext: https://github.com/moschle/kuckuck
+
+In karte.apk stecken außerdem, unverändert übernommen / also contained, unmodified:
+  Car App Library 1.4.0 und AndroidX (activity, annotation, arch, collection, core, lifecycle, versionedparcelable),
+    (c) The Android Open Source Project. Apache License 2.0. https://android.googlesource.com/platform/frameworks/support
+  Guava 31.1, daraus ImmutableSet und ImmutableMap mit dem, was sie brauchen, (c) The Guava Authors. Apache License 2.0. https://github.com/google/guava
+  Conscrypt 2.10.0, (c) The Android Open Source Project. Apache License 2.0. https://github.com/google/conscrypt
+  Mapsforge 0.25.0, LGPL 3. https://github.com/mapsforge/mapsforge
+  AndroidSVG 1.4, Apache License 2.0. https://github.com/BigBadaboom/androidsvg
+  Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Schrift und Emojis: Noto, SIL Open Font License 1.1. https://openfontlicense.org
+
+AARE liegt nicht bei. Es ist ein eigenes Projekt (GPL 3 oder neuer): https://github.com/prototux/AARE
+AARE is not included. It is a separate project (GPL 3 or later): https://github.com/prototux/AARE

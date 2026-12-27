@@ -88,6 +88,13 @@ final class Offline {
     /** Liegt wenigstens ein Teil der Kachel in einer Datei? */
     boolean teils(int z, int x, int y) { return bereit() && daten.supportsTile(new Tile(x, y, (byte) z, 256)); }
 
+    /** Strassen, Wasser und Gruen einer Kachel fuer die Karte im Auto; null, wenn sie in keiner Datei liegt. */
+    java.util.List<Autokarte.Stueck> strassen(int z, int x, int y) {
+        if (!ganz(z, x, y)) return null;
+        MapReadResult r = daten.readMapData(new Tile(x, y, (byte) z, 256));
+        return r == null ? null : Autokarte.lies(r, z, x, y);
+    }
+
     /** {Grundkarte, Namen}; Namen mit durchsichtigem Grund. */
     Bitmap[] kachel(int z, int x, int y) {
         Tile t = new Tile(x, y, (byte) z, 256);
@@ -111,10 +118,15 @@ final class Offline {
         return daten != null;
     }
 
-    private void lade() {
+    static File[] dateien() {
         File[] d = ORDNER.listFiles((o, n) -> n.endsWith(".map") && !n.startsWith("."));
         if (d == null) d = new File[0];
         Arrays.sort(d);
+        return d;
+    }
+
+    private void lade() {
+        File[] d = dateien();
         StringBuilder s = new StringBuilder();
         for (File f : d) s.append(f.getName()).append(' ').append(f.length()).append(' ').append(f.lastModified()).append('\n');
         if (s.toString().equals(stand)) return;

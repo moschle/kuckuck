@@ -22,7 +22,7 @@ import java.util.concurrent.Executors;
 public class Auto extends MediaBrowserService {
     private static final String WURZEL = "/", INTERPRETEN = "/interpreten", ALBEN = "/alben", NEUESTE = "/neueste",
         BUECHER = "/buecher", PODCASTS = "/podcasts", RADIO = "/radio", MEHR = "/mehr", WER = "/i/", SENDUNG = "/p/";
-    private static final int REITER = 4;       // mehr zeigt Android Auto nicht nebeneinander
+    private static final int REITER = 3;       // ein vierter ist bei 800 Pixeln neben der laufenden Wiedergabe abgeschnitten
     private static final int FOLGEN = 50;      // je Sendung, am Steuer blaettert niemand weiter
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -89,7 +89,7 @@ public class Auto extends MediaBrowserService {
         } else if (id.startsWith(WER)) {
             for (Lib.Interpret i : m.interpreten) if (id.equals(WER + Musik.wer(i.name))) for (Lib.Track t : i.alben) r.add(spielbar(t.key, t.title, Lib.unterzeile(this, t, false)));
         } else if (BUECHER.equals(id)) { for (Lib.Track t : Lib.books()) r.add(spielbar(t.key, t.title, null));
-        } else if (RADIO.equals(id)) { for (Lib.Track t : Lib.radio()) r.add(spielbar(t.key, t.title, getString(R.string.radio_live)));
+        } else if (RADIO.equals(id)) { for (Lib.Track t : Lib.radio()) r.add(spielbar(t.key, t.title, t.sub));
         } else if (PODCASTS.equals(id)) { for (Lib.Feed f : Lib.load(this)) r.add(ordner(SENDUNG + f.url, f.title, null));
         } else if (id.startsWith(SENDUNG)) {
             for (Lib.Feed f : Lib.load(this)) if (id.equals(SENDUNG + f.url)) for (Lib.Ep e : f.eps.subList(0, Math.min(FOLGEN, f.eps.size()))) r.add(spielbar(e.key(), e.title, f.title));

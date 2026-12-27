@@ -235,7 +235,7 @@ public class PlayerService extends Service {
 
     /** Die Titel des Albums oder die Teile des Buchs, damit der Autobildschirm sie zeigt. */
     private void warteschlange() {
-        if (track == null || track.uris.length < 2) { session.setQueue(null); return; }
+        if (track == null || track.uris.length < 2 || Lib.live(track)) { session.setQueue(null); return; }
         java.util.List<MediaSession.QueueItem> l = new java.util.ArrayList<>();
         for (int i = 0; i < track.uris.length; i++)
             l.add(new MediaSession.QueueItem(new android.media.MediaDescription.Builder().setMediaId(track.key + "|" + i).setTitle(track.names[i]).setSubtitle(track.von != null ? track.von[i] : track.title).build(), i));
@@ -576,11 +576,14 @@ public class PlayerService extends Service {
             if (musik) b.putString(MediaMetadata.METADATA_KEY_ALBUM, track.title).putLong(MediaMetadata.METADATA_KEY_TRACK_NUMBER, idx + 1).putLong(MediaMetadata.METADATA_KEY_NUM_TRACKS, track.uris.length);
             session.setMetadata(b.build());
         }
+        // Auto und Startbildschirm sollen sehen, ob es laedt oder warum nichts kommt
+        int stand = playing() ? PlaybackState.STATE_PLAYING : !error.isEmpty() ? PlaybackState.STATE_ERROR : wantPlay && busy() ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_PAUSED;
         session.setPlaybackState(new PlaybackState.Builder()
+            .setErrorMessage(stand == PlaybackState.STATE_ERROR ? error : null)
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS
                 | PlaybackState.ACTION_PLAY_FROM_MEDIA_ID | PlaybackState.ACTION_SKIP_TO_QUEUE_ITEM | PlaybackState.ACTION_SEEK_TO)
-            .setActiveQueueItemId(track != null && track.uris.length > 1 ? idx : MediaSession.QueueItem.UNKNOWN_ID)
-            .setState(playing() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position(), speed).build());
+            .setActiveQueueItemId(track != null && track.uris.length > 1 && !Lib.live(track) ? idx : MediaSession.QueueItem.UNKNOWN_ID)
+            .setState(stand, position(), speed).build());
     }
 
     private Notification note() {

@@ -81,6 +81,12 @@ final class Fuehrung {
         return schritt != vorher;
     }
 
+    /** {Strecke vom Start, Abstand} fuer eine beliebige Stelle; auch aus einem anderen Thread. */
+    double[] stelle(double lat, double lon) { return lot(lat, lon, 0, 1); }
+
+    /** So weit ist man auf dem Weg schon. */
+    double gefahren() { return auf; }
+
     boolean abgekommen() { return daneben >= ABSEITS_NOETIG; }
 
     /** Strecke auf dem Weg bis zum naechsten Schritt; -1 = gerade nicht auf dem Weg. */
@@ -88,4 +94,17 @@ final class Fuehrung {
 
     /** Strecke auf dem Weg bis zum Ziel ab dem naechsten Schritt. */
     double abSchritt() { return bis[bis.length - 1] - ort[schritt]; }
+
+    /** Punkt des Wegs, der als naechster kommt: alles davor ist schon gefahren. */
+    int voraus() { int i = 1; while (i < bis.length - 1 && bis[i] <= auf) i++; return Math.min(i, bis.length - 1); }
+
+    /** Himmelsrichtung des Wegs auf den naechsten Metern; NaN = gerade nicht auf dem Weg. */
+    double richtung(double meter) {
+        if (!aufWeg || bis.length < 2) return Double.NaN;
+        int i = voraus(), j = i;
+        while (j < bis.length - 1 && bis[j] < auf + meter) j++;
+        double t = bis[i] == bis[i - 1] ? 0 : (auf - bis[i - 1]) / (bis[i] - bis[i - 1]);
+        double dx = x[j] - x[i - 1] - t * (x[i] - x[i - 1]), dy = y[j] - y[i - 1] - t * (y[i] - y[i - 1]);
+        return Math.hypot(dx, dy) < 1 ? Double.NaN : Math.toDegrees(Math.atan2(dx, dy));
+    }
 }
