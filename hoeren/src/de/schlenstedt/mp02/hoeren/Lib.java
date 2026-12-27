@@ -122,6 +122,7 @@ final class Lib {
     static final class Sammlung {
         final List<Track> alben = new ArrayList<>(), neueste = new ArrayList<>();
         final List<Interpret> interpreten = new ArrayList<>();
+        long stand;             // Stand des Musikordners beim Lesen
         boolean vollstaendig;   // false: einige Dateien sind noch nicht gelesen, dort gelten Ordner und Dateinamen
 
         /** Album oder lose Titel eines Interpreten mit diesem Schluessel, null = gibt es nicht (mehr). */
@@ -134,14 +135,42 @@ final class Lib {
 
     static final class Interpret { String name; final List<Track> alben = new ArrayList<>(); }
 
+    private static volatile Sammlung letzte;
+
+    /** Die zuletzt gelesene Sammlung, neu nur, wenn sich der Musikordner geaendert hat. Nicht im UI-Faden aufrufen. */
+    static Sammlung sammlung(Context c) {
+        Sammlung s = letzte;
+        return s != null && s.stand == standTief(MUSIK) ? s : musik(c, false);
+    }
+
+    /** Alles, was sich abspielen laesst, nach seinem Schluessel; null = gibt es nicht (mehr). Nicht im UI-Faden aufrufen. */
+    static Track finde(Context c, String key) {
+        if (key.startsWith("m:")) return sammlung(c).finde(key);
+        if (key.startsWith("b:")) { for (Track t : books()) if (t.key.equals(key)) return t; }
+        else if (key.startsWith("r:")) { for (Track t : radio()) if (t.key.equals(key)) return t; }
+        else for (Feed f : load(c)) for (Ep e : f.eps) if (e.key().equals(key)) return track(e);
+        return null;
+    }
+
+    /** Unter dem Album: von wem (ausser es heisst so) und das Jahr; beim Interpreten Jahr und Zahl der Titel. */
+    static String unterzeile(Context c, Track t, boolean mitInterpret) {
+        String wer = !mitInterpret || t.sub.equalsIgnoreCase(t.title) ? "" : t.sub, jahr = t.jahr > 0 ? "" + t.jahr : "";
+        String zahl = mitInterpret && !(wer + jahr).isEmpty() ? "" : c.getString(R.string.n_titles, t.uris.length);
+        StringBuilder b = new StringBuilder();
+        for (String x : new String[]{wer, jahr, zahl}) if (!x.isEmpty()) b.append(b.length() > 0 ? " · " : "").append(x);
+        return b.toString();
+    }
+
     /** Die Musik nach den Angaben in den Dateien. lesen = false: sofort, mit dem, was schon gemerkt ist; true: Neues lesen, das dauert. */
     static Sammlung musik(Context c, boolean lesen) {
         MUSIK.mkdirs();
+        long stand = standTief(MUSIK);
         List<File> fs = new ArrayList<>();
         dateien(MUSIK, fs);
         Angaben an = new Angaben(c);
         Sammlung r = new Sammlung();
         r.vollstaendig = true;
+        r.stand = stand;
         List<Musik.Stueck> l = new ArrayList<>();
         int n = 0;
         for (File f : fs) {
@@ -165,6 +194,7 @@ final class Lib {
             for (Musik.Album a : i.alben) x.alben.add(t.containsKey(a) ? t.get(a) : track(a));
             r.interpreten.add(x);
         }
+        letzte = r;
         return r;
     }
 
