@@ -19,6 +19,7 @@
     <string name="stop_distance">Haltestelle · %1$s</string>
     <string name="walk">Zu Fuß</string>
     <string name="by_transit">Mit Bus und Bahn</string>
+    <string name="by_car">Mit dem Auto</string>
     <string name="departures_here">Abfahrten hier</string>
     <string name="save_as_home">Als Zuhause speichern</string>
     <string name="allow_storage">Speicher erlauben, dann nochmal</string>
@@ -26,6 +27,8 @@
     <string name="home_not_saved">Speichern nicht möglich</string>
     <string name="home_missing">Zuhause fehlt: Ort suchen, Punkt, Als Zuhause speichern</string>
     <string name="start_point">Ausgangspunkt</string>
+    <string name="search_start_point">Ausgangspunkt suchen</string>
+    <string name="choose_start_no_location">Kein Standort · OK: Start wählen</string>
     <string name="no_route">Kein Weg gefunden</string>
     <string name="turn_left">Links</string>
     <string name="turn_right">Rechts</string>
@@ -60,6 +63,7 @@
     <string name="departures">Abfahrten</string>
     <string name="mode_now_transit">Art: Bus und Bahn</string>
     <string name="mode_now_walk">Art: zu Fuß</string>
+    <string name="mode_now_car">Art: Auto</string>
     <string name="hint_results">Punkt Menü · 0 als Zuhause · # suchen</string>
     <string name="hint_recent">Punkt Menü · 0 entfernen · # suchen</string>
     <string name="hint_trips">4 früher · 6 später · 5 Rückfahrt</string>

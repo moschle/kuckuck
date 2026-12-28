@@ -86,6 +86,9 @@ final class Fuehrung {
     /** Strecke auf dem Weg bis zum naechsten Schritt; -1 = gerade nicht auf dem Weg. */
     double bisSchritt() { return aufWeg ? Math.max(0, ort[schritt] - auf) : -1; }
 
+    /** Strecke vom geplanten Start bis zum naechsten Schritt, ohne laufende Ortung. */
+    double vomStartBisSchritt() { return ort[schritt]; }
+
     /** Strecke auf dem Weg bis zum Ziel ab dem naechsten Schritt. */
     double abSchritt() { return bis[bis.length - 1] - ort[schritt]; }
 }

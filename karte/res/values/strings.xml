@@ -19,6 +19,7 @@
     <string name="stop_distance">Stop · %1$s</string>
     <string name="walk">Walk</string>
     <string name="by_transit">By bus and train</string>
+    <string name="by_car">Drive</string>
     <string name="departures_here">Departures here</string>
     <string name="save_as_home">Save as home</string>
     <string name="allow_storage">Allow storage, then try again</string>
@@ -26,6 +27,8 @@
     <string name="home_not_saved">Could not save</string>
     <string name="home_missing">No home yet: search a place, Dot, Save as home</string>
     <string name="start_point">Starting point</string>
+    <string name="search_start_point">Search starting point</string>
+    <string name="choose_start_no_location">No location · OK: choose start</string>
     <string name="no_route">No route found</string>
     <string name="turn_left">Left</string>
     <string name="turn_right">Right</string>
@@ -60,6 +63,7 @@
     <string name="departures">departures</string>
     <string name="mode_now_transit">Mode: bus and train</string>
     <string name="mode_now_walk">Mode: on foot</string>
+    <string name="mode_now_car">Mode: driving</string>
     <string name="hint_results">Dot menu · 0 save as home · # search</string>
     <string name="hint_recent">Dot menu · 0 remove · # search</string>
     <string name="hint_trips">4 earlier · 6 later · 5 return trip</string>
