@@ -106,6 +106,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     // Suche
     final List<Ort> treffer = new ArrayList<>();
+    int suchNr;
     int selTreffer, selMenue, trefferZurueck = KARTE, fahrtenZurueck = KARTE; // fahrtenZurueck: woher die Verbindungen aufgerufen wurden
     Ort gewaehlt;
     final List<Ort> ziele = new ArrayList<>(); // letzte Ziele, neuestes zuerst
@@ -197,6 +198,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     static final class Ort {
         final String name, halt; final double lat, lon;
         String sub, kurz; // kurz: Kuerzel eines Wanderwegs („E1“)
+        String hausnummer;
         long weg;      // Wanderweg: Nummer der OSM-Relation, sonst 0
         boolean still; // Stelle an einem Wanderweg: kommt nicht unter die letzten Ziele
         Ort(String name, double lat, double lon, String halt) { this.name = name; this.lat = lat; this.lon = lon; this.halt = halt; }
@@ -431,6 +433,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     // ---------- Ansichten ----------
 
     void zeige(int m) {
+        if (modus == SUCHE && m != SUCHE) suchNr++;
         modus = m;
         suchBox.setVisibility(m == SUCHE ? View.VISIBLE : View.GONE);
         karte.setVisibility(m == KARTE ? View.VISIBLE : View.GONE);
@@ -643,10 +646,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     void suchen() {
         final String q = eingabe.getText().toString().trim();
         if (q.isEmpty() || zu) return;
+        final int nr = ++suchNr;
         eingabe.hideKeyboard();
         liste.status(getString(R.string.searching));
         final double la = ich != null ? ich.getLatitude() : lat, lo = ich != null ? ich.getLongitude() : lon;
         final boolean mitPos = ich != null; // ohne eigene Position keine Entfernung zeigen (waere ab Kartenmitte und irrefuehrend)
+        final boolean adresse = q.matches("(?s).*\\b[0-9]+[a-zA-Z]?\\b.*") && q.matches("(?s).*\\p{L}.*");
         final String haltOhne = getString(R.string.stop_plain);
         final String sprache = Locale.getDefault().getLanguage();
         final String halteFormat = getString(R.string.stop_distance), nichts = getString(R.string.nothing_found), keine = getString(R.string.common_no_connection);
@@ -668,35 +673,55 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     kontakte.add(x); netz = true;
                 } catch (Exception ignored) { }
             }
-            try {
-                String box = (lo - 0.5) + "," + (la + 0.3) + "," + (lo + 0.5) + "," + (la - 0.3);
-                JSONArray a = new JSONArray(text(nominatim("&limit=8&accept-language=" + sprache
-                    + "&viewbox=" + box + "&q=" + URLEncoder.encode(q, "UTF-8"))));
+            boolean photonVersucht = false;
+            if (adresse) {
+                photonVersucht = true;
+                try {
+                    orte.addAll(photon(q, la, lo, sprache, mitPos, true));
+                    netz = true;
+                    android.util.Log.i("MP02MapSearch", "Photon address results: " + orte.size());
+                } catch (Exception e) { suchFehler("Photon", e); }
+            }
+            if (!adresse || orte.stream().noneMatch(x -> hausnummerPasst(q, x))) try {
+                String bias = mitPos ? "&viewbox=" + (lo - 0.5) + "," + (la + 0.3) + "," + (lo + 0.5) + "," + (la - 0.3) : "";
+                JSONArray a = new JSONArray(text(nominatim("&limit=8&addressdetails=1&accept-language=" + sprache
+                    + bias + "&q=" + URLEncoder.encode(q, "UTF-8"))));
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject o = a.getJSONObject(i);
                     String[] teile = o.getString("display_name").split(", ");
                     String name = o.optString("name", "");
                     if (name.isEmpty()) name = teile[0];
                     String rest = teile.length > 1 ? teile[1] + (teile.length > 2 ? ", " + teile[2] : "") : "";
+                    JSONObject anschrift = o.optJSONObject("address");
+                    String hausnummer = anschrift == null ? "" : anschrift.optString("house_number");
+                    String strasse = anschrift == null ? "" : anschrift.optString("road", anschrift.optString("pedestrian", ""));
+                    if (adresse && !hausnummer.isEmpty() && !strasse.isEmpty()) {
+                        name = "de".equals(sprache) ? strasse + " " + hausnummer : hausnummer + " " + strasse;
+                        String stadt = anschrift.optString("city", anschrift.optString("town", anschrift.optString("village", anschrift.optString("municipality", ""))));
+                        rest = ortsangabe(stadt, anschrift.optString("state"), anschrift.optString("postcode"), anschrift.optString("country"));
+                    }
                     double pla = o.getDouble("lat"), plo = o.getDouble("lon");
                     Ort x = new Ort(name, pla, plo, null);
-                    x.sub = mitPos ? meter(abstand(la, lo, pla, plo)) + " · " + rest : rest;
-                    orte.add(x);
+                    x.hausnummer = hausnummer;
+                    x.sub = rest;
+                    if (orte.stream().noneMatch(y -> abstand(y.lat, y.lon, x.lat, x.lon) < 30 && y.name.equalsIgnoreCase(x.name))) orte.add(x);
                 }
                 netz = true;
-            } catch (Exception ignored) { }
+                android.util.Log.i("MP02MapSearch", "Nominatim results: " + orte.size());
+            } catch (Exception e) { suchFehler("Nominatim", e); }
             // Kein Ort gefunden: Photon versteht auch Tippfehler. Nur dann, denn fuer „Apotheke“ findet Nominatim Besseres.
-            boolean ersatz = false;
-            if (orte.isEmpty()) try {
-                for (Ort x : photon(q, la, lo, sprache)) {
-                    if (mitPos) x.sub = meter(abstand(la, lo, x.lat, x.lon)) + (x.sub.isEmpty() ? "" : " · " + x.sub);
-                    orte.add(x);
+            if (orte.isEmpty() && !photonVersucht) try {
+                for (Ort x : photon(q, la, lo, sprache, mitPos, adresse)) {
+                    if (orte.stream().noneMatch(o -> abstand(o.lat, o.lon, x.lat, x.lon) < 30 && o.name.equalsIgnoreCase(x.name))) orte.add(x);
                 }
-                ersatz = !orte.isEmpty(); netz = true;
-            } catch (Exception ignored) { }
-            try {
-                JSONArray a = new JSONArray(text(get(API + "v1/geocode?type=STOP&language=" + sprache + "&placeBias=5&place="
-                    + la + "," + lo + "&text=" + enc(q))));
+                netz = true;
+                android.util.Log.i("MP02MapSearch", "Place results after Photon: " + orte.size());
+            } catch (Exception e) { suchFehler("Photon", e); }
+            if (adresse) orte.sort((a, b) -> Boolean.compare(hausnummerPasst(q, b), hausnummerPasst(q, a)));
+            if (mitPos) for (Ort o : orte) o.sub = meter(abstand(la, lo, o.lat, o.lon)) + (o.sub.isEmpty() ? "" : " · " + o.sub);
+            if (!adresse || orte.stream().noneMatch(x -> hausnummerPasst(q, x))) try {
+                String bias = mitPos ? "&placeBias=5&place=" + la + "," + lo : "";
+                JSONArray a = new JSONArray(text(get(API + "v1/geocode?type=STOP&language=" + sprache + bias + "&text=" + enc(q))));
                 for (int i = 0; i < a.length() && halte.size() < 6; i++) {
                     JSONObject o = a.getJSONObject(i);
                     if (!o.has("id") || !o.has("lat")) continue;
@@ -705,22 +730,38 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     halte.add(x);
                 }
                 netz = true;
-            } catch (Exception ignored) { }
-            // erst drei Haltestellen, dann die Orte, dann die uebrigen Haltestellen; bei einem Tippfehler zuerst die Orte (die
-            // Haltestellen sind dann oft nur aehnlich geschrieben und weit weg)
+                android.util.Log.i("MP02MapSearch", "Transitous stops: " + halte.size());
+            } catch (Exception e) { suchFehler("Transitous", e); }
+            // Genaue Haltestellennamen bleiben direkt erreichbar, sonst zuerst die Ortstreffer.
             final List<Ort> r = new ArrayList<>(kontakte);
-            int vorn = ersatz ? 0 : Math.min(3, halte.size());
-            r.addAll(halte.subList(0, vorn));
+            String suchname = norm(q);
+            for (Ort halt : halte) if (norm(halt.name).equals(suchname)) r.add(halt);
             r.addAll(orte);
-            r.addAll(halte.subList(vorn, halte.size()));
+            for (Ort halt : halte) if (!norm(halt.name).equals(suchname)) r.add(halt);
             final String f = !r.isEmpty() ? "" : netz ? nichts : keine;
             h.post(() -> {
-                if (zu) return;
+                if (zu || modus != SUCHE || nr != suchNr || !q.equals(eingabe.getText().toString().trim())) return;
                 treffer.clear(); treffer.addAll(r); selTreffer = 0; trefferZurueck = KARTE; letzte = false;
                 wegeText = einrichtung ? null : q; ohneWege = null;
                 zeige(TREFFER); liste.status(f);
             });
         });
+    }
+
+    static void suchFehler(String dienst, Exception e) {
+        String m = e.getMessage();
+        android.util.Log.i("MP02MapSearch", dienst + ": " + (m != null && m.matches("HTTP [0-9]{3}") ? m : e.getClass().getSimpleName()));
+    }
+
+    static boolean hausnummerPasst(String suche, Ort o) {
+        return o.hausnummer != null && !o.hausnummer.isEmpty()
+            && (" " + norm(suche) + " ").contains(" " + norm(o.hausnummer) + " ");
+    }
+
+    static String ortsangabe(String... teile) {
+        List<String> ort = new ArrayList<>();
+        for (String t : teile) if (!t.isEmpty() && !ort.contains(t)) ort.add(t);
+        return String.join(", ", ort);
     }
 
     // ---------- Wanderwege (Waymarked Trails, Daten aus OpenStreetMap) ----------
@@ -874,8 +915,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     }
 
     /** Orte von Photon (komoot, OpenStreetMap-Daten). Der Dienst sieht Suchtext, IP-Adresse und den Ort auf rund 1 km gerundet. */
-    static List<Ort> photon(String q, double la, double lo, String sprache) throws Exception {
-        String u = String.format(Locale.ROOT, "https://photon.komoot.io/api/?limit=6&lat=%.2f&lon=%.2f", la, lo);
+    static List<Ort> photon(String q, double la, double lo, String sprache, boolean mitPos, boolean adresse) throws Exception {
+        String u = "https://photon.komoot.io/api/?limit=6";
+        if (mitPos) u += String.format(Locale.ROOT, "&lat=%.2f&lon=%.2f", la, lo);
         if (sprache.equals("de") || sprache.equals("en") || sprache.equals("fr")) u += "&lang=" + sprache;
         JSONArray a = new JSONObject(text(get(u + "&q=" + enc(q)))).getJSONArray("features");
         List<Ort> r = new ArrayList<>();
@@ -884,10 +926,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             JSONObject f = a.getJSONObject(i), e = f.getJSONObject("properties");
             JSONArray c = f.getJSONObject("geometry").getJSONArray("coordinates");
             String strasse = (e.optString("street", "") + " " + e.optString("housenumber", "")).trim(), stadt = e.optString("city", e.optString("county", ""));
+            String hausnummer = e.optString("housenumber", "");
             String name = e.optString("name", "");
-            if (name.isEmpty()) { name = strasse; strasse = ""; }
+            if (adresse && !hausnummer.isEmpty() && !e.optString("street").isEmpty()) {
+                name = "de".equals(sprache) ? strasse : hausnummer + " " + e.optString("street");
+                strasse = "";
+                stadt = ortsangabe(stadt, e.optString("state"), e.optString("postcode"), e.optString("country"));
+            } else if (name.isEmpty()) { name = strasse; strasse = ""; }
             if (name.isEmpty()) continue;
             Ort x = new Ort(name, c.getDouble(1), c.getDouble(0), null);
+            x.hausnummer = hausnummer;
             x.sub = strasse.isEmpty() || stadt.isEmpty() ? strasse + stadt : strasse + ", " + stadt;
             if (da.add(name + "|" + stadt)) r.add(x);   // ein Ort steht dort oft mehrfach (Gebaeude, Haltestelle, Weg)
         }
@@ -1807,7 +1855,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setRequestProperty("User-Agent", UA);
         c.setConnectTimeout(8000); c.setReadTimeout(12000);
-        if (c.getResponseCode() != 200) { c.disconnect(); throw new Exception("HTTP " + c.getResponseCode()); }
+        int code = c.getResponseCode();
+        if (code != 200) { c.disconnect(); throw new Exception("HTTP " + code); }
         return c;
     }
 
