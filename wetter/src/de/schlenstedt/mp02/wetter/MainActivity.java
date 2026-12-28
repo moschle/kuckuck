@@ -4,6 +4,7 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.WindowManager;
+import de.schlenstedt.mp02.ui.Eingabe;
 import de.schlenstedt.mp02.ui.Punkt;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -32,8 +33,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     SharedPreferences prefs;
     Punkt.Liste liste, staedte; // liste: 10 Tage · staedte: Startseite wie Punkts Weltuhr (und die Ortssuche)
+    Eingabe ortsname;
     Bild bild;
-    static final int STAEDTE = 0, DETAIL = 1, TAGE = 2, SUCHE = 3, FRAGE = 4;
+    static final int STAEDTE = 0, DETAIL = 1, TAGE = 2, SUCHE = 3, FRAGE = 4, NAMENSSUCHE = 5;
     int modus = STAEDTE;
     final StringBuilder such = new StringBuilder();
     // Daten fuer die Uebersicht (aus der letzten Antwort)
@@ -47,6 +49,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     volatile boolean busy;
     boolean nochmal; // waehrend eines Abrufs anderen Ort gewaehlt: danach diesen laden
     Runnable ortungAus;
+    int suchAnfrage;
+    boolean suchtOrt;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -61,6 +65,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         root.addView(liste);
         root.addView(bild);
         root.addView(staedte);
+        ortsname = new Eingabe(this, getString(R.string.search)).gross();
+        ortsname.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        ortsname.setOnEditorActionListener((v, a, e) -> { sucheOrt(); return true; });
+        root.addView(ortsname);
         setContentView(root);
         bild.setFocusable(true);
         readOrte();
@@ -504,10 +512,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     void zeige(int m) {
         if (modus == STAEDTE && staedte.current() != null) wo = staedte.current().tag;
+        if (modus == NAMENSSUCHE && m != NAMENSSUCHE) {
+            suchAnfrage++;
+            suchtOrt = false;
+            ortsname.hideKeyboard();
+            meldung("");
+        }
         boolean selbe = modus == m;
         modus = m;
-        boolean l = m == STAEDTE || m == SUCHE || m == FRAGE;
+        boolean l = m == STAEDTE || m == SUCHE || m == FRAGE || m == NAMENSSUCHE;
         staedte.setVisibility(l ? android.view.View.VISIBLE : android.view.View.GONE);
+        ortsname.setVisibility(m == NAMENSSUCHE ? android.view.View.VISIBLE : android.view.View.GONE);
         bild.setVisibility(m == DETAIL ? android.view.View.VISIBLE : android.view.View.GONE);
         liste.setVisibility(m == TAGE ? android.view.View.VISIBLE : android.view.View.GONE);
         List<Punkt.Item> it = new ArrayList<>();
@@ -519,6 +534,13 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             if (selbe) staedte.auffrischen(it, it.size() > 1 ? 1 : 0); else staedte.set(it, it.size() > 1 ? 1 : 0);
             staedte.trenner = -1;
             staedte.requestFocus();
+        } else if (m == NAMENSSUCHE) {
+            it.add(new Punkt.Item(""));
+            staedte.set(it, 0);
+            staedte.trenner = -1;
+            ortsname.setText("");
+            ortsname.aufAuswahl(staedte, 0);
+            ortsname.requestFocus();
         } else if (m == FRAGE) {
             it.add(new Punkt.Item(getString(R.string.no), null, "nein"));
             it.add(new Punkt.Item(getString(R.string.yes), null, "ja"));
@@ -582,20 +604,61 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void stadtHinzu(int i) {
-        String n = sname(i);
+        stadtHinzu(new String[]{sname(i), String.valueOf(STAEDTE_LISTE[i][1]), String.valueOf(STAEDTE_LISTE[i][2])});
+    }
+
+    void stadtHinzu(String[] stadt) {
+        String n = stadt[0];
         int da = -1;
         for (int j = 0; j < orte.size(); j++) if (orte.get(j)[0].equals(n)) da = j;
-        if (da < 0) { orte.add(new String[]{n, String.valueOf(STAEDTE_LISTE[i][1]), String.valueOf(STAEDTE_LISTE[i][2])}); saveOrte(); da = orte.size() - 1; }
+        if (da < 0) { orte.add(stadt); saveOrte(); da = orte.size() - 1; }
         ort = da; wo = orte.get(da);
         such.setLength(0);
         zeige(STAEDTE);
         ladeNaechste();
     }
 
+    void sucheOrt() {
+        String name = ortsname.getText().toString().trim();
+        if (name.isEmpty() || suchtOrt) return;
+        int anfrage = ++suchAnfrage;
+        suchtOrt = true;
+        ortsname.hideKeyboard();
+        meldung(getString(R.string.loading));
+        new Thread(() -> {
+            String[] stadt = null;
+            String fehler = "";
+            try {
+                stadt = findOrt(name);
+                if (stadt == null) fehler = getString(R.string.place_not_found, name);
+            } catch (Exception e) { fehler = getString(R.string.common_no_connection); }
+            final String[] ergebnis = stadt;
+            final String meldung = fehler;
+            runOnUiThread(() -> {
+                if (isDestroyed() || modus != NAMENSSUCHE || anfrage != suchAnfrage) return;
+                suchtOrt = false;
+                if (ergebnis != null) stadtHinzu(ergebnis); else meldung(meldung);
+            });
+        }).start();
+    }
+
     @Override protected boolean zurueckGehalten() { return modus == SUCHE && such.length() > 0; }   // gehalten: Suche leeren
+
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (modus == NAMENSSUCHE && e.getKeyCode() == KeyEvent.KEYCODE_DPAD_CENTER) {
+            if (!zuviel(e) && e.getAction() == KeyEvent.ACTION_DOWN) sucheOrt();
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
 
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         boolean ok = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER;
+        if (modus == NAMENSSUCHE) {
+            if (c == KeyEvent.KEYCODE_BACK) { zeige(SUCHE); return true; }
+            if (ok) { sucheOrt(); return true; }
+            return super.onKeyDown(c, e);
+        }
         if (modus == STAEDTE || modus == SUCHE || modus == FRAGE) {
             if (c == KeyEvent.KEYCODE_BACK) {
                 if (modus == SUCHE && such.length() > 0) { such.setLength(e.getRepeatCount() > 0 ? 0 : such.length() - 1); zeige(SUCHE); }
@@ -612,6 +675,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             Punkt.Item x = staedte.current(); Object t = x == null ? null : x.tag;
             if ("alle".equals(t)) { if (!orte.isEmpty()) { weg = null; zeige(FRAGE); } }
             else if ("neu".equals(t)) { such.setLength(0); zeige(SUCHE); }
+            else if ("such".equals(t)) zeige(NAMENSSUCHE);
             else if ("hier".equals(t)) { zeige(STAEDTE); hier(); }
             else if ("ja".equals(t) && weg != null) { orte.remove(weg); saveOrte(); ort = 0; prefs.edit().putInt("ort", 0).apply(); wo = "neu"; zeige(STAEDTE); }
             else if ("ja".equals(t)) { orte.clear(); saveOrte(); ort = 0; wo = "neu"; zeige(STAEDTE); de.schlenstedt.mp02.ui.Meldung.gelungen(this, Punkt.t("Alles gelöscht", "All deleted")); }
