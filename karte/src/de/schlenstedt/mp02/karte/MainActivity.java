@@ -289,7 +289,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         Laden.fertig = () -> h.post(() -> { if (!zu) kachelPool.execute(offline::neuSuchen); });
         try { Laden.weiter(this); } catch (Exception ignored) { }   // angehaltenes Laden fortsetzen
         gebieteAuffrischen();   // waehrend einer anderen App ging das Laden weiter oder wurde fertig
+        if (!erlaubnis(false, android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.WRITE_EXTERNAL_STORAGE)) gpsStarten();
+        h.removeCallbacks(tick);
+        h.post(tick);
+    }
+
+    void gpsStarten() {
         if (gpsMeldung) { meldung = ""; gpsMeldung = false; }
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            meldung = getString(R.string.no_gps_access); gpsMeldung = true; karte.invalidate();
+            return;
+        }
         try {
             Location l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             if (l != null && System.currentTimeMillis() - l.getTime() < 10 * 60000L) onLocationChanged(l);
@@ -302,8 +312,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             if (g != null) onLocationChanged(g);
         }
         ortung();
-        h.removeCallbacks(tick);
-        h.post(tick);
+    }
+
+    @Override public void onRequestPermissionsResult(int rc, String[] p, int[] r) {
+        super.onRequestPermissionsResult(rc, p, r);
+        if (rc == 1) gpsStarten();
     }
 
     @Override protected void onPause() {
@@ -334,6 +347,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     /** Einmalige Ortung (WLAN, Funkzellen, GPS), falls noch keine Position da ist; endet von selbst bzw. in onPause. */
     void ortung() {
         if (zu || ich != null || ortungAus != null) return;
+        if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            erbitten(1, android.Manifest.permission.ACCESS_FINE_LOCATION);
+            return;
+        }
         ortungAus = Ortung.finden(this, (l, f) -> {
             ortungAus = null;
             if (zu) return;

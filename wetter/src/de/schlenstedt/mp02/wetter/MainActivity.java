@@ -47,6 +47,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     volatile boolean busy;
     boolean nochmal; // waehrend eines Abrufs anderen Ort gewaehlt: danach diesen laden
     Runnable ortungAus;
+    String ortsStatus;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -77,8 +78,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (modus == STAEDTE) { zeige(STAEDTE); ladeNaechste(); } else if ((modus == DETAIL || modus == TAGE) && !orte.isEmpty() && stale()) load();
     }
 
-    // Ortung (GPS bis 90 s) nicht weiterlaufen lassen, wenn die App verlassen wird
-    @Override protected void onPause() { super.onPause(); vorn = false; if (ortungAus != null) { ortungAus.run(); ortungAus = null; meldung(""); } if (modus == FRAGE) zeige(STAEDTE); }   // eine offene Rueckfrage gilt beim Verlassen als „Nein“
+    // Ortung nicht weiterlaufen lassen, wenn die App verlassen wird
+    @Override protected void onPause() { super.onPause(); vorn = false; if (ortungAus != null) { ortungAus.run(); ortungAus = null; ortsStatus = null; meldung(""); } if (modus == FRAGE) zeige(STAEDTE); }   // eine offene Rueckfrage gilt beim Verlassen als „Nein“
     @Override protected void onDestroy() { if (ortungAus != null) { ortungAus.run(); ortungAus = null; } super.onDestroy(); }
 
     /** Zwischenspeicher je Ortsname, damit neue Orte die Reihenfolge nicht durcheinanderbringen. */
@@ -131,11 +132,15 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
         if (best != null) { located(best); return; }
         // Einmalige Ortung: WLAN und Funkzellen, dazu GPS, falls vorhanden und eingeschaltet
         if (ortungAus != null) return; // laeuft schon
+        ortsStatus = Punkt.t("Ortung läuft (bis 6 Min.)", "Finding location (up to 6 min)");
+        if (modus == STAEDTE) staedteZeigen();
         meldung(getString(R.string.locating));
         ortungAus = de.schlenstedt.mp02.ui.Ortung.finden(this, (l, err) -> {
             ortungAus = null;
             if (isDestroyed()) return;
-            if (l != null) located(l); else meldung(err);
+            ortsStatus = err;
+            if (l != null) located(l);
+            else { if (modus == STAEDTE) staedteZeigen(); meldung(err); }
         });
     }
 
@@ -144,6 +149,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     }
 
     void located(android.location.Location l) {
+        ortsStatus = null;
         String offen = key();   // der angesehene Ort bleibt, auch wenn die Ortung erst jetzt fertig wird
         for (int i = orte.size() - 1; i >= 0; i--) if (orte.get(i)[0].equals(HIER)) orte.remove(i);
         orte.add(new String[]{HIER, String.format(Locale.ROOT, "%.3f", l.getLatitude()), String.format(Locale.ROOT, "%.3f", l.getLongitude())});
@@ -539,7 +545,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
     void staedteZeigen() {
         List<Punkt.Item> it = new ArrayList<>();
         it.add(new Punkt.Item(getString(R.string.delete_all), null, "alle"));
-        it.add(new Punkt.Item(getString(R.string.add_location), null, "neu"));
+        it.add(new Punkt.Item(getString(R.string.add_location), ortsStatus, "neu"));
         int sel = -1, offen = orte.isEmpty() ? 1 : 2;
         for (int i : reihenfolge()) {
             String[] o = orte.get(i), k = kurz(i);

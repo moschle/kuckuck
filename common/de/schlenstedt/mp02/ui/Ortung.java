@@ -27,7 +27,7 @@ import org.json.JSONObject;
 /**
  * Einmalige Ortung auf Knopfdruck, zwei Wege gleichzeitig – das erste Ergebnis gilt, danach ist alles aus:
  *  - GPS, falls in Punkts Einstellungen eingeschaltet (draussen; ohne Hilfsdaten dauert der erste Fix bis ~1 min,
- *    nach 90 s wird aufgegeben)
+ *    auf dem MP02A kann der erste Fix ohne SIM mehrere Minuten brauchen)
  *  - WLAN-Netze und Funkzellen ringsum an beaconDB (freie, gemeinschaftlich gepflegte Datenbank, Nachfolger von
  *    Mozillas Standortdienst) – schnell, auch drinnen, wenn die Netze dort bekannt sind.
  * Nichts laeuft im Hintergrund. Jedes Ergebnis wird fuer die anderen Apps gemerkt (merken/letzte/frisch).
@@ -35,6 +35,7 @@ import org.json.JSONObject;
  * Genauigkeit in der Stadt meist 20–150 m (WLAN), nur Funkzelle 0,5–3 km.
  */
 public final class Ortung {
+    public static final long GPS_TIMEOUT_MS = 6 * 60000L;
     public interface Ergebnis { void da(Location l, String fehler); }
 
     private Ortung() { }
@@ -47,22 +48,30 @@ public final class Ortung {
         final android.location.LocationManager lm = (android.location.LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
         boolean gps = false;
         try { gps = lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER); } catch (Exception ignored) { }
+        String systemProvider = null;
+        try {
+            if (lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)) systemProvider = android.location.LocationManager.NETWORK_PROVIDER;
+            else if (android.provider.Settings.Secure.getInt(c.getContentResolver(), android.provider.Settings.Secure.LOCATION_MODE, 0) >= 2
+                && lm.isProviderEnabled("fused")) systemProvider = "fused";
+        } catch (Exception ignored) { }
         final boolean[] fertig = {false};
-        final int[] offen = {gps ? 2 : 1};
+        final int[] offen = {1 + (gps ? 1 : 0) + (systemProvider != null ? 1 : 0)};
         final String[] letzterFehler = {null};
-        final android.location.LocationListener[] ll = {null};
+        final android.location.LocationListener[] ll = {null, null};
         final Ergebnis eins = (l, err) -> {
             if (fertig[0]) return;
             offen[0]--;
-            if (err != null) letzterFehler[0] = err;
+            if (err != null) letzterFehler[0] = letzterFehler[0] == null || letzterFehler[0].equals(err)
+                ? err : letzterFehler[0] + " · " + err;
             if (l == null && offen[0] > 0) return; // der andere Weg laeuft noch
             fertig[0] = true;
-            if (ll[0] != null) lm.removeUpdates(ll[0]);
+            for (android.location.LocationListener listener : ll) if (listener != null) lm.removeUpdates(listener);
             ui.removeCallbacksAndMessages(fertig);
             if (l != null) merken(l);
             cb.da(l, l == null ? letzterFehler[0] : null);
         };
         if (gps) {
+            android.util.Log.i("MP02Location", "GPS request started");
             starthilfe(c);
             ll[0] = new android.location.LocationListener() {
                 @Override public void onLocationChanged(Location l) { eins.da(l, null); }
@@ -72,14 +81,41 @@ public final class Ortung {
             };
             try {
                 lm.requestSingleUpdate(android.location.LocationManager.GPS_PROVIDER, ll[0], Looper.getMainLooper());
-                ui.postAtTime(() -> eins.da(null, Punkt.text(c, "common_no_gps", "No GPS reception")), fertig, android.os.SystemClock.uptimeMillis() + 90000);
-            } catch (SecurityException e) { offen[0]--; }
+                ui.postAtTime(() -> {
+                    android.util.Log.i("MP02Location", "GPS request timed out without a fix");
+                    eins.da(null, Punkt.t("Kein GPS-Empfang", "No GPS reception"));
+                }, fertig, android.os.SystemClock.uptimeMillis() + GPS_TIMEOUT_MS);
+            } catch (SecurityException | IllegalArgumentException e) { offen[0]--; }
+        }
+        if (systemProvider != null) {
+            final String provider = systemProvider;
+            ll[1] = new android.location.LocationListener() {
+                @Override public void onLocationChanged(Location l) {
+                    if (System.currentTimeMillis() - l.getTime() > 10 * 60000L || l.hasAccuracy() && l.getAccuracy() > 5000f) {
+                        return;
+                    } else {
+                        android.util.Log.i("MP02Location", "Android " + provider + " provider returned a location");
+                        eins.da(l, null);
+                    }
+                }
+                @Override public void onStatusChanged(String s, int i, android.os.Bundle b) { }
+                @Override public void onProviderEnabled(String s) { }
+                @Override public void onProviderDisabled(String s) { }
+            };
+            try {
+                android.util.Log.i("MP02Location", "Android " + provider + " provider requested");
+                lm.requestSingleUpdate(provider, ll[1], Looper.getMainLooper());
+                ui.postAtTime(() -> {
+                    android.util.Log.i("MP02Location", "Android " + provider + " provider timed out");
+                    eins.da(null, null);
+                }, fertig, android.os.SystemClock.uptimeMillis() + 90000);
+            } catch (SecurityException | IllegalArgumentException e) { offen[0]--; }
         }
         netz(c, ui, eins);
         return () -> {
             if (fertig[0]) return;
             fertig[0] = true;
-            if (ll[0] != null) try { lm.removeUpdates(ll[0]); } catch (Exception ignored) { }
+            for (android.location.LocationListener listener : ll) if (listener != null) try { lm.removeUpdates(listener); } catch (Exception ignored) { }
             ui.removeCallbacksAndMessages(fertig);
         };
     }
@@ -214,6 +250,7 @@ public final class Ortung {
                     }
                 } catch (SecurityException ignored) { }
                 if (cells.length() > 0) req.put("cellTowers", cells);
+                android.util.Log.i("MP02Location", "Network location: " + wifi.length() + " Wi-Fi access points, " + cells.length() + " registered cells");
                 if (wifi.length() < 2 && cells.length() == 0) err = Punkt.text(c, "common_no_wifi_no_cell", "No Wi-Fi and no network in range");
                 else {
                     HttpURLConnection h = (HttpURLConnection) new URL("https://api.beacondb.net/v1/geolocate").openConnection();
@@ -223,6 +260,7 @@ public final class Ortung {
                     h.setRequestProperty("User-Agent", "MP02/1.0 (privat)");
                     try (OutputStream o = h.getOutputStream()) { o.write(req.toString().getBytes(StandardCharsets.UTF_8)); }
                     int code = h.getResponseCode();
+                    android.util.Log.i("MP02Location", "beaconDB response: HTTP " + code);
                     if (code == 200) {
                         ByteArrayOutputStream out = new ByteArrayOutputStream();
                         try (InputStream in = h.getInputStream()) { byte[] b = new byte[4096]; int n; while ((n = in.read(b)) > 0) out.write(b, 0, n); }
@@ -235,7 +273,10 @@ public final class Ortung {
                     } else err = code == 404 ? Punkt.text(c, "common_not_mapped", "This place is not mapped") : Punkt.text(c, "common_locating_unreachable", "Location service unreachable");
                     h.disconnect();
                 }
-            } catch (Exception e) { err = Punkt.text(c, "common_no_connection", "No connection"); }
+            } catch (Exception e) {
+                android.util.Log.i("MP02Location", "Network location failed: " + e.getClass().getSimpleName());
+                err = Punkt.text(c, "common_no_connection", "No connection");
+            }
             final Location fl = l; final String fe = err;
             ui.post(() -> cb.da(fl, fe));
         }).start();
