@@ -1,0 +1,82 @@
+{
+  "d50": [
+    "In about fifty meters.",
+    "In etwa fünfzig Metern."
+  ],
+  "d100": [
+    "In about one hundred meters.",
+    "In etwa hundert Metern."
+  ],
+  "d200": [
+    "In about two hundred meters.",
+    "In etwa zweihundert Metern."
+  ],
+  "d300": [
+    "In about three hundred meters.",
+    "In etwa dreihundert Metern."
+  ],
+  "d500": [
+    "In about five hundred meters.",
+    "In etwa fünfhundert Metern."
+  ],
+  "d1000": [
+    "In about one kilometer.",
+    "In etwa einem Kilometer."
+  ],
+  "d2000": [
+    "In about two kilometers.",
+    "In etwa zwei Kilometern."
+  ],
+  "straight": [
+    "Continue straight.",
+    "Geradeaus weiter."
+  ],
+  "left": [
+    "Turn left.",
+    "Links abbiegen."
+  ],
+  "right": [
+    "Turn right.",
+    "Rechts abbiegen."
+  ],
+  "slight_left": [
+    "Bear left.",
+    "Leicht links halten."
+  ],
+  "slight_right": [
+    "Bear right.",
+    "Leicht rechts halten."
+  ],
+  "sharp_left": [
+    "Turn sharp left.",
+    "Scharf links abbiegen."
+  ],
+  "sharp_right": [
+    "Turn sharp right.",
+    "Scharf rechts abbiegen."
+  ],
+  "uturn": [
+    "Make a U-turn.",
+    "Bitte wenden."
+  ],
+  "roundabout": [
+    "At the roundabout, follow the route.",
+    "Im Kreisverkehr dem Weg folgen."
+  ],
+  "destination": [
+    "Your destination is ahead.",
+    "Das Ziel liegt voraus."
+  ],
+  "arrived": [
+    "You have arrived at your destination.",
+    "Du hast dein Ziel erreicht."
+  ],
+  "recalculating": [
+    "Recalculating route.",
+    "Route wird neu berechnet."
+  ],
+  "enabled": [
+    "Voice instructions on.",
+    "Sprachausgabe eingeschaltet."
+  ]
+}

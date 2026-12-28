@@ -103,8 +103,8 @@ Punkt oder 5 Start/Pause · 4/6 voriger/nächster Titel oder Kapitel · 1/3 30 s
 **Musik:** Interpreten (ihre Alben nach Jahr), Alben (nach Titel) oder Zuletzt hinzugefügt. Hat ein Interpret nur ein Album, steht es unter dem Namen, und Punkt spielt es gleich. Dateien kommen in den Ordner „Musik“, Unterordner sind frei. Es gilt, was in den Dateien steht (Album, Albuminterpret, CD, Titelnummer, Jahr); fehlt etwas, gelten die Namen von Ordner und Datei (`Interpret/Album/01 Titel`). „The“ und „Die“ am Anfang zählen beim Sortieren nicht. Mehrere CDs werden ein Album, Sampler stehen unter „Verschiedene Interpreten“.
 
 ## Karten
-Karte, Fußwege, Bus und Bahn und Abfahrtstafeln in einer App (früher „Karte“ und „Abfahrten“).
-**Karte:** Pfeile verschieben · 1/3 kleiner/größer · 5 oder * zu mir · # Ort oder Haltestelle suchen · 2 Haltestellen (gemerkte und „In der Nähe“) · 0 nach Hause (zu Fuß oder mit Bus und Bahn, wie zuletzt gewählt) · 7 wechselt zwischen zu Fuß und Bus und Bahn · 0 Weg löschen
+Karte, Fuß- und Autowege, Bus und Bahn und Abfahrtstafeln in einer App (früher „Karte“ und „Abfahrten“).
+**Karte:** Pfeile verschieben · 1/3 kleiner/größer · 5 oder * zu mir · # Ort oder Haltestelle suchen · 2 Haltestellen (gemerkte und „In der Nähe“) · 0 nach Hause (wie zuletzt gewählt) · 7 wechselt zwischen zu Fuß, Bus und Bahn und Auto · 0 Weg löschen
 **Treffer:** Punkt = Menü: Zu Fuß, Mit Bus und Bahn, Abfahrten hier (bei Haltestellen), Als Zuhause speichern · 0 = gleich als Zuhause speichern
 **Bus und Bahn:** Verbindungen vom Standort zum Ziel (Abfahrt, Ankunft, Dauer, Umstiege) · Punkt zeigt die Verbindung auf der Karte: Fußwege gepunktet, Fahrten durchgezogen mit Linie, Halte als Punkte; unten die nächste Anweisung („In 240 m: Haltestelle …“, während der Fahrt „Noch 3 Halte, dann aussteigen“) · auf der Karte 4/6 frühere/spätere Verbindung, 5 Rückfahrt, Punkt Abschnitte · in der Liste 4/6 früher/später, 5 Rückfahrt, * neu
 **Fußweg:** Punkt = Weg als Liste · **Tafel:** * oder Punkt neu laden (läuft nur, solange sie zu sehen ist: alle 60 s) · Haltestellen: 0 entfernen

@@ -1,0 +1,80 @@
+{
+  "source": "https://mesmer.tools/free-tools/tts-generator",
+  "release": "Phonon voice release 1",
+  "license": "Apache-2.0",
+  "voices": [
+    {
+      "id": "hadley",
+      "file": "hadley-585aea65.pdn.gz",
+      "sha256": "585aea65fef7f6b7482b738da9810c60424c41d2ded416e558a21911ab01b4d4",
+      "gainDb": 2.2,
+      "gapScale": 0.496,
+      "leadKeepS": 0.02
+    },
+    {
+      "id": "everly",
+      "file": "everly-a3a06359.pdn.gz",
+      "sha256": "a3a06359a091039a0e4a18822a93b9da7819b87e8ec8ef7be30cae32ad7b05ec",
+      "gainDb": 1.7,
+      "gapScale": 0.741,
+      "leadKeepS": 0.02
+    },
+    {
+      "id": "bryony",
+      "file": "bryony-78e91f50.pdn.gz",
+      "sha256": "78e91f5027a260912d360632f7e72f5e1121b69f3a371a3b520a48c893e25c32",
+      "gainDb": 0.1,
+      "gapScale": 0.75,
+      "leadKeepS": 0.02
+    },
+    {
+      "id": "maeve",
+      "file": "maeve-ae22f81f.pdn.gz",
+      "sha256": "ae22f81f29eef92d9908fff3b57ee1a293fd3a32de558bedc8768905005b4b90",
+      "gainDb": 1.4,
+      "gapScale": 0.756,
+      "leadKeepS": 0.02
+    },
+    {
+      "id": "miles",
+      "file": "miles-6a7d64b9.pdn.gz",
+      "sha256": "6a7d64b949e11cc03d6997f723c6cc4c431a9d8e337efc41e0e7c796d89db54e",
+      "gainDb": 2.8,
+      "gapScale": 0.597,
+      "leadKeepS": 0.02
+    },
+    {
+      "id": "trevor",
+      "file": "trevor-44423ad1.pdn.gz",
+      "sha256": "44423ad1ebf9bbcd50fd10abc5b7718d26edecf2a7875eed0b32dfbbd4129055",
+      "gainDb": 1.2,
+      "gapScale": 0.905,
+      "leadKeepS": 0.02
+    },
+    {
+      "id": "edwin",
+      "file": "edwin-504402db.pdn.gz",
+      "sha256": "504402db4acb29f69e73247a8782b13d9ef22a881de94f53c2f6802c51f5d38c",
+      "gainDb": -1.8,
+      "gapScale": 0.92,
+      "leadKeepS": 0.02
+    },
+    {
+      "id": "hugh",
+      "file": "hugh-4d6e7ec9.pdn.gz",
+      "sha256": "4d6e7ec992c973ef097fbc08b838367160708f6f1a1ce0ddc31eef086f94e328",
+      "gainDb": -1.8,
+      "gapScale": 0.898,
+      "leadKeepS": 0.02
+    },
+    {
+      "id": "wren",
+      "file": "default-9a48ecf2.pdn.gz",
+      "sha256": "9a48ecf23b295d7d1c6f5f59d87bcf88fa0b8d43b88d2f04bc77530e4b6b6340",
+      "gainDb": 1.4,
+      "gapScale": 0.787,
+      "leadKeepS": 0.02,
+      "sourceId": "default"
+    }
+  ]
+}
