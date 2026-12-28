@@ -84,7 +84,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     static final String ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/%s/MapServer/tile/%d/%d/%d";
     static final String API = "https://api.transitous.org/api/";
     static final int KARTE = 0, SUCHE = 1, TREFFER = 2, MENUE = 3, WEG = 4, FAHRTEN = 5, ABSCHNITTE = 6, TAFEL = 7, FAVORITEN = 8, GEBIETE = 9, FRAGE = 10;
-    static final int ZU_FUSS = 1, MIT_BAHN = 2, ABFAHRTEN = 3, ALS_ZUHAUSE = 4, ZUM_WEG = 5, ZUM_ANFANG = 6; // Eintraege im Menue eines Treffers
+    static final int ZU_FUSS = 1, MIT_BAHN = 2, ABFAHRTEN = 3, ALS_ZUHAUSE = 4, ZUM_WEG = 5, ZUM_ANFANG = 6, START_WAEHLEN = 8; // Eintraege im Menue eines Treffers
     static final int BLASS = 0x55ffffff;
 
     double lat = 51.3397, lon = 12.3731; // Start: Leipzig, danach letzter Ausschnitt
@@ -99,13 +99,17 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     int schritt, selWeg;
     Fuehrung fuehrung; // wie weit man auf dem Fussweg schon ist
     long letzteNeuberechnung;
-    boolean ladeWeg, gpsMeldung;
+    int ladeWegNr = -1;
+    boolean gpsMeldung;
     volatile boolean zu; // Activity beendet: nichts mehr starten
     String meldung = "";
     Runnable ortungAus; // laufende Ortung abbrechen
 
     // Suche
     final List<Ort> treffer = new ArrayList<>();
+    int suchNr;
+    boolean startSuche;
+    Ort manuellerStart;
     int selTreffer, selMenue, trefferZurueck = KARTE, fahrtenZurueck = KARTE; // fahrtenZurueck: woher die Verbindungen aufgerufen wurden
     Ort gewaehlt;
     final List<Ort> ziele = new ArrayList<>(); // letzte Ziele, neuestes zuerst
@@ -197,6 +201,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     static final class Ort {
         final String name, halt; final double lat, lon;
         String sub, kurz; // kurz: Kuerzel eines Wanderwegs („E1“)
+        String hausnummer;
         long weg;      // Wanderweg: Nummer der OSM-Relation, sonst 0
         boolean still; // Stelle an einem Wanderweg: kommt nicht unter die letzten Ziele
         Ort(String name, double lat, double lon, String halt) { this.name = name; this.lat = lat; this.lon = lon; this.halt = halt; }
@@ -338,10 +343,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             ortungAus = null;
             if (zu) return;
             if (l != null) { if (ich == null) onLocationChanged(l); return; }
+            if (manuellerStart != null || startSuche) return;
             // keine Position: Verbindung ab Zuhause suchen, sonst kurz sagen, warum
             if (wartetFahrt && abZuhause()) return;
             wartetFahrt = false; wartetNahe = false;
             String m = f == null || f.isEmpty() ? getString(R.string.common_no_gps) : f;
+            if (ziel != null && manuellerStart == null && route.isEmpty() && trips.isEmpty()) m = getString(R.string.choose_start_no_location);
             meldung = m; liste.status(m); karte.invalidate();
         });
     }
@@ -353,14 +360,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         if (LocationManager.GPS_PROVIDER.equals(l.getProvider())) Ortung.merken(l); // fuer Wetter (hoechstens einmal je Minute)
         if (folgen) { lat = l.getLatitude(); lon = l.getLongitude(); }
         if (meldung.equals(getString(R.string.locating))) meldung = "";
-        if (wartetFahrt && ziel != null) { wartetFahrt = false; fahrtenSuchen(); }
+        if (wartetFahrt && ziel != null && !startSuche) { wartetFahrt = false; fahrtenSuchen(); }
         if (wartetNahe) { wartetNahe = false; nahe(); }
         if (wander != null && wander.standort(l.getLatitude(), l.getLongitude(), l.hasAccuracy() ? l.getAccuracy() : 20) && ziel == null && fahrt == null) brumm();
-        if (fahrt != null) { int vor = abschnitt; fuehreFahrt(); if (gezeigt >= 0 && abschnitt != vor) abschnittZeigen(); }   // neue Etappe erreicht: mitgehen
-        else if (!zielOev && !schritte.isEmpty()) fuehren();
-        else if (!zielOev && ziel != null && route.isEmpty() && System.currentTimeMillis() - letzteNeuberechnung > 60000) weg(); // ohne Weg hoechstens jede Minute
+        if (fahrt != null && manuellerStart == null) { int vor = abschnitt; fuehreFahrt(); if (gezeigt >= 0 && abschnitt != vor) abschnittZeigen(); }   // neue Etappe erreicht: mitgehen
+        else if (!zielOev && !schritte.isEmpty() && manuellerStart == null) fuehren();
+        else if (!zielOev && ziel != null && route.isEmpty() && !startSuche && System.currentTimeMillis() - letzteNeuberechnung > 60000) weg(); // ohne Weg hoechstens jede Minute
         // Zu Fuss unterwegs: Gehrichtung nach oben, die Karte folgt (wie beim Light Phone); im Stand bleibt die Richtung
-        boolean zuFuss = fahrt != null ? abschnitt < fahrt.legs.size() && fahrt.legs.get(abschnitt).fuss() : !schritte.isEmpty();
+        boolean zuFuss = manuellerStart == null && (fahrt != null ? abschnitt < fahrt.legs.size() && fahrt.legs.get(abschnitt).fuss() : !schritte.isEmpty());
         if (zuFuss && l.hasBearing() && l.hasSpeed() && l.getSpeed() > 0.6f) {
             float d = ((l.getBearing() - dreh) % 360 + 540) % 360 - 180;
             dreh = (dreh + d * 0.5f + 360) % 360;
@@ -431,12 +438,14 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     // ---------- Ansichten ----------
 
     void zeige(int m) {
+        if (modus == SUCHE && m != SUCHE) suchNr++;
         modus = m;
         suchBox.setVisibility(m == SUCHE ? View.VISIBLE : View.GONE);
         karte.setVisibility(m == KARTE ? View.VISIBLE : View.GONE);
         liste.setVisibility(m == KARTE ? View.GONE : View.VISIBLE);
         liste.hint = ""; liste.status("");
         if (m == SUCHE) {
+            eingabe.setHint(getString(startSuche ? R.string.search_start_point : R.string.search_hint));
             liste.set(sucheZeilen(), 0);
             eingabe.requestFocus();
         } else {
@@ -500,6 +509,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 }
                 it.add(new Punkt.Item(getString(R.string.walk), null, ZU_FUSS));
                 it.add(new Punkt.Item(getString(R.string.by_transit), null, MIT_BAHN));
+                it.add(new Punkt.Item(getString(R.string.search_start_point), getString(oev ? R.string.by_transit : R.string.walk), START_WAEHLEN));
                 if (gewaehlt != null && gewaehlt.halt != null) it.add(new Punkt.Item(getString(R.string.departures_here), null, ABFAHRTEN));
                 it.add(new Punkt.Item(getString(R.string.save_as_home), null, ALS_ZUHAUSE));
                 sel = selMenue;
@@ -643,10 +653,12 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     void suchen() {
         final String q = eingabe.getText().toString().trim();
         if (q.isEmpty() || zu) return;
+        final int nr = ++suchNr;
         eingabe.hideKeyboard();
         liste.status(getString(R.string.searching));
         final double la = ich != null ? ich.getLatitude() : lat, lo = ich != null ? ich.getLongitude() : lon;
         final boolean mitPos = ich != null; // ohne eigene Position keine Entfernung zeigen (waere ab Kartenmitte und irrefuehrend)
+        final boolean adresse = q.matches("(?s).*\\b[0-9]+[a-zA-Z]?\\b.*") && q.matches("(?s).*\\p{L}.*");
         final String haltOhne = getString(R.string.stop_plain);
         final String sprache = Locale.getDefault().getLanguage();
         final String halteFormat = getString(R.string.stop_distance), nichts = getString(R.string.nothing_found), keine = getString(R.string.common_no_connection);
@@ -668,35 +680,55 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     kontakte.add(x); netz = true;
                 } catch (Exception ignored) { }
             }
-            try {
-                String box = (lo - 0.5) + "," + (la + 0.3) + "," + (lo + 0.5) + "," + (la - 0.3);
-                JSONArray a = new JSONArray(text(nominatim("&limit=8&accept-language=" + sprache
-                    + "&viewbox=" + box + "&q=" + URLEncoder.encode(q, "UTF-8"))));
+            boolean photonVersucht = false;
+            if (adresse) {
+                photonVersucht = true;
+                try {
+                    orte.addAll(photon(q, la, lo, sprache, mitPos, true));
+                    netz = true;
+                    android.util.Log.i("MP02MapSearch", "Photon address results: " + orte.size());
+                } catch (Exception e) { suchFehler("Photon", e); }
+            }
+            if (!adresse || orte.stream().noneMatch(x -> hausnummerPasst(q, x))) try {
+                String bias = mitPos ? "&viewbox=" + (lo - 0.5) + "," + (la + 0.3) + "," + (lo + 0.5) + "," + (la - 0.3) : "";
+                JSONArray a = new JSONArray(text(nominatim("&limit=8&addressdetails=1&accept-language=" + sprache
+                    + bias + "&q=" + URLEncoder.encode(q, "UTF-8"))));
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject o = a.getJSONObject(i);
                     String[] teile = o.getString("display_name").split(", ");
                     String name = o.optString("name", "");
                     if (name.isEmpty()) name = teile[0];
                     String rest = teile.length > 1 ? teile[1] + (teile.length > 2 ? ", " + teile[2] : "") : "";
+                    JSONObject anschrift = o.optJSONObject("address");
+                    String hausnummer = anschrift == null ? "" : anschrift.optString("house_number");
+                    String strasse = anschrift == null ? "" : anschrift.optString("road", anschrift.optString("pedestrian", ""));
+                    if (adresse && !hausnummer.isEmpty() && !strasse.isEmpty()) {
+                        name = "de".equals(sprache) ? strasse + " " + hausnummer : hausnummer + " " + strasse;
+                        String stadt = anschrift.optString("city", anschrift.optString("town", anschrift.optString("village", anschrift.optString("municipality", ""))));
+                        rest = ortsangabe(stadt, anschrift.optString("state"), anschrift.optString("postcode"), anschrift.optString("country"));
+                    }
                     double pla = o.getDouble("lat"), plo = o.getDouble("lon");
                     Ort x = new Ort(name, pla, plo, null);
-                    x.sub = mitPos ? meter(abstand(la, lo, pla, plo)) + " · " + rest : rest;
-                    orte.add(x);
+                    x.hausnummer = hausnummer;
+                    x.sub = rest;
+                    if (orte.stream().noneMatch(y -> abstand(y.lat, y.lon, x.lat, x.lon) < 30 && y.name.equalsIgnoreCase(x.name))) orte.add(x);
                 }
                 netz = true;
-            } catch (Exception ignored) { }
+                android.util.Log.i("MP02MapSearch", "Nominatim results: " + orte.size());
+            } catch (Exception e) { suchFehler("Nominatim", e); }
             // Kein Ort gefunden: Photon versteht auch Tippfehler. Nur dann, denn fuer „Apotheke“ findet Nominatim Besseres.
-            boolean ersatz = false;
-            if (orte.isEmpty()) try {
-                for (Ort x : photon(q, la, lo, sprache)) {
-                    if (mitPos) x.sub = meter(abstand(la, lo, x.lat, x.lon)) + (x.sub.isEmpty() ? "" : " · " + x.sub);
-                    orte.add(x);
+            if (orte.isEmpty() && !photonVersucht) try {
+                for (Ort x : photon(q, la, lo, sprache, mitPos, adresse)) {
+                    if (orte.stream().noneMatch(o -> abstand(o.lat, o.lon, x.lat, x.lon) < 30 && o.name.equalsIgnoreCase(x.name))) orte.add(x);
                 }
-                ersatz = !orte.isEmpty(); netz = true;
-            } catch (Exception ignored) { }
-            try {
-                JSONArray a = new JSONArray(text(get(API + "v1/geocode?type=STOP&language=" + sprache + "&placeBias=5&place="
-                    + la + "," + lo + "&text=" + enc(q))));
+                netz = true;
+                android.util.Log.i("MP02MapSearch", "Place results after Photon: " + orte.size());
+            } catch (Exception e) { suchFehler("Photon", e); }
+            if (adresse) orte.sort((a, b) -> Boolean.compare(hausnummerPasst(q, b), hausnummerPasst(q, a)));
+            if (mitPos) for (Ort o : orte) o.sub = meter(abstand(la, lo, o.lat, o.lon)) + (o.sub.isEmpty() ? "" : " · " + o.sub);
+            if (!adresse || orte.stream().noneMatch(x -> hausnummerPasst(q, x))) try {
+                String bias = mitPos ? "&placeBias=5&place=" + la + "," + lo : "";
+                JSONArray a = new JSONArray(text(get(API + "v1/geocode?type=STOP&language=" + sprache + bias + "&text=" + enc(q))));
                 for (int i = 0; i < a.length() && halte.size() < 6; i++) {
                     JSONObject o = a.getJSONObject(i);
                     if (!o.has("id") || !o.has("lat")) continue;
@@ -705,22 +737,38 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                     halte.add(x);
                 }
                 netz = true;
-            } catch (Exception ignored) { }
-            // erst drei Haltestellen, dann die Orte, dann die uebrigen Haltestellen; bei einem Tippfehler zuerst die Orte (die
-            // Haltestellen sind dann oft nur aehnlich geschrieben und weit weg)
+                android.util.Log.i("MP02MapSearch", "Transitous stops: " + halte.size());
+            } catch (Exception e) { suchFehler("Transitous", e); }
+            // Genaue Haltestellennamen bleiben direkt erreichbar, sonst zuerst die Ortstreffer.
             final List<Ort> r = new ArrayList<>(kontakte);
-            int vorn = ersatz ? 0 : Math.min(3, halte.size());
-            r.addAll(halte.subList(0, vorn));
+            String suchname = norm(q);
+            for (Ort halt : halte) if (norm(halt.name).equals(suchname)) r.add(halt);
             r.addAll(orte);
-            r.addAll(halte.subList(vorn, halte.size()));
+            for (Ort halt : halte) if (!norm(halt.name).equals(suchname)) r.add(halt);
             final String f = !r.isEmpty() ? "" : netz ? nichts : keine;
             h.post(() -> {
-                if (zu) return;
+                if (zu || modus != SUCHE || nr != suchNr || !q.equals(eingabe.getText().toString().trim())) return;
                 treffer.clear(); treffer.addAll(r); selTreffer = 0; trefferZurueck = KARTE; letzte = false;
-                wegeText = einrichtung ? null : q; ohneWege = null;
+                wegeText = einrichtung || startSuche ? null : q; ohneWege = null;
                 zeige(TREFFER); liste.status(f);
             });
         });
+    }
+
+    static void suchFehler(String dienst, Exception e) {
+        String m = e.getMessage();
+        android.util.Log.i("MP02MapSearch", dienst + ": " + (m != null && m.matches("HTTP [0-9]{3}") ? m : e.getClass().getSimpleName()));
+    }
+
+    static boolean hausnummerPasst(String suche, Ort o) {
+        return o.hausnummer != null && !o.hausnummer.isEmpty()
+            && (" " + norm(suche) + " ").contains(" " + norm(o.hausnummer) + " ");
+    }
+
+    static String ortsangabe(String... teile) {
+        List<String> ort = new ArrayList<>();
+        for (String t : teile) if (!t.isEmpty() && !ort.contains(t)) ort.add(t);
+        return String.join(", ", ort);
     }
 
     // ---------- Wanderwege (Waymarked Trails, Daten aus OpenStreetMap) ----------
@@ -874,8 +922,9 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     }
 
     /** Orte von Photon (komoot, OpenStreetMap-Daten). Der Dienst sieht Suchtext, IP-Adresse und den Ort auf rund 1 km gerundet. */
-    static List<Ort> photon(String q, double la, double lo, String sprache) throws Exception {
-        String u = String.format(Locale.ROOT, "https://photon.komoot.io/api/?limit=6&lat=%.2f&lon=%.2f", la, lo);
+    static List<Ort> photon(String q, double la, double lo, String sprache, boolean mitPos, boolean adresse) throws Exception {
+        String u = "https://photon.komoot.io/api/?limit=6";
+        if (mitPos) u += String.format(Locale.ROOT, "&lat=%.2f&lon=%.2f", la, lo);
         if (sprache.equals("de") || sprache.equals("en") || sprache.equals("fr")) u += "&lang=" + sprache;
         JSONArray a = new JSONObject(text(get(u + "&q=" + enc(q)))).getJSONArray("features");
         List<Ort> r = new ArrayList<>();
@@ -884,10 +933,16 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             JSONObject f = a.getJSONObject(i), e = f.getJSONObject("properties");
             JSONArray c = f.getJSONObject("geometry").getJSONArray("coordinates");
             String strasse = (e.optString("street", "") + " " + e.optString("housenumber", "")).trim(), stadt = e.optString("city", e.optString("county", ""));
+            String hausnummer = e.optString("housenumber", "");
             String name = e.optString("name", "");
-            if (name.isEmpty()) { name = strasse; strasse = ""; }
+            if (adresse && !hausnummer.isEmpty() && !e.optString("street").isEmpty()) {
+                name = "de".equals(sprache) ? strasse : hausnummer + " " + e.optString("street");
+                strasse = "";
+                stadt = ortsangabe(stadt, e.optString("state"), e.optString("postcode"), e.optString("country"));
+            } else if (name.isEmpty()) { name = strasse; strasse = ""; }
             if (name.isEmpty()) continue;
             Ort x = new Ort(name, c.getDouble(1), c.getDouble(0), null);
+            x.hausnummer = hausnummer;
             x.sub = strasse.isEmpty() || stadt.isEmpty() ? strasse + stadt : strasse + ", " + stadt;
             if (da.add(name + "|" + stadt)) r.add(x);   // ein Ort steht dort oft mehrfach (Gebaeude, Haltestelle, Weg)
         }
@@ -944,6 +999,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         switch (was) {
             case ZU_FUSS: merkeArt(false); zuFuss(o); break;
             case MIT_BAHN: merkeArt(true); mitBahn(o, 0); fahrtenZurueck = MENUE; break;
+            case START_WAEHLEN: setzeZiel(o); zielOev = oev; startSuchen(); break;
             case ABFAHRTEN: oeffneTafel(o, MENUE); break;
             case ALS_ZUHAUSE: zuhauseMerken(o); break;
             case ZUM_WEG: case ZUM_ANFANG:
@@ -983,6 +1039,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     /** Neues Ziel: alles Alte (Weg, Verbindungen) verwerfen. */
     void setzeZiel(Ort o) {
         ziel = o; planNr++;
+        startSuche = false; manuellerStart = null;
         merkeZiel(o);
         if (!o.still) wegWeg();   // zum Wanderweg hin bleibt er stehen
         fahrt = null; trips.clear(); prevCursor = nextCursor = null; selTrip = 0;
@@ -993,6 +1050,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
 
     void zielLoeschen() {
         ziel = null; planNr++;
+        startSuche = false; manuellerStart = null;
         fahrt = null; trips.clear(); prevCursor = nextCursor = null;
         route.clear(); schritte.clear(); wartetFahrt = false; ankunft = 0; von = nach = null;
         meldung = "";
@@ -1000,15 +1058,46 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     }
 
     void zuFuss(Ort o) {
+        Ort start = ziel == o ? manuellerStart : null;
         setzeZiel(o);
+        manuellerStart = start;
         zielOev = false;
         zeige(KARTE);
-        if (ich != null) weg(); else { meldung = getString(R.string.locating_then_route); ortung(); karte.invalidate(); }
+        if (ich != null || manuellerStart != null) weg(); else {
+            meldung = getString(R.string.locating_then_route); ortung(); karte.invalidate();
+            startHinweis();
+        }
+    }
+
+    void startHinweis() {
+        final int nr = planNr;
+        h.postDelayed(() -> {
+            if (!zu && nr == planNr && ich == null && manuellerStart == null && modus == KARTE) {
+                meldung = getString(R.string.choose_start_no_location); karte.invalidate();
+            }
+        }, 12000);
+    }
+
+    void startSuchen() {
+        if (ziel == null) return;
+        startSuche = true;
+        eingabe.setText("");
+        zeige(SUCHE);
+    }
+
+    void startGewaehlt(Ort o) {
+        startSuche = false;
+        manuellerStart = o;
+        wartetFahrt = false;
+        if (zielOev) fahrtenSuchen();
+        else { zeige(KARTE); weg(); }
     }
 
     void mitBahn(Ort o, long an) {
         if (modus != FAHRTEN) fahrtenZurueck = KARTE;   // das Menue eines Treffers traegt sich danach selbst ein
+        Ort start = ziel == o ? manuellerStart : null;
         setzeZiel(o);
+        manuellerStart = start;
         zielOev = true;
         ankunft = an;
         fahrtenSuchen();
@@ -1017,17 +1106,18 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     /** Verbindungen vom Standort zum Ziel; ohne Position erst orten, dann weiter (onLocationChanged). */
     void fahrtenSuchen() {
         if (ziel == null) return;
-        if (ich == null) {
+        if (ich == null && manuellerStart == null) {
             wartetFahrt = true;
             zeige(KARTE);
             meldung = getString(R.string.locating_then_connection); karte.invalidate();
             ortung();
             // drinnen findet das GPS oft nichts: nach 12 s ab Zuhause suchen statt weiter zu warten
             final int nr = planNr;
-            h.postDelayed(() -> { if (!zu && wartetFahrt && nr == planNr && ich == null) abZuhause(); }, 12000);
+            h.postDelayed(() -> { if (!zu && wartetFahrt && nr == planNr && ich == null && !startSuche) abZuhause(); }, 12000);
+            startHinweis();
             return;
         }
-        von = new Ort(getString(R.string.start_point), ich.getLatitude(), ich.getLongitude(), null);
+        von = manuellerStart != null ? manuellerStart : new Ort(getString(R.string.start_point), ich.getLatitude(), ich.getLongitude(), null);
         nach = ziel;
         fahrt = null; trips.clear(); selTrip = 0; prevCursor = nextCursor = null;
         zeige(FAHRTEN);
@@ -1065,11 +1155,11 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     // ergeben sich dort aus dem Verlauf. Scheitert OSRM auf einem neueren Telefon, gilt derselbe Ersatz.
 
     void weg() {
-        if (zu || ich == null || ziel == null || ladeWeg || zielOev) return;
-        ladeWeg = true;
+        if (zu || ich == null && manuellerStart == null || ziel == null || ladeWegNr == planNr || zielOev) return;
+        ladeWegNr = planNr;
         letzteNeuberechnung = System.currentTimeMillis();
         meldung = getString(R.string.calculating_route); karte.invalidate();
-        final double la = ich.getLatitude(), lo = ich.getLongitude(), zla = ziel.lat, zlo = ziel.lon;
+        final double la = manuellerStart != null ? manuellerStart.lat : ich.getLatitude(), lo = manuellerStart != null ? manuellerStart.lon : ich.getLongitude(), zla = ziel.lat, zlo = ziel.lon;
         final int nr = planNr;
         final String keinWeg = getString(R.string.no_route);
         pool.execute(() -> {
@@ -1078,7 +1168,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             if (android.os.Build.VERSION.SDK_INT >= 29) try { wegOsrm(la, lo, zla, zlo, r, s); } catch (Exception e) { r.clear(); s.clear(); }
             if (r.isEmpty()) try { wegTransitous(la, lo, zla, zlo, r, s); } catch (Exception e) { r.clear(); s.clear(); }
             h.post(() -> {
-                ladeWeg = false;
+                if (ladeWegNr == nr) ladeWegNr = -1;
                 if (zu || nr != planNr) return; // Ziel inzwischen geaendert
                 meldung = "";
                 if (!r.isEmpty()) {
@@ -1807,7 +1897,8 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setRequestProperty("User-Agent", UA);
         c.setConnectTimeout(8000); c.setReadTimeout(12000);
-        if (c.getResponseCode() != 200) { c.disconnect(); throw new Exception("HTTP " + c.getResponseCode()); }
+        int code = c.getResponseCode();
+        if (code != 200) { c.disconnect(); throw new Exception("HTTP " + code); }
         return c;
     }
 
@@ -1935,7 +2026,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     @Override public boolean onKeyDown(int c, KeyEvent e) {
         boolean punkt = c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER;
         if (modus == SUCHE) {
-            if (c == KeyEvent.KEYCODE_BACK) { zeige(KARTE); return true; }
+            if (c == KeyEvent.KEYCODE_BACK) { startSuche = false; zeige(KARTE); return true; }
             if (punkt) { suchen(); return true; }
             return super.onKeyDown(c, e);
         }
@@ -1969,6 +2060,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                         treffer.clear(); treffer.addAll(ohneWege); ohneWege = null; selTreffer = Math.min(WEGE_ZEILE, treffer.size());
                         zeige(TREFFER); return true;
                     }
+                    if (modus == TREFFER && startSuche) { startSuche = false; zeige(KARTE); return true; }
                     if (modus == MENUE && vomWeg && wander != null) { wegMenue(); return true; }   // Stelle am Wanderweg: zurueck zu dessen Menue
                     if (modus == MENUE && gewaehlt != null && gewaehlt.weg != 0) { zeige(KARTE); return true; }
                     zeige(modus == MENUE ? TREFFER : modus == TREFFER ? trefferZurueck : modus == FAHRTEN ? fahrtenZurueck : KARTE); return true;   // eine Ebene zurueck
@@ -2048,6 +2140,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
                 else if (!schritte.isEmpty()) { selWeg = schritt; zeige(WEG); }
                 else if (!trips.isEmpty()) zeige(FAHRTEN);
                 else if (wander != null && ziel == null) wegMenue();
+                else if (ziel != null && ich == null && manuellerStart == null) startSuchen();
                 else zeige(SUCHE);
                 return true;
         }
@@ -2088,7 +2181,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
     void zeileGewaehlt() {
         Punkt.Item it = liste.current();
         switch (modus) {
-            case TREFFER: if (it != null && it.tag instanceof Ort) { Ort o = (Ort) it.tag; if (o.weg != 0) zeigeWeg(o); else menue(o); }
+            case TREFFER: if (it != null && it.tag instanceof Ort) { Ort o = (Ort) it.tag; if (startSuche) startGewaehlt(o); else if (o.weg != 0) zeigeWeg(o); else menue(o); }
                 else if (it != null && it.tag == WANDERWEGE) sucheWege();
                 else if (it != null && it.tag == KARTEN) { ordner = null; selGebiet = 0; zeige(GEBIETE); }
                 break;
@@ -2199,7 +2292,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             if (!schritte.isEmpty() && schritt < schritte.size()) {
                 Schritt s = schritte.get(schritt);
                 double rest = fuehrung.abSchritt();
-                if (ich != null) {
+                if (manuellerStart != null) {
+                    double d = fuehrung.vomStartBisSchritt();
+                    gross = meter(d); rest += d;
+                } else if (ich != null) {
                     double d = fuehrung.bisSchritt();   // auf dem Weg gemessen; daneben zaehlt die Luftlinie
                     if (d < 0) d = abstand(ich.getLatitude(), ich.getLongitude(), s.lat, s.lon);
                     gross = meter(d); rest += d;
@@ -2230,7 +2326,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite implements Locati
             Leg g = fahrt.legs.get(i), n = i + 1 < fahrt.legs.size() ? fahrt.legs.get(i + 1) : null;
             boolean jetzt = i == abschnitt;
             if (g.fuss()) {
-                boolean nah = jetzt && ich != null && System.currentTimeMillis() - letzteOrtung < 120000 && !Double.isNaN(g.nach.lat);
+                boolean nah = manuellerStart == null && jetzt && ich != null && System.currentTimeMillis() - letzteOrtung < 120000 && !Double.isNaN(g.nach.lat);
                 gross = nah ? meter(abstand(ich.getLatitude(), ich.getLongitude(), g.nach.lat, g.nach.lon)) : dauer(Math.max(1, g.mins));
                 klein = ort(g.nach);
                 rechts = n != null && !n.fuss() ? hm(n.start) : hm(g.end);

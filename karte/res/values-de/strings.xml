@@ -26,6 +26,8 @@
     <string name="home_not_saved">Speichern nicht möglich</string>
     <string name="home_missing">Zuhause fehlt: Ort suchen, Punkt, Als Zuhause speichern</string>
     <string name="start_point">Ausgangspunkt</string>
+    <string name="search_start_point">Ausgangspunkt suchen</string>
+    <string name="choose_start_no_location">Kein Standort · OK: Start wählen</string>
     <string name="no_route">Kein Weg gefunden</string>
     <string name="turn_left">Links</string>
     <string name="turn_right">Rechts</string>
