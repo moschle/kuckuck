@@ -279,7 +279,10 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
 
     /** Anzeigename eines Ortes: der feste Schluessel HIER wird uebersetzt. */
     String name(String[] o) { return HIER.equals(o[0]) ? getString(R.string.here) : o[0]; }
-    static String deg(double t) { return Math.round(t) + "°"; }
+    static boolean fahrenheit() { return "US".equals(Locale.getDefault().getCountry()); }
+    // API and saved forecasts remain in Celsius; convert only at presentation time.
+    static String deg(double t) { return Math.round(fahrenheit() ? t * 9.0 / 5.0 + 32.0 : t) + "°"; }
+    static String temperatur(double t) { return deg(t) + (fahrenheit() ? "F" : ""); }
     static String mmText(double mm) { return (mm < 10 ? String.format(Locale.getDefault(), "%.1f", mm) : String.valueOf(Math.round(mm))) + " mm"; }
 
     /** Meldung (immer sichtbar) fuer Uebersicht und Liste; Tastenhinweise stehen in liste.hint. */
@@ -381,7 +384,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
                 return;
             }
             p.setColor(Punkt.FG); p.setTextSize(77 * k);
-            String t = Math.round(jetzt) + "°";
+            String t = temperatur(jetzt);
             c.drawText(t, x, 106 * k, p);
             float rx = x + p.measureText(t) + 14 * k;
             p.setTextSize(Punkt.ROW_T * k);
@@ -483,7 +486,7 @@ public class MainActivity extends de.schlenstedt.mp02.ui.Seite {
             JSONObject o = new JSONObject(prefs.getString("daten" + orte.get(i)[0], null));
             JSONObject cur = o.getJSONObject("current"), d = o.getJSONObject("daily");
             int h0 = heute(o, d.getJSONArray("time"));
-            return new String[]{deg(cur.getDouble("temperature_2m")), wx(cur.getInt("weather_code")) + " · "
+            return new String[]{temperatur(cur.getDouble("temperature_2m")), wx(cur.getInt("weather_code")) + " · "
                 + deg(d.getJSONArray("temperature_2m_min").getDouble(h0)) + " / " + deg(d.getJSONArray("temperature_2m_max").getDouble(h0))};
         } catch (Exception e) { return null; }
     }
